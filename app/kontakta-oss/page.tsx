@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { Field } from "@/components/Field"
 import { Form, SentAddress } from "@/components/Form"
 import { JsonLd } from "@/components/JsonLd"
@@ -32,12 +33,13 @@ const NameAndEmail = () => (
   </>
 )
 
-/** What every thank-you says. */
-function Thanks() {
+/** What every thank-you says. `children` is what matters most and comes first. */
+function Thanks({ children }: { children?: ReactNode }) {
   const { title, to, when, wrongAddress } = contactPage.thanks
   return (
     <>
       <h2 className="type-large">{title}</h2>
+      {children}
       <p>{to} <SentAddress /> {when}</p>
       <p>{wrongAddress} <a href={`mailto:${contact.email}`}>{contact.email}</a>.</p>
     </>
@@ -45,7 +47,7 @@ function Thanks() {
 }
 
 function TrialForm() {
-  const { button, thanks } = contactPage.trial
+  const { button, thanks, wait } = contactPage.trial
   return (
     <Form
       key={TRIAL}
@@ -57,8 +59,9 @@ function TrialForm() {
       className="contact-trial"
       done={
         <>
-          <Thanks />
-          <p>{thanks.wait}</p>
+          <Thanks>
+            <p className="type-medium">{wait}</p>
+          </Thanks>
           <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="contact-week">
             <div className="contact-training">
               <h3>{thanks.training}</h3>
@@ -122,7 +125,7 @@ export default async function ContactPage(props: Props) {
         <div className="contact-form">
           {wantsTrial ? <TrialForm /> : <OtherForm />}
           <div className="contact-privacy">
-            {wantsTrial && <p>{trialText.answer}</p>}
+            {wantsTrial && <><p className="type-medium">{trialText.wait}</p><p>{trialText.answer}</p></>}
             <Link href={footer.links[0].href}>{footer.links[0].name}</Link>
           </div>
         </div>
