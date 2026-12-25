@@ -382,13 +382,12 @@ export const adminPage = {
 // SMÅ SIDOR: tack, fel och avsluta mejl
 // =============================================================================
 
-// För den som skickar ett formulär utan JavaScript. Texten gäller både kontakt och mejl om lovaktiviteter.
+// För den som skriver till oss utan JavaScript.
 export const sentPage = {
   title: "Tack!",
   text: "Vi har fått det du skickade.",
   contact: "Har du skrivit till oss? Då svarar vi inom 2–3 arbetsdagar.",
   trial: "Ska ditt barn prova judo? Vänta på vårt svar innan ni kommer.",
-  signup: "Vill du få mejl om lovaktiviteter? Då mejlar vi när nästa är klar.",
   link: "Till startsidan",
 };
 
@@ -468,6 +467,8 @@ export const signupForm = {
   title: "Få ett mejl när vi har en ny lovaktivitet",
   label: "Din e-post",
   button: "Mejla mig",
+  // En egen sida, för den som skickar formuläret utan JavaScript
+  thanks: { title: "Tack!", text: "Vi mejlar dig när det finns en ny lovaktivitet.", link: "Till lovaktiviteter" },
 };
 
 // Gäller alla formulär

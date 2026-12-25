@@ -6,7 +6,7 @@ import { addSubscriber } from '@/lib/subscribers'
 const THANKS = 'Tack! Vi mejlar dig när det finns en ny aktivitet.'
 
 export async function POST(request: Request) {
-  const { field, reply } = await readForm(request)
+  const { field, reply } = await readForm(request, undefined, '/tack/lovaktiviteter')
   if (field(HONEYPOT)) return reply(200, THANKS)
 
   const email = field('email').toLowerCase()
