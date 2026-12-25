@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
-import { TIME_ZONE } from '@/lib/activity-dates'
+import { isWholeDate, TIME_ZONE } from '@/lib/activity-dates'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
 import { countSubscribers, getPendingEventIds } from '@/lib/subscribers'
@@ -40,9 +40,6 @@ export async function GET() {
   }
 }
 
-const DATE = /^\d{4}-\d\d-\d\d$/
-const DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:00$/
-
 /** Checks what the form sent. Gives the activity, or an error per field. */
 function readActivity(body: Record<string, unknown>): { activity: Omit<Activity, 'id'> } | { errors: Record<string, string> } {
   const text = (name: string) => (typeof body[name] === 'string' ? body[name].trim() : '')
@@ -54,7 +51,7 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   }
 
   const errors: Record<string, string> = {}
-  const valid = (value: string) => (allDay ? DATE : DATE_TIME).test(value) && !Number.isNaN(Date.parse(value))
+  const valid = (value: string) => isWholeDate(value, allDay)
   if (!activity.title) errors.title = 'Skriv ett namn på aktiviteten.'
   if (!valid(activity.start)) errors.start = allDay ? 'Välj en dag.' : 'Välj en dag och en tid.'
   // The end is optional: without one it is the same as the start.

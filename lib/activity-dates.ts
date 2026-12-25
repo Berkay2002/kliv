@@ -8,6 +8,13 @@ export const TIME_ZONE = 'Europe/Stockholm'
 const format = (options: Intl.DateTimeFormatOptions, value: string) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE, ...options }).format(new Date(value.length === 10 ? `${value}T12:00:00Z` : value))
 
+/**
+ * A whole day (`2027-03-01`) or a day with a time (`2027-03-01T10:00:00`). A date field gives year 0002 while someone types
+ * 2027, and the browser can't always show such a year in Swedish time.
+ */
+export const isWholeDate = (value: string, allDay: boolean) =>
+  (allDay ? /^[1-9]\d{3}-\d\d-\d\d$/ : /^[1-9]\d{3}-\d\d-\d\dT\d\d:\d\d:00$/).test(value) && !Number.isNaN(Date.parse(value))
+
 /** The day in Sweden, as `2027-03-01`. */
 export const dayOf = (value: string) => format({ dateStyle: 'short' }, value)
 
