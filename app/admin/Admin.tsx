@@ -17,6 +17,12 @@ const NEW = "ny"
 const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
 const people = (count: number) => (count === 1 ? "1 prenumerant" : `${count} prenumeranter`)
 
+/** Safari doesn't scroll to what gets the focus. */
+function goTo(element: HTMLElement | null) {
+  element?.focus()
+  element?.scrollIntoView({ block: "nearest" })
+}
+
 const WIDE = "(min-width: 1024px)"
 function useIsWide() {
   return useSyncExternalStore(
@@ -80,7 +86,7 @@ export function Admin() {
       if (!from || state?.form === step.current) return // Only the preview was closed.
       shown.current = null
       flushSync(() => setOpen(null))
-      if (noticeLine.current?.textContent) noticeLine.current.focus()
+      if (noticeLine.current?.textContent) goTo(noticeLine.current)
       else document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
     }
     addEventListener("popstate", back)
@@ -110,7 +116,7 @@ export function Admin() {
       setRound((now) => now + 1)
     })
     if (open) leaveForm()
-    else noticeLine.current?.focus()
+    else goTo(noticeLine.current)
   }
 
   function saved(found?: Activity) {
