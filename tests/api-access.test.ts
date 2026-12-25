@@ -16,10 +16,10 @@ const PUBLIC = new Set([
 ])
 
 const clerk = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn() }))
-const sideEffects = vi.hoisted(() => ({ redis: vi.fn(), mail: vi.fn(), google: vi.fn() }))
+const sideEffects = vi.hoisted(() => ({ database: vi.fn(), mail: vi.fn(), google: vi.fn() }))
 
 vi.mock('@clerk/nextjs/server', () => ({ ...clerk, clerkMiddleware: () => undefined, createRouteMatcher: () => undefined }))
-vi.mock('redis', () => ({ createClient: () => ({ on() {}, connect: sideEffects.redis }) }))
+vi.mock('pg', () => ({ Client: class { on() {} connect = sideEffects.database; async end() {} } }))
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: sideEffects.mail }) } }))
 
 type Handler = typeof fetch

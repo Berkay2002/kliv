@@ -1,10 +1,10 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { formTexts } from '@/config/content'
-import { createFakeRedis } from './fake-redis'
+import { emptyDatabase, everythingSaved, query } from './database'
 
-const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
-vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
+const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), after: [] as Promise<unknown>[] }))
+vi.mock('pg', async () => (await import('./database')).pg)
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: mocks.sendMail, close() {} }) } }))
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
 vi.mock('next/server', async original => ({
@@ -16,10 +16,8 @@ vi.mock('@clerk/nextjs/server', () => ({
   currentUser: async () => ({ primaryEmailAddress: { emailAddress: 'admin@example.com', verification: { status: 'verified' } } }),
 }))
 
-const redis = createFakeRedis()
-mocks.redis.current = redis
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
-vi.stubEnv('REDIS_URL', 'redis://test')
+vi.stubEnv('DATABASE_URL', 'postgresql://test')
 vi.stubEnv('EMAIL_HOST', 'smtp.test')
 vi.stubEnv('ADMIN_USER_EMAIL', 'admin@example.com')
 vi.stubEnv('GOOGLE_CALENDAR_ID', 'calendar')
@@ -52,7 +50,7 @@ const calendarChanged = async (state = 'exists') => {
 }
 
 beforeEach(async () => {
-  redis.reset()
+  await emptyDatabase()
   Object.assign(calendar, { events: [event], works: true })
   mocks.sendMail.mockReset().mockResolvedValue({})
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -126,7 +124,7 @@ describe('a new event in the calendar', () => {
     // No time in the calendar isn't an answer about the hours.
     expect(paid.text).toContain('Dag: 1–5 mars')
     expect(paid.text).not.toMatch(/Tid:|hela dagen/i)
-    redis.reset()
+    await emptyDatabase()
     await addSubscriber('a@example.com')
     expect((await mailAbout('content: Kostar 50. Ledarna är 16-20 år.')).text).not.toMatch(/Gratis|Kostar 50\u00a0kr|–20/)
   })
@@ -225,12 +223,10 @@ describe('a new event in the calendar', () => {
     expect(mocks.sendMail).toHaveBeenCalledOnce()
   })
 
-  it('is one question for a whole weekly series, also to Redis', async () => {
+  it('is one question for a whole weekly series, also to the database', async () => {
     calendar.events = ['20990301', '20990308'].map(day => ({ ...event, id: `serie_${day}` }))
-    const asked = vi.spyOn(redis, 'hExists')
     await calendarChanged()
-    expect(asked).toHaveBeenCalledOnce()
-    asked.mockRestore()
+    expect(query.mock.calls.filter(([sql]) => sql.startsWith('insert into events')).map(([, values]) => values![0])).toEqual([['serie']])
     expect([...(await getPendingEventIds())]).toEqual(['serie'])
     expect((await notify(post({ id: 'serie_20990301', send: false }))).status).toBe(200)
     expect(await getPendingEventIds()).toEqual(new Set())
@@ -330,20 +326,19 @@ describe('one network that sends many forms', () => {
     expect((await plain({})).headers.get('location')).toBe('/skickades-inte?svar=429&amne=membership')
   })
 
-  it('leaves no address in Redis', async () => {
-    const set = vi.spyOn(Map.prototype, 'set')
+  it('leaves no network address in the database', async () => {
     await contact(post(message, from('203.0.113.7')))
-    const saved = set.mock.calls.flat().filter(value => typeof value === 'string')
-    set.mockRestore()
-    expect(saved.filter(value => value.startsWith('form:contact:'))).not.toEqual([])
-    expect(saved.join()).not.toContain('203.0.113')
+    const saved = await everythingSaved()
+    expect(saved).toContain('form:contact:')
+    expect(saved).not.toContain('203.0.113')
   })
 
-  it('still reaches the club when Redis is down', async () => {
-    const multi = vi.spyOn(redis, 'multi').mockImplementation(() => { throw new Error('down') })
+  it('still reaches the club when the database is down', async () => {
+    const works = query.getMockImplementation()!
+    query.mockImplementation(async () => { throw new Error('down') })
     expect((await contact(post(message, from('203.0.113.7')))).status).toBe(200)
     expect(mocks.sendMail).toHaveBeenCalledOnce()
-    multi.mockRestore()
+    query.mockImplementation(works)
   })
 })
 
@@ -373,24 +368,13 @@ describe('every mail to a subscriber', () => {
     expect(first).toEqual(second)
   })
 
-  it('has a link that works for people from before, and leaves nothing of them behind', async () => {
-    redis.reset()
-    // The first version of the site saved only the addresses. A later one saved a token for each, but not whose it was.
-    await redis.sAdd('email_subscribers', ['first@example.com', 'later@example.com', 'last@example.com'])
-    await redis.hSet('subscriber_tokens', { 'later@example.com': 'old-token', 'last@example.com': 'other-token' })
-    expect(await unsubscribeToken('wrong')).toBe(false)
-    expect(await Promise.all([unsubscribeToken('old-token'), unsubscribeToken('other-token')])).toEqual([true, true])
-    const [{ email, token }, ...others] = await getSubscribers()
-    expect([email, others]).toEqual(['first@example.com', []])
-    expect(await unsubscribeToken(token)).toBe(true)
-    expect([await redis.sCard('email_subscribers'), await redis.hLen('subscriber_tokens'), await redis.hLen('token_owners')]).toEqual([0, 0, 0])
-  })
-
-  it('never reads the whole list for a made-up token', async () => {
-    const readAll = vi.spyOn(redis, 'hGetAll')
-    for (let n = 0; n < 5; n++) expect(await unsubscribeToken(`wrong${n}`)).toBe(false)
-    expect(readAll).not.toHaveBeenCalled()
-    readAll.mockRestore()
+  it('leaves nothing of the person behind', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockResolvedValueOnce({}).mockRejectedValue(new Error('no server'))
+    await notify(post({ id: 'sportlov', send: true }))
+    const saved = await getSubscribers()
+    for (const { token } of saved) expect(await unsubscribeToken(token)).toBe(true)
+    expect(await everythingSaved()).not.toMatch(new RegExp(saved.flatMap(({ email, token }) => [email, token]).join('|')))
   })
 
   it('shows the form, and ends nothing, when the address is only opened', async () => {

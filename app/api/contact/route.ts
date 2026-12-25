@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
   } catch {
-    // Without Redis nobody can be counted or recognised, but a parent must still reach the club.
+    // Without the database nobody can be counted or recognised, but a parent must still reach the club.
     state = 'mine'
   }
   if (state === 'sent') return reply(200, messages.success)

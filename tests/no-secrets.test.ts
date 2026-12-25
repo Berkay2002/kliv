@@ -5,11 +5,14 @@ import { beforeEach, expect, it, vi } from 'vitest'
 const jobs = vi.hoisted(() => [] as unknown[])
 const talkative = vi.hoisted(() => (...args: unknown[]) => { throw Object.assign(new Error(`failed with ${JSON.stringify(args)}`), { args }) })
 
-vi.mock('redis', () => ({
-  createClient: (options: object) => new Proxy({}, {
-    get: (_, name) => name === 'on' ? () => {} : name === 'then' ? undefined : name === 'connect' ? async () => {}
-      : (...args: unknown[]) => talkative(name, options, 'visitor@example.com', ...args),
-  }),
+vi.mock('pg', () => ({
+  Client: class {
+    constructor(private options: object) {}
+    on() {}
+    async connect() {}
+    async end() {}
+    async query(...args: unknown[]) { talkative(this.options, 'visitor@example.com', ...args) }
+  },
 }))
 vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ use() { return this }, sendMail: async (mail: object) => talkative(options, mail), close() {} }) } }))
 vi.mock('@/lib/share-image', () => ({ shareImage: async (words: object) => Response.json(words ?? {}) }))
@@ -20,7 +23,7 @@ vi.mock('next/server', async original => ({
 }))
 vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null, requireAdminOrCron: async () => null, secretsMatch: () => true }))
 
-const SETTINGS = ['GOOGLE_CALENDAR_ID', 'GOOGLE_CALENDAR_API_KEY', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY', 'REDIS_URL', 'EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS']
+const SETTINGS = ['GOOGLE_CALENDAR_ID', 'GOOGLE_CALENDAR_API_KEY', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY', 'DATABASE_URL', 'EMAIL_HOST', 'EMAIL_USER', 'EMAIL_PASS']
 const files = Object.entries(import.meta.glob<Record<string, unknown>>('/app/**/route.ts'))
 const { privateKey } = (await import('node:crypto')).generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
 
@@ -70,7 +73,7 @@ it.each<[string, () => void]>([
     vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY', privateKey)
     vi.stubGlobal('fetch', async () => new Response('SECRET'))
   }],
-  ['Redis refuses every command', () => {
+  ['the database refuses every question', () => {
     vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY', privateKey)
     vi.stubGlobal('fetch', async () => Response.json({ access_token: 'x', items: [{ id: 'x', created: new Date().toISOString(), start: { date: '2099-01-01' } }] }))
   }],

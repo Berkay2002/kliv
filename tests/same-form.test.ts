@@ -1,24 +1,21 @@
-import { inspect } from 'node:util'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { createFakeRedis } from './fake-redis'
+import { emptyDatabase, everythingSaved } from './database'
 
-const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown } }))
-vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
+const mocks = vi.hoisted(() => ({ sendMail: vi.fn() }))
+vi.mock('pg', async () => (await import('./database')).pg)
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: mocks.sendMail }) } }))
-const redis = createFakeRedis()
-mocks.redis.current = redis
 const { POST } = await import('@/app/api/contact/route')
 
 const trial = { name: 'Anna Ek', email: 'anna@example.com', subject: 'prova-judo', age: '8', message: '' }
 const send = async (body: object = trial) =>
   (await POST(new Request('https://example.com/api/contact', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }))).status
 
-beforeEach(() => {
-  vi.stubEnv('REDIS_URL', 'redis://test')
+beforeEach(async () => {
+  vi.stubEnv('DATABASE_URL', 'postgresql://test')
   vi.stubEnv('EMAIL_HOST', 'smtp.test')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.useFakeTimers()
-  redis.reset()
+  await emptyDatabase()
   mocks.sendMail.mockReset().mockResolvedValue({})
 })
 afterEach(() => { vi.useRealTimers() })
@@ -71,15 +68,23 @@ it('lets the second wait for the first, and says that nobody knows when that tak
 })
 
 it('keeps nothing that can be read', async () => {
-  const set = vi.fn(redis.set)
-  mocks.redis.current = Object.assign(redis, { set })
   await send()
-  expect(set).toHaveBeenCalled()
-  expect(inspect(set.mock.calls)).not.toMatch(/anna|example\.com/i)
+  expect(await everythingSaved()).toContain('same:')
+  expect(await everythingSaved()).not.toMatch(/anna|example\.com/i)
 })
 
-it('reaches the club without Redis', async () => {
-  vi.stubEnv('REDIS_URL', '')
+it('reaches the club without the database', async () => {
+  vi.stubEnv('DATABASE_URL', '')
   expect(await send()).toBe(200)
   expect(mocks.sendMail).toHaveBeenCalledTimes(1)
+})
+
+it('leaves no code behind after the nightly job, as the privacy policy promises', async () => {
+  await send()
+  const { forgetOldMarks } = await import('@/lib/subscribers')
+  await forgetOldMarks()
+  expect(await everythingSaved()).toContain('same:') // Still needed.
+  vi.advanceTimersByTime(60 * 60 * 1000)
+  await forgetOldMarks()
+  expect(await everythingSaved()).toBe('[[],[],[],[]]')
 })

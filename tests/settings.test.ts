@@ -9,7 +9,7 @@ const used: Record<string, string> = import.meta.glob(['/app/**/*.{ts,tsx}', '/l
 const mail = vi.hoisted(() => vi.fn())
 const clerk = vi.hoisted(() => ({ userId: null as string | null }))
 vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ use() { return this }, sendMail: async (message: object) => { mail(options, message) } }) } }))
-vi.mock('redis', () => ({ createClient: ({ url }: { url: string }) => ({ on() {}, isReady: true, sCard: async () => url }) }))
+vi.mock('pg', () => ({ Client: class { constructor(private options: object) {} on() {} async connect() {} async end() {} async query() { return { rows: [{ count: `value of ${Object.values(this.options)}` }] } } } }))
 vi.mock('next/font/google', () => ({ Familjen_Grotesk: () => ({}) }))
 vi.mock('@clerk/nextjs/server', () => ({
   auth: async () => clerk,

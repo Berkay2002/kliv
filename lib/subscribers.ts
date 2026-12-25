@@ -1,104 +1,74 @@
 import { createHmac, randomBytes } from 'node:crypto'
-import { createClient } from 'redis'
+import { Client } from 'pg'
 import { seriesId, type CalendarEvent } from './google'
 
-type Redis = ReturnType<typeof newClient>
-const newClient = () =>
-  createClient({
-    url: process.env.REDIS_URL,
-    // One attempt per request. The next request tries again.
-    socket: { connectTimeout: 3000, reconnectStrategy: false },
-    disableOfflineQueue: true,
-  })
+/** The database can accept a connection and then never answer, so each piece of work has a hard limit. */
+const DEADLINE_MS = 4000
 
-let sharedClient: Redis | undefined
+type Ask = <Row = unknown>(sql: string, values?: unknown[]) => Promise<Row[]>
 
-function getClient() {
-  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
-  if (sharedClient) return sharedClient
-  try {
-    sharedClient = newClient()
-  } catch {
-    // The original error holds the whole address with its password, and would end up in the log.
-    throw new Error('REDIS_URL is not an address that starts with redis:// or rediss://')
-  }
-  sharedClient.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'))
-  return sharedClient
-}
-
-/** Redis can accept a connection and then never answer, so each piece of work has a hard limit. */
-const REDIS_DEADLINE_MS = 4000
-
-let connecting: Promise<unknown> | null = null
-
-/** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
-async function withRedis<T>(work: (redis: Redis) => Promise<T>): Promise<T> {
-  const client = getClient()
+/**
+ * A new connection for each piece of work, because one that is kept can die while the server sleeps. Neon's pooler makes them cheap.
+ * Throws when the database is not configured or does not answer in time. Callers turn that into a clear message.
+ */
+async function withDatabase<T>(work: (ask: Ask) => Promise<T>): Promise<T> {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured')
+  let client: Client | undefined
   let timer: NodeJS.Timeout | undefined
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      connecting = null
-      if (client.isOpen) client.destroy()
-      reject(new Error('Redis did not answer in time'))
-    }, REDIS_DEADLINE_MS)
-  })
+  const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('The database did not answer in time')), DEADLINE_MS) })
   const run = async () => {
-    if (!client.isReady) {
-      connecting ??= client.connect().finally(() => { connecting = null })
-      await connecting
-    }
-    return work(client)
+    client = new Client({ connectionString: process.env.DATABASE_URL })
+    client.on('error', () => {}) // The query fails too, and tells.
+    await client.connect()
+    return work(async <Row>(sql: string, values?: unknown[]) => (await client!.query(sql, values)).rows as Row[])
   }
 
   try {
-    // What Redis says can repeat an address that was sent to it, and end up in the log, so only its first word goes on.
-    const answer = run().catch(({ code, name, message }) => { throw new Error(`Redis: ${code ?? /^[A-Z]{3,}/.exec(message) ?? name}`) })
+    // What the database says can repeat an address or its own password, and end up in the log, so only the kind of error goes on.
+    const answer = run().catch(({ code, name }) => { throw new Error(`Database: ${code ?? name}`) })
     return await Promise.race([answer, deadline])
   } finally {
     clearTimeout(timer)
+    void client?.end().catch(() => {})
   }
 }
-
-/** Set of addresses. */
-const SUBSCRIBERS = 'email_subscribers'
-/** Hash from address to the random token in that person's unsubscribe links. */
-const TOKENS = 'subscriber_tokens'
-/** Hash from token to address, the other way round, so that one person is found without reading everyone. */
-const OWNERS = 'token_owners'
-/** Hash whose keys are the calendar events (or weekly series) that wait for the administrator's decision about a mail. */
-const PENDING = 'pending_events'
-/** Set of events that have been decided, so that one activity is never mailed twice. */
-const DECIDED = 'decided_events'
-/** Hash from event to name, for new events that the club hasn't had a mail about. */
-const UNTOLD = 'untold_events'
-/** Exists while that mail is being sent. */
-const TELLING = 'telling_club'
-/** Exists while the mails about an event are being sent. Longer than the function may run. */
-const sendingKey = (id: string) => `sending:${seriesId(id)}`
-const SENDING_SECONDS = 90
-/** Set of the tokens, not addresses, of those who already have the mail about an event. Kept until the event is decided. */
-const mailedKey = (id: string) => `mailed:${seriesId(id)}`
-const MAILED_SECONDS = 730 * 24 * 60 * 60 // As far ahead as the calendar is read.
 
 const newToken = () => randomBytes(24).toString('base64url')
 
 /** Gives the token for the unsubscribe link when the address is new, and null when it was there already. */
 export async function addSubscriber(email: string): Promise<string | null> {
-  return withRedis(async redis => {
-    // All or nothing, and an address that already has a token keeps it.
-    const [added, isNew, token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
-    if (isNew && token) await redis.hSet(OWNERS, token, email)
-    return added > 0 ? token : null
-  })
+  const [added] = await withDatabase(ask =>
+    ask<{ token: string }>('insert into subscribers (email, token) values ($1, $2) on conflict (email) do nothing returning token', [email, newToken()]))
+  return added?.token ?? null
 }
+
+/** Sets a mark that ends by itself. False when it is there already and hasn't ended. */
+async function setMark(ask: Ask, name: string, value: string, seconds: number): Promise<boolean> {
+  const now = Date.now()
+  const set = await ask(
+    `insert into marks (name, value, ends_at) values ($1, $2, $3)
+     on conflict (name) do update set value = excluded.value, ends_at = excluded.ends_at where marks.ends_at <= $4 returning name`,
+    [name, value, now + seconds * 1000, now])
+  return set.length > 0
+}
+const removeMark = (ask: Ask, name: string) => ask('delete from marks where name = $1', [name])
+
+/** Postgres keeps marks that have ended until someone removes them. The nightly job does that too, as the privacy policy promises. */
+const removeOldMarks = (ask: Ask) => ask('delete from marks where ends_at <= $1', [Date.now()])
+export const forgetOldMarks = () => withDatabase(removeOldMarks)
 
 const HOUR = 3600
 
 /** Counts one more, and gives the number since the first one. The count ends by itself `seconds` after that. */
-async function countOne(key: string, seconds: number): Promise<number> {
-  const [, count] = await withRedis(redis =>
-    redis.multi().set(key, '0', { condition: 'NX', expiration: { type: 'EX', value: seconds } }).incr(key).execTyped())
-  return count
+async function countOne(name: string, seconds: number): Promise<number> {
+  const [{ value }] = await withDatabase(async ask => {
+    await removeOldMarks(ask)
+    return ask<{ value: string }>(
+      `insert into marks (name, value, ends_at) values ($1, '1', $2)
+       on conflict (name) do update set value = (marks.value::int + 1)::text returning value`,
+      [name, Date.now() + seconds * 1000])
+  })
+  return Number(value)
 }
 
 const WELCOMES_PER_HOUR = 30
@@ -115,7 +85,7 @@ const FORMS_PER_HOUR = { contact: 10, signup: 20 }
 
 /** A code that only this server can make, for what must be recognised but never read. */
 const code = (text: string) =>
-  createHmac('sha256', `${process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY}${process.env.REDIS_URL}`).update(text).digest('base64url')
+  createHmac('sha256', `${process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY}${process.env.DATABASE_URL}`).update(text).digest('base64url')
 
 /** False when so many forms come from one network that it must be a robot. */
 export async function maySend(form: keyof typeof FORMS_PER_HOUR, request: Request): Promise<boolean> {
@@ -129,113 +99,94 @@ export async function maySend(form: keyof typeof FORMS_PER_HOUR, request: Reques
 
 /** For how long the same form counts as the same message. */
 const SAME_FORM_SECONDS = 10 * 60
-const sameFormKey = (form: string) => `same:${code(form.toLowerCase())}`
+const sameForm = (form: string) => `same:${code(form.toLowerCase())}`
 
 /**
  * Two forms with the same text are one message: the visitor pressed again because no answer came. `mine` goes to the first,
  * who sends the mail and then calls endForm(). The next ones hear that it is being sent, or how it went.
  */
 export async function startForm(form: string): Promise<'mine' | 'sending' | 'sent' | 'unknown'> {
-  const [isFirst, state] = await withRedis(redis =>
-    redis.multi().set(sameFormKey(form), 'sending', { condition: 'NX', expiration: { type: 'EX', value: SAME_FORM_SECONDS } }).get(sameFormKey(form)).execTyped())
+  const [isFirst, state] = await withDatabase(async ask => {
+    if (await setMark(ask, sameForm(form), 'sending', SAME_FORM_SECONDS)) return [true]
+    const [mark] = await ask<{ value: string }>('select value from marks where name = $1', [sameForm(form)])
+    return [false, mark?.value]
+  })
   return isFirst ? 'mine' : state === 'sent' || state === 'unknown' ? state : 'sending'
 }
 
 /** Only when the club surely has no mail does the mark go away, so that the next try is sent. */
 export async function endForm(form: string, result: 'sent' | 'unknown' | 'refused' | 'failed'): Promise<void> {
-  await withRedis<unknown>(redis => result === 'sent' || result === 'unknown'
-    ? redis.set(sameFormKey(form), result, { expiration: { type: 'EX', value: SAME_FORM_SECONDS } })
-    : redis.del(sameFormKey(form)))
+  await withDatabase(ask => result === 'sent' || result === 'unknown'
+    ? ask('update marks set value = $2, ends_at = $3 where name = $1', [sameForm(form), result, Date.now() + SAME_FORM_SECONDS * 1000])
+    : removeMark(ask, sameForm(form)))
 }
 
 export async function countSubscribers(): Promise<number> {
-  return withRedis(redis => redis.sCard(SUBSCRIBERS))
+  const [{ count }] = await withDatabase(ask => ask<{ count: string }>('select count(*) from subscribers'))
+  return Number(count)
 }
 
-/** Every subscriber with the token for their unsubscribe link. The oldest subscribers may not have one yet. */
+/** Every subscriber with the token for their unsubscribe link. */
 export async function getSubscribers(): Promise<{ email: string; token: string }[]> {
-  return withRedis(async redis => {
-    const [emails, known] = await Promise.all([redis.sMembers(SUBSCRIBERS), redis.hGetAll(TOKENS)])
-    const missing = emails.filter(email => !known[email])
-    // Someone else may make the same token right now: only the first one counts, so read them again.
-    await Promise.all(missing.map(email => redis.hSetNX(TOKENS, email, newToken())))
-    const tokens = missing.length > 0 ? await redis.hGetAll(TOKENS) : known
-    return emails.map(email => ({ email, token: tokens[email] }))
-  })
+  return withDatabase(ask => ask('select email, token from subscribers'))
 }
 
-/** Fills in the owners of tokens that lack one: from before OWNERS, and if the server stopped between two steps. */
-async function findOwners(redis: Redis) {
-  const owners = Object.entries(await redis.hGetAll(TOKENS)).map(([email, token]) => [token, email] as const)
-  if (owners.length > 0) await redis.hSet(OWNERS, Object.fromEntries(owners))
-  // Whoever left in the meantime must not come back.
-  const still = await redis.hGetAll(TOKENS)
-  const gone = owners.filter(([, email]) => !still[email]).map(([token]) => token)
-  if (gone.length > 0) await redis.hDel(OWNERS, gone)
-}
-let findingOwners: Promise<void> | null = null
-
-/** Removes the person who owns the token. False when nobody does, for example because they already left. */
+/** Removes the person who owns the token, and what they were mailed. False when nobody does, for example because they already left. */
 export async function unsubscribe(token: string): Promise<boolean> {
-  return withRedis(async redis => {
-    let owner = await redis.hGet(OWNERS, token)
-    if (!owner && (await redis.hLen(OWNERS)) < (await redis.hLen(TOKENS))) {
-      await (findingOwners ??= findOwners(redis).finally(() => { findingOwners = null }))
-      owner = await redis.hGet(OWNERS, token)
-    }
-    if (!owner) return false
-    await redis.multi().sRem(SUBSCRIBERS, owner).hDel(TOKENS, owner).hDel(OWNERS, token).exec()
-    return true
-  })
+  const gone = await withDatabase(ask =>
+    ask('with mails as (delete from mailed where token = $1) delete from subscribers where token = $1 returning token', [token]))
+  return gone.length > 0
 }
 
-/** Remembers new events. A weekly series counts once. */
+/** Remembers new events. A weekly series counts once, and one that is known stays as it is. */
 export async function addPendingEvents(events: Pick<CalendarEvent, 'id' | 'summary'>[]): Promise<void> {
-  // Once per series: a weekly activity has a hundred dates, and a question to Redis for each one would take too long.
-  const waiting = new Map<string, string>()
-  for (const { id, summary = 'Aktivitet' } of events) if (!waiting.has(seriesId(id))) waiting.set(seriesId(id), summary)
-  await withRedis(async redis => {
-    for (const [series, summary] of waiting) {
-      if ((await redis.hExists(PENDING, series)) || (await redis.sIsMember(DECIDED, series))) continue
-      await redis.multi().hSetNX(PENDING, series, new Date().toISOString()).hSetNX(UNTOLD, series, summary).exec()
-    }
-  })
+  const names = new Map<string, string>()
+  for (const { id, summary = 'Aktivitet' } of events) if (!names.has(seriesId(id))) names.set(seriesId(id), summary)
+  if (names.size === 0) return
+  await withDatabase(ask =>
+    ask('insert into events (series, name) select * from unnest($1::text[], $2::text[]) on conflict (series) do nothing', [[...names.keys()], [...names.values()]]))
 }
+
+/** Longer than the function that sends may run. */
+const SENDING_SECONDS = 90
+/** Exists while the club gets the mail about new events. */
+const TELLING = 'telling'
+/** Exists while the mails about an event are being sent. */
+const sending = (id: string) => `sending:${seriesId(id)}`
 
 /**
  * Gives `tell` the names of the events that the club hasn't heard about, to one caller at a time. They stay until it says
  * that the mail was sent, so the next call from Google tries again.
  */
 export async function tellAboutNew(tell: (names: string[]) => Promise<boolean>): Promise<void> {
-  const mayTell = () => withRedis(async redis =>
-    (await redis.hLen(UNTOLD)) > 0 && (await redis.set(TELLING, '1', { condition: 'NX', expiration: { type: 'EX', value: SENDING_SECONDS } })) !== null)
+  const findUntold = (ask: Ask) => ask<{ series: string; name: string }>('select series, name from events where not told')
+  const mayTell = () => withDatabase(async ask => (await findUntold(ask)).length > 0 && setMark(ask, TELLING, '', SENDING_SECONDS))
   let told = true
   // Looks again afterwards: more events can have come while the mail was on its way.
   while (told && (await mayTell())) {
     try {
-      const untold = await withRedis(redis => redis.hGetAll(UNTOLD))
-      const ids = Object.keys(untold)
-      if (ids.length === 0) continue // Someone else was just done with them.
-      told = await tell(Object.values(untold))
-      if (told) await withRedis(redis => redis.hDel(UNTOLD, ids))
+      const untold = await withDatabase(findUntold)
+      if (untold.length === 0) continue // Someone else was just done with them.
+      told = await tell(untold.map(({ name }) => name))
+      if (told) await withDatabase(ask => ask('update events set told = true where series = any($1)', [untold.map(({ series }) => series)]))
     } finally {
-      await withRedis(redis => redis.del(TELLING)).catch(() => {}) // The mark also ends by itself.
+      await withDatabase(ask => removeMark(ask, TELLING)).catch(() => {}) // The mark also ends by itself.
     }
   }
 }
 
 /** The events that wait. For a series it is the id of the series: compare with seriesId(). */
 export async function getPendingEventIds(): Promise<Set<string>> {
-  return withRedis(async redis => new Set(await redis.hKeys(PENDING)))
+  const waiting = await withDatabase(ask => ask<{ series: string }>('select series from events where not decided'))
+  return new Set(waiting.map(({ series }) => series))
 }
 
-/** Closes an event for good. False when it was not waiting. */
+/** Closes an event for good, so that it is never mailed twice. False when it was not waiting. */
 export async function decideEvent(id: string): Promise<boolean> {
-  return withRedis(async redis => {
-    if (!(await redis.hExists(PENDING, seriesId(id)))) return false
-    const [removed] = await redis.multi().hDel(PENDING, seriesId(id)).sAdd(DECIDED, seriesId(id)).hDel(UNTOLD, seriesId(id)).del(mailedKey(id)).execTyped()
-    return removed > 0
-  })
+  const decided = await withDatabase(ask => ask(
+    `with mails as (delete from mailed where series = $1)
+     update events set decided = true, told = true where series = $1 and not decided returning series`, [seriesId(id)]))
+  return decided.length > 0
 }
 
 /**
@@ -243,29 +194,33 @@ export async function decideEvent(id: string): Promise<boolean> {
  * waiting until decideEvent(), so nothing is lost if the server stops half-way.
  */
 export async function startSending(id: string): Promise<boolean> {
-  return withRedis(async redis => {
-    if (!(await redis.set(sendingKey(id), '1', { condition: 'NX', expiration: { type: 'EX', value: SENDING_SECONDS } }))) return false
-    if (await redis.hExists(PENDING, seriesId(id))) return true
-    await redis.del(sendingKey(id))
+  return withDatabase(async ask => {
+    if (!(await setMark(ask, sending(id), '', SENDING_SECONDS))) return false
+    if ((await ask('select series from events where series = $1 and not decided', [seriesId(id)])).length > 0) return true
+    await removeMark(ask, sending(id))
     return false
   })
 }
 
 export async function stopSending(id: string): Promise<void> {
-  await withRedis(redis => redis.del(sendingKey(id)))
+  await withDatabase(ask => removeMark(ask, sending(id)))
 }
 
+/** The tokens, not addresses, of those who already have the mail about an event. */
 export async function getMailed(id: string): Promise<Set<string>> {
-  return withRedis(async redis => new Set(await redis.sMembers(mailedKey(id))))
+  const mailed = await withDatabase(ask => ask<{ token: string }>('select token from mailed where series = $1', [seriesId(id)]))
+  return new Set(mailed.map(({ token }) => token))
 }
 
 /** How many of those who subscribe now already have the mail about an event. */
 export async function countMailed(id: string): Promise<number> {
-  const mailed = await getMailed(id)
-  return mailed.size && (await getSubscribers()).filter(({ token }) => mailed.has(token)).length
+  const [{ count }] = await withDatabase(ask =>
+    ask<{ count: string }>('select count(*) from mailed join subscribers using (token) where series = $1', [seriesId(id)]))
+  return Number(count)
 }
 
 export async function addMailed(id: string, tokens: string[]): Promise<void> {
   if (tokens.length === 0) return
-  await withRedis(redis => redis.multi().sAdd(mailedKey(id), tokens).expire(mailedKey(id), MAILED_SECONDS).exec())
+  await withDatabase(ask =>
+    ask('insert into mailed (series, token) select $1, unnest($2::text[]) on conflict do nothing', [seriesId(id), tokens]))
 }
