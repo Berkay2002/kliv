@@ -83,6 +83,27 @@ export default function JudoPage() {
         </ol>
       </section>
 
+      <section className="find" id="hitta">
+        <div className="find-text">
+          <h2 className="type-title">{findUs.title}</h2>
+          <address>
+            <p className="type-medium">{address.hall}</p>
+            <p>{address.street}</p>
+            <p>{address.postalCode} {address.city}</p>
+          </address>
+          <p>{findUs.walk}</p>
+          <p>{findUs.parking}</p>
+          <a href={mapLink} className="link">{findUs.map}</a>
+        </div>
+        <figure className="find-map">
+          <a href={mapLink}>
+            <HallMap />
+            <span className="visually-hidden">{findUs.map}</span>
+          </a>
+          <figcaption><a href="https://www.openstreetmap.org/copyright">{findUs.drawing.source}</a></figcaption>
+        </figure>
+      </section>
+
       <section className="payment" id="betala">
         <div>
           <h2 className="type-title">{payment.title}</h2>
@@ -106,27 +127,6 @@ export default function JudoPage() {
             <dd><strong>{payment.deadlineText}</strong></dd>
           </div>
         </dl>
-      </section>
-
-      <section className="find" id="hitta">
-        <div className="find-text">
-          <h2 className="type-title">{findUs.title}</h2>
-          <address>
-            <p className="type-medium">{address.hall}</p>
-            <p>{address.street}</p>
-            <p>{address.postalCode} {address.city}</p>
-          </address>
-          <p>{findUs.walk}</p>
-          <p>{findUs.parking}</p>
-          <a href={mapLink} className="link">{findUs.map}</a>
-        </div>
-        <figure className="find-map">
-          <a href={mapLink}>
-            <HallMap />
-            <span className="visually-hidden">{findUs.map}</span>
-          </a>
-          <figcaption><a href="https://www.openstreetmap.org/copyright">{findUs.drawing.source}</a></figcaption>
-        </figure>
       </section>
 
       <section className="ending">

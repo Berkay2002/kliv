@@ -70,6 +70,14 @@
   /* A jump lands on the heading, not on the space above it. */
   .payment, .find { scroll-margin-top: -4.5rem; }
 
+  /* ---------- Where ---------- */
+  .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
+  .find-text { display: grid; gap: 1rem; justify-items: start; padding-inline: var(--edge); }
+  .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
+  .find-map > a { display: block; position: relative; }
+  .find-map > a:focus-visible { outline-offset: -3px; }
+  .find-map figcaption a { display: inline-block; padding-block: 0.6rem; }
+
   /* ---------- How to pay: what to write in the bank, in the bank's order ---------- */
   .payment { display: grid; gap: 2rem; padding: 6rem var(--edge) 0; }
   .payment h2 + p { margin-top: 1rem; }
@@ -80,14 +88,6 @@
   .slip p { margin-top: 0.35rem; }
   .slip-number { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
   .slip-number strong { font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.04em; user-select: all; -webkit-user-select: all; }
-
-  /* ---------- Where ---------- */
-  .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
-  .find-text { display: grid; gap: 1rem; justify-items: start; padding-inline: var(--edge); }
-  .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
-  .find-map > a { display: block; position: relative; }
-  .find-map > a:focus-visible { outline-offset: -3px; }
-  .find-map figcaption a { display: inline-block; padding-block: 0.6rem; }
 
   /* ---------- The trial button again ---------- */
   .ending { padding: 6rem var(--edge) 7rem; }
