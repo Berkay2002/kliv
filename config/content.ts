@@ -96,7 +96,7 @@ export const homePage = {
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",
     imagePortrait: "/images/judo/judo-rad-mobil.webp",
-    alt: "Barn i judodräkt står på rad framför tränaren.",
+    alt: "Barn i judodräkt står på rad på mattan.",
   },
 
   safety: {
