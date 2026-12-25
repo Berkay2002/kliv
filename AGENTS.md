@@ -21,12 +21,12 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TrainingWeek` (the trial that was booked), `TextPage`, `Form` with `Field` (`keep` for what must not be sent twice), `SignupForm`. `StepFallback` moves
   the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
 - `lib/metadata.ts`: title, description and share picture of each page, each used once (`tests/titles.test.ts`).
-  The start page, judo and the holidays have a finished picture. `lib/share-image.tsx` draws the others from the page's title: `app/dela/[name]` for four fixed pages,
+  The start page, judo and the holidays have a finished picture. `lib/share-image.tsx` draws the others from the page's title: `app/dela/[name]` for five fixed pages,
   and `app/aktivitet/[id]/dela.png` for an activity without a photo. `lib/familjen-bold.ttf` is the font they need. Signs outside it, like emoji, are left out,
   or next/og would fetch them from another server. The words in a finished picture are part of it: when they change, make a new picture with a new name.
   `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
-- `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
+- `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/om-oss`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
   `/kontakta-oss?amne=prova-judo` is the short form for the free trial, and `?aktivitet=<id>` tells which activity a question is about. `/tack` and `/skickades-inte` answer forms sent without
   JavaScript, and `/avsluta` ends the newsletter.
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator. `proxy.ts` only reads who is signed in, and accepts
@@ -66,7 +66,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 ## Rules
 
 - Never invent facts about the club: no names, prices, times, numbers, results, partners or quotes that the repo lacks.
-  Left out until the club has confirmed them: the trainer's grade, parking, that the leaders are trained, Maria's address, how fast the club answers, and the Instagram and Facebook accounts, which belong to Spear IF. The git history has them.
+  Left out until the club has confirmed them: the trainer's grade, parking, that the leaders are trained, Maria's address and how fast the club answers. The git history has them.
 - The photos show real people, many of them children. Don't alter them, send them to an image model or another service,
   or add names to them. Never pass a generated picture off as the club.
 - Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret. Three are open to

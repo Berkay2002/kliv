@@ -1,0 +1,55 @@
+/* Only /om-oss. The shared pieces are in globals.css. The styles stay loaded on the next page, so nothing shared is changed without .about-why. */
+.page-head:has(+ .about-why) p + p { margin-top: 0.25rem; }
+/* The photo keeps its proportions at every width, or a head lands between two bars. */
+.page-head:has(+ .about-why) .page-head-photo { height: max(17rem, 36svh, min(73vw, 62svh)); }
+
+/* ---------- Why the club exists ---------- */
+.about-why { display: grid; gap: 2.5rem; padding: 2.5rem 0 0 var(--edge); }
+.about-why > div { padding-right: var(--edge); }
+.about-why p { max-width: 34rem; margin-top: 1rem; text-wrap: pretty; }
+.about-why ul { display: flex; flex-wrap: wrap; gap: 0 2rem; margin-top: 1rem; }
+.about-why img { justify-self: end; width: 78%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 70%; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 78vw * var(--tan))); }
+
+/* ---------- The four bars: lying on a phone, hanging on a computer ---------- */
+.about-values { padding: 4.5rem 0 5rem; }
+.about-values h2 { padding-inline: var(--edge); }
+.about-values ul { display: grid; gap: 0.5rem; margin-top: 1.75rem; }
+.about-values li { --cut: min(3rem, 12vw); width: calc(76% + var(--n) * 8%); padding: 1rem calc(var(--cut) + 0.75rem) 1.125rem var(--edge); background: var(--black); color: var(--paper); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% 100%, 0 100%); }
+.about-values li:nth-child(1) { --n: 0; }
+.about-values li:nth-child(2) { --n: 1; }
+.about-values li:nth-child(3) { --n: 2; }
+.about-values li:nth-child(4) { --n: 3; }
+.about-values h3 { font-size: clamp(min(1.75rem, 8.75vw), 2.5vw, 2.75rem); line-height: 1.1; letter-spacing: -0.035em; }
+.about-values p { margin-top: 0.25rem; }
+
+/* ---------- The board, on the mat ---------- */
+.about-team { display: grid; gap: 2.5rem; padding: 3.5rem var(--edge) 4rem; background: var(--sage); }
+.about-team p { max-width: 28rem; margin-top: 0.75rem; }
+.about-team .btn { margin-top: 1.5rem; }
+.about-team ul { display: grid; gap: 1.25rem; }
+.about-team li > * { display: block; }
+
+@container page (min-width: 37.5rem) {
+  .about-team ul { grid-template-columns: 1fr 1fr; }
+}
+@container page (min-width: 64rem) {
+  .page-head:has(+ .about-why) { min-height: min(40rem, 78svh, 37.5vw); }
+  .page-head:has(+ .about-why) .page-head-photo { height: auto; }
+  .about-why { grid-template-columns: minmax(0, 1fr) 34vw; gap: 4rem; padding-top: 5rem; }
+  .about-why > div { padding-top: 1.5rem; }
+  .about-why img { width: 100%; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 34vw * var(--tan))); }
+  .about-why p { font-size: 1.375rem; }
+  .about-values { padding: 6rem var(--edge) 7rem; }
+  .about-values h2 { padding: 0; }
+  .about-values ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.875rem; align-items: start; margin-top: 2.5rem; }
+  .about-values li { --w: calc((100vw - 2 * var(--edge) - 2.625rem) / 4); width: auto; min-height: calc(var(--w) * var(--tan) + 9rem + var(--n) * 3rem); padding: 1.75rem 1.25rem calc(var(--w) * var(--tan) + 1rem); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--w) * var(--tan))); }
+  .about-values p { font-size: 1.25rem; line-height: 1.4; }
+  .about-team { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); padding-block: 6rem; }
+  .about-team ul { gap: 2.25rem 3rem; }
+}
+
+/* They start close to their places and never cover the text, so they can be read all the time. */
+@media (prefers-reduced-motion: no-preference) {
+  .about-values li { --move: step-from; --from: calc(var(--n) * 1.25rem); --start: 0.1; --end: 0.45; }
+  @container page (min-width: 64rem) { .about-values li { --from: calc(var(--n) * -2rem); --start: 0.15; --end: 0.5; } }
+}

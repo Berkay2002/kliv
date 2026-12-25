@@ -12,7 +12,7 @@ import { breadcrumbData } from "@/lib/structured-data"
 import "./contact.css"
 
 const { fields, button } = contactForm
-const { address, contact, mapLink } = organizationInfo
+const { address, contact, mapLink, socialMedia } = organizationInfo
 const TRIAL = "prova-judo"
 /** Longer than the 20 seconds that the server gives the mail, so that the visitor hears what the server knows. */
 const TIMEOUT = 25_000
@@ -114,7 +114,7 @@ function OtherForm({ activity }: { activity?: string }) {
 
 export default async function ContactPage(props: Props) {
   const [wantsTrial, activity] = await Promise.all([isTrial(props), activityIn(props)])
-  const { trial: trialText, toTrial, email, visit, board: boardText } = contactPage
+  const { trial: trialText, toTrial, email, social, visit, board: boardText } = contactPage
   const { title } = wantsTrial ? trialText : contactPage
 
   return (
@@ -147,6 +147,10 @@ export default async function ContactPage(props: Props) {
           <section>
             <h2 className="type-medium">{email.title}</h2>
             <a href={`mailto:${contact.email}`} className="link">{contact.email}</a>
+            <h2 className="type-medium">{social.title}</h2>
+            <ul>
+              {socialMedia.map(({ name, href }) => <li key={href}><a href={href} className="link">{name}</a></li>)}
+            </ul>
           </section>
           <section>
             <h2 className="type-medium">{visit.title}</h2>

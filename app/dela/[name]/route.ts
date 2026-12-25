@@ -1,9 +1,10 @@
-import { contactPage } from "@/config/content"
+import { aboutPage, contactPage } from "@/config/content"
 import { privacyPolicy, terms } from "@/config/legal"
 import { shareImage } from "@/lib/share-image"
 
 /** The pages without a photo of their own. Their picture is drawn from their title when the site is built. */
 const images = {
+  "om-oss.png": { title: aboutPage.title },
   "kontakt.png": { title: contactPage.title },
   "prova.png": { title: contactPage.trial.title, look: "trial" },
   "villkor.png": { title: terms.title, look: "sage" },

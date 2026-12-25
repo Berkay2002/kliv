@@ -37,8 +37,11 @@ export const organizationInfo = {
     // Hit skickas det som någon skriver i formuläret på webbplatsen
     email: "kontakt@klivif.se",
   },
-  // Föreningens egna konton. De visas längst ner på varje sida: { name: "Instagram", href: "https://www.instagram.com/…" }
-  socialMedia: [] as { name: string; href: string }[],
+  // Visas längst ner på varje sida och på Kontakta oss. Kontona har kvar namnet Spear IF.
+  socialMedia: [
+    { name: "Instagram", href: "https://www.instagram.com/spear_if/" },
+    { name: "Facebook", href: "https://www.facebook.com/spearif" },
+  ],
 };
 
 // Styrelsen. Lägg till en person genom att kopiera en hel rad. E-posten kan utelämnas.
@@ -87,6 +90,7 @@ export const trial = {
 export const navigation = [
   { name: "Lovaktiviteter", href: "/lovaktiviteter" },
   { name: "Judo", href: "/judo" },
+  { name: "Om oss", href: "/om-oss" },
   { name: "Kontakta oss", href: "/kontakta-oss" },
 ];
 
@@ -401,8 +405,59 @@ export const contactPage = {
   },
 
   email: { title: "Mejla" },
+  social: { title: "Följ oss" },
   visit: { title: "Hitta till hallen", walk: "3 minuters promenad från Norsborgs tunnelbana.", map: "Visa på karta" },
   board: { title: "Styrelsen" },
+};
+
+// =============================================================================
+// SIDAN OM OSS. Namnen i styrelsen står högst upp i filen.
+// =============================================================================
+
+export const aboutPage = {
+  search: {
+    title: "Om föreningen i Norra Botkyrka",
+    description: "Kliv IF är en idrottsförening för barn och unga i Norra Botkyrka. Läs varför vi finns, vad vi tror på och vilka som sitter i styrelsen.",
+  },
+  title: "Om oss",
+  text: "Kliv IF är en idrottsförening för barn och unga i Norra Botkyrka.",
+  founded: `Vi har funnits sedan ${organizationInfo.foundedDate.slice(0, 4)}.`, // Året hämtas högst upp i filen
+  photo: {
+    image: "/images/sportstruck-06-25-25/Landscape/DSC00446-2400.webp",
+    alt: "Två ledare och två barn står på en matta i en idrottshall. På den ena ledarens rygg står det Ledare och Kliv Idrottsförening.",
+    focus: "100% 10%", // Vilken del av bilden som syns. Inget ansikte får hamna mellan bilderna.
+  },
+
+  why: {
+    title: "Fler barn ska vilja fortsätta",
+    text: [
+      "Många barn och unga slutar tidigt med idrott. Ofta beror det på kraven i vanliga föreningar.",
+      "Hos oss ska idrotten vara friare. Barnen behöver inte komma varje gång. De behöver inte spela match varje helg.",
+    ],
+    links: [
+      { label: "Lovaktiviteter", href: "/lovaktiviteter" },
+      { label: "Judo för barn", href: "/judo" },
+    ],
+    image: "/images/sportstruck-06-25-25/Portrait/DSC00785-1333.webp",
+    alt: "Ett högt torn av träklossar rasar. En ledare och ett barn försöker fånga klossarna.",
+  },
+
+  // Fyra saker, som de fyra delarna i klubbmärket
+  values: {
+    title: "Det här tror vi på",
+    list: [
+      { name: "Fair play", text: "Vi spelar rättvist och har respekt för alla." },
+      { name: "Gemenskap", text: "Alla ska känna sig välkomna." },
+      { name: "Utveckling", text: "Man växer av att idrotta." },
+      { name: "Lagsport", text: "Tillsammans är vi starkare." },
+    ],
+  },
+
+  team: {
+    title: "Styrelsen",
+    text: "Vi leder föreningen. Har du en fråga? Skriv till oss.",
+    link: { label: "Kontakta oss", href: "/kontakta-oss" },
+  },
 };
 
 // =============================================================================

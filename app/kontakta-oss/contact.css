@@ -29,6 +29,8 @@
 }
 .contact-ways { display: grid; gap: 2rem; padding: 3.5rem var(--edge) 4rem; }
 .contact-ways h2 { margin-bottom: 0.25rem; }
+.contact-ways a + h2 { margin-top: 1.5rem; }
+.contact-ways ul { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
 .contact-ways address + p { margin-top: 0.5rem; }
 /* What nobody may miss. */
 .contact-privacy .type-medium { margin-bottom: 0.35rem; text-wrap: balance; }

@@ -7,7 +7,7 @@ export const revalidate = 300
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const activities = (await getActivities()) ?? []
   return [
-    ...['', '/judo', '/lovaktiviteter', '/kontakta-oss', '/integritetspolicy', '/villkor'],
+    ...['', '/judo', '/lovaktiviteter', '/om-oss', '/kontakta-oss', '/integritetspolicy', '/villkor'],
     ...activities.map(({ id }) => `/aktivitet/${encodeURIComponent(id)}`),
   ].map(path => ({ url: `${siteUrl}${path}` }))
 }
