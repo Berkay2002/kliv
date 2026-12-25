@@ -424,7 +424,6 @@ export const contactForm = {
     email: {
       label: "Din e-post",
       required: "Skriv din e-post, så att vi kan svara.",
-      invalid: "Skriv en e-postadress, till exempel namn@exempel.se.",
     },
     phone: { label: "Ditt telefonnummer" },
     // Bara när ett barn ska prova judo
@@ -455,6 +454,17 @@ export const contactForm = {
     success: "Tack! Vi har fått ditt meddelande och svarar inom 2–3 arbetsdagar.",
     invalid: "Något behöver ändras. Titta på fälten som är markerade.",
   },
+};
+
+// När en e-postadress inte är rätt skriven. Gäller alla formulär.
+export const emailFaults = {
+  noAt: "Tecknet @ saknas. Skriv till exempel namn@exempel.se.",
+  space: "Ta bort mellanrummet i adressen.",
+  end: "Ta bort tecknet sist i adressen.",
+  letters: "Vi kan inte mejla adresser med å, ä eller ö före @. Kontrollera din adress.",
+  comma: "Byt kommatecknet mot en punkt.",
+  noEnding: "Slutet saknas, till exempel .se eller .com.",
+  other: "Skriv en hel e-postadress, till exempel namn@exempel.se.",
 };
 
 export const signupForm = {

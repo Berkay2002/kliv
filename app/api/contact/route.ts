@@ -1,5 +1,5 @@
 import { contactForm, formTexts, organizationInfo } from '@/config/content'
-import { isEmailAddress, sendEmail } from '@/lib/email'
+import { emailFault, sendEmail } from '@/lib/email'
 import { readForm } from '@/lib/forms'
 import { HONEYPOT } from '@/lib/honeypot'
 
@@ -22,8 +22,8 @@ export async function POST(request: Request) {
 
   const errors: Record<string, string> = {}
   if (!input.name) errors.name = fields.name.required
-  if (!input.email) errors.email = fields.email.required
-  else if (!isEmailAddress(input.email)) errors.email = fields.email.invalid
+  const fault = input.email ? emailFault(input.email) : fields.email.required
+  if (fault) errors.email = fault
   if (!subject) errors.subject = fields.subject.required
   // The trial has its own short form: the child's age instead of a message.
   const isTrial = subject?.value === 'prova-judo'

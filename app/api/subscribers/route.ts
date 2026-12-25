@@ -1,4 +1,5 @@
-import { isEmailAddress } from '@/lib/email'
+import { emailFaults } from '@/config/content'
+import { emailFault } from '@/lib/email'
 import { readForm } from '@/lib/forms'
 import { HONEYPOT } from '@/lib/honeypot'
 import { addSubscriber } from '@/lib/subscribers'
@@ -10,10 +11,8 @@ export async function POST(request: Request) {
   if (field(HONEYPOT)) return reply(200, THANKS)
 
   const email = field('email').toLowerCase()
-  if (!isEmailAddress(email)) {
-    const message = 'Skriv en e-postadress, till exempel namn@exempel.se.'
-    return reply(400, message, { email: message })
-  }
+  const fault = email ? emailFault(email) : emailFaults.other
+  if (fault) return reply(400, fault, { email: fault })
 
   try {
     await addSubscriber(email)
