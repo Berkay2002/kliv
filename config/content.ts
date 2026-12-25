@@ -178,6 +178,8 @@ export const judoPage = {
 
   training: {
     title: "Varje måndag",
+    // Länken går till formuläret för att prova. Samma mening står där, vid barnets ålder.
+    age: { text: "Judon är för barn 7–12 år. Är barnet yngre eller äldre?", link: "Skriv ändå, så svarar vi." },
     start: "Då börjar träningen.",
     end: "Då slutar träningen.",
     findUs: "Så hittar du hit",
@@ -432,8 +434,7 @@ export const contactForm = {
     // Bara när ett barn ska prova judo
     age: {
       label: "Barnets ålder",
-      // Står också på sidan om judo, under "Varje måndag"
-      hint: "Judon är för barn 7–12 år. Är barnet yngre eller äldre? Skriv ändå, så svarar vi.",
+      hint: `${judoPage.training.age.text} ${judoPage.training.age.link}`,
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },
     subject: {

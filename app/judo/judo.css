@@ -165,7 +165,7 @@
     .payment, .find { scroll-margin-top: -9rem; }
     .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 11rem; }
     .payment > div p { max-width: 20rem; }
-    p:not([class]), .slip p, .training-start, .training-age, .training-end { font-size: 1.25rem; }
+    p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
 
     .coach { display: grid; grid-template-columns: 55vw minmax(0, 1fr); gap: 7rem 4rem; padding-top: 11rem; }
     .coach-safety { grid-column: 1 / -1; padding-bottom: 0; }
