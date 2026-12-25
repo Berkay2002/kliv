@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { use, useEffect, useRef, useState, type ChangeEvent } from "react"
+import { flushSync } from "react-dom"
 import { Field } from "@/components/Field"
 import { Form, FormErrors } from "@/components/Form"
 import { PageHead } from "@/components/PageHead"
@@ -186,15 +187,33 @@ export function Picture({ name, src, isChosen, onChoose }: PictureProps) {
 function Preview({ draft }: { draft: Draft }) {
   const [isOpen, setOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (isOpen) dialog.current?.showModal() }, [isOpen])
+  const opener = useRef<HTMLButtonElement>(null)
+
+  // A step of its own in the history, so that the phone's back button closes the preview and not the form under it.
+  useEffect(() => {
+    if (!isOpen) return
+    dialog.current?.showModal()
+    const back = () => {
+      flushSync(() => setOpen(false))
+      opener.current?.focus()
+    }
+    addEventListener("popstate", back)
+    return () => removeEventListener("popstate", back)
+  }, [isOpen])
+
+  function show() {
+    history.pushState({ form: history.state?.form }, "")
+    setOpen(true)
+  }
+
   const activity = toPreview(draft)
   const { title, location, text, image, linkText, link } = draft
 
   return (
     <>
-      <button type="button" className="link activity-show" onClick={() => setOpen(true)}>Visa hur sidan blir</button>
+      <button type="button" ref={opener} className="link activity-show" onClick={show}>Visa hur sidan blir</button>
       {isOpen && (
-        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => setOpen(false)}>
+        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => history.back()}>
           <div className="preview-top">
             <p>Så blir sidan</p>
             <button type="button" className="link" onClick={() => dialog.current?.close()}>Stäng</button>

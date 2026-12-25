@@ -42,6 +42,8 @@ export function Admin() {
   const [round, setRound] = useState(0)
   const noticeLine = useRef<HTMLParagraphElement>(null)
   const latest = useRef(0)
+  /** The open form's own step in the browser's history. The preview adds one more on top of it. */
+  const step = useRef(0)
 
   const load = useCallback(async () => {
     const mine = ++latest.current
@@ -61,18 +63,19 @@ export function Admin() {
 
   // The phone's back button leaves the form, not the page.
   useEffect(() => {
-    const back = () => {
+    const back = ({ state }: PopStateEvent) => {
       const from = open
+      if (!from || state?.form === step.current) return // Only the preview was closed.
       flushSync(() => setOpen(null))
       if (noticeLine.current?.textContent) noticeLine.current.focus()
-      else if (from) document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
+      else document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
     }
     addEventListener("popstate", back)
     return () => removeEventListener("popstate", back)
   }, [open])
 
   function show(next: Activity | typeof NEW) {
-    if (!open) history.pushState(null, "")
+    if (!open) history.pushState({ form: step.current = Date.now() }, "")
     flushSync(() => {
       setNotice("")
       setOpen(next)
@@ -80,12 +83,17 @@ export function Admin() {
     document.getElementById("formular")?.focus()
   }
 
+  function leaveForm() {
+    step.current = 0 // Whatever the browser goes back to, the form closes.
+    history.back()
+  }
+
   function finish(text: string) {
     flushSync(() => {
       setNotice(text)
       setRound((now) => now + 1)
     })
-    if (open) history.back()
+    if (open) leaveForm()
     else noticeLine.current?.focus()
     load()
   }
@@ -183,7 +191,7 @@ export function Admin() {
 
           {isFormShown && (
             <section className="admin-form" aria-labelledby="formular">
-              {!isWide && <button type="button" className="link" onClick={() => history.back()}>Tillbaka till listan</button>}
+              {!isWide && <button type="button" className="link" onClick={leaveForm}>Tillbaka till listan</button>}
               <div className="admin-form-top">
                 <FormTitle id="formular" tabIndex={-1} className={isWide ? "type-medium" : "type-large"}>{activity ? "Ändra aktivitet" : "Ny aktivitet"}</FormTitle>
                 {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
