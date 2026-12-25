@@ -57,11 +57,11 @@ export default function JudoPage() {
       <section className="coach">
         <div className="coach-safety">
           <h2 className="type-title">{safety.title}</h2>
-          <p>{safety.text}</p>
+          <p className="type-medium">{safety.text}</p>
         </div>
-        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
+        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 50vw" className="coach-photo" />
         <div className="coach-text">
-          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
+          <h2 className="type-title">{trainer.name}</h2>
           <p className="type-medium">{trainer.role}</p>
           {trainer.text.map((line) => <p key={line}>{line}</p>)}
         </div>

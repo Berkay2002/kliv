@@ -225,7 +225,7 @@ export const judoPage = {
   },
 
   trainer: {
-    nameLines: ["Raja", "Fernando"],
+    name: "Raja Fernando",
     role: "Tränare i judo",
     text: [
       "Raja har tävlat internationellt i judo.",
