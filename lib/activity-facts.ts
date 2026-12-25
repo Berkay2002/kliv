@@ -23,6 +23,9 @@ export function ageOf({ title, text }: Words): string {
   return all && all[0].toUpperCase() + all.slice(1)
 }
 
+/** Kärsbyhallen, whose address and way from the metro we know. */
+export const isOwnHall = (place: string) => /kärsbyhallen|tomtbergavägen 370a/i.test(place)
+
 /** True only when the club has written so. */
 export const needsNoSignup = ({ title, text }: Words) =>
   /(?:behöver|måste) (?:inte|ej) (?:för)?anmäla|ingen (?:för)?anmälan (?:behövs|krävs)|(?:för)?anmälan (?:behövs|krävs) (?:inte|ej)/i.test(`${title}\n${text}`)

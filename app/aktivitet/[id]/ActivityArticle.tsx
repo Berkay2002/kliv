@@ -1,10 +1,10 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { activityPage } from "@/config/content"
+import { activityPage, contactPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { dayOf, daysAndHours, lastMoment } from "@/lib/activity-dates"
-import { ageOf, isFree, needsNoSignup } from "@/lib/activity-facts"
+import { ageOf, isFree, isOwnHall, needsNoSignup } from "@/lib/activity-facts"
 import { siteUrl } from "@/lib/site"
 import { shortDate } from "@/lib/week"
 import { Share } from "./Share"
@@ -73,6 +73,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
         {location && (
           <address>
             <p>{location}</p>
+            {isOwnHall(location) && <p>{contactPage.visit.walk}</p>}
             <a href={map} className="link">{activityPage.map}</a>
           </address>
         )}

@@ -1,6 +1,6 @@
 import { organizationInfo } from '@/config/content'
 import type { Activity } from './activities'
-import { isFree } from './activity-facts'
+import { isFree, isOwnHall } from './activity-facts'
 import { siteUrl } from './site'
 
 const { name, organizationNumber, foundedDate, address, contact, socialMedia } = organizationInfo
@@ -34,7 +34,7 @@ export const clubData = {
 
 /** The address, but only when the place says it: `Folkets hus, Borgvägen 1, 145 68 Norsborg`. */
 function addressIn(place: string) {
-  if (/kärsbyhallen|tomtbergavägen 370a/i.test(place)) return hall
+  if (isOwnHall(place)) return hall
   const streetAddress = /[\p{L} -]*(?:väg|gat|gränd|stig|torg|backe|allé)\p{L}* \d+(?: ?[a-z]\b)?/iu.exec(place)?.[0].trim()
   const [, postalCode, addressLocality] = /\b(\d{3} ?\d\d) (\p{L}[\p{L} -]*)/u.exec(place) ?? []
   return streetAddress && { '@type': 'PostalAddress', streetAddress, postalCode, addressLocality, addressCountry: 'SE' }
