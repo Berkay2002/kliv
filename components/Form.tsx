@@ -22,10 +22,14 @@ interface FormProps {
   values?: (data: FormData) => object
   /** After the server has said yes. */
   onDone?: () => void
+  /** After the message is shown, when the server has said no or nothing. */
+  onFail?: (answer: Answer) => void
+  /** How long to wait for an answer, in milliseconds. */
+  timeout?: number
 }
 
 /** Sends its fields to our API, shows what the server answers, and keeps what was typed when something is wrong. */
-export function Form({ action, button, children, className = "", method = "POST", values = Object.fromEntries, onDone }: FormProps) {
+export function Form({ action, button, children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout }: FormProps) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
   const busy = useRef(false)
@@ -37,7 +41,7 @@ export function Form({ action, button, children, className = "", method = "POST"
     busy.current = true
     setSending(true)
     setAnswer(null)
-    const result = await sendForm(action, values(new FormData(form)), method)
+    const result = await sendForm(action, values(new FormData(form)), method, timeout)
     busy.current = false
     // At once, so that the field to move to is marked and has its message when focus arrives.
     flushSync(() => {
@@ -49,6 +53,7 @@ export function Form({ action, button, children, className = "", method = "POST"
       onDone?.()
     } else {
       form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      onFail?.(result)
     }
   }
 

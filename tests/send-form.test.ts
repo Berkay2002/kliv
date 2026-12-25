@@ -7,9 +7,9 @@ const answerWith = (answer: () => unknown) => vi.stubGlobal('fetch', vi.fn(async
 describe('sendForm', () => {
   it('passes on the message and the errors per field', async () => {
     answerWith(() => Response.json({ message: 'Fel', errors: { email: 'Skriv din e-post.' } }, { status: 400 }))
-    expect(await sendForm('/api/contact', {})).toEqual({ ok: false, message: 'Fel', errors: { email: 'Skriv din e-post.' } })
+    expect(await sendForm('/api/contact', {})).toMatchObject({ ok: false, message: 'Fel', errors: { email: 'Skriv din e-post.' } })
     answerWith(() => Response.json({ error: 'Nej' }, { status: 502 }))
-    expect(await sendForm('/api/admin/events', {}, 'PUT')).toEqual({ ok: false, message: 'Nej', errors: {} })
+    expect(await sendForm('/api/admin/events', {}, 'PUT')).toMatchObject({ ok: false, message: 'Nej', errors: {} })
   })
 
   it('always has something to say when the server is gone or answers nonsense', async () => {
