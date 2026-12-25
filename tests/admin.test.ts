@@ -2,11 +2,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Picture } from '@/app/admin/ActivityForm'
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
+import { dayOf, shiftDay } from '@/lib/activity-dates'
 
 const createEvent = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/google', async original => ({ ...(await original<object>()), createEvent }))
 vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null }))
-vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
+vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {} }))
 vi.mock('next/server', async original => ({ ...(await original<object>()), after: (work: () => unknown) => { work() } }))
 
 const rest = { title: 'Schack', location: 'Hallen', age: '7-12', price: '0', signup: 'no', text: 'Kom.', image: '', linkText: '', link: '' }
@@ -88,9 +89,10 @@ describe('saving an activity', () => {
   })
   afterAll(() => { vi.unstubAllGlobals() })
   const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+  const id = 'a1'.repeat(16)
   const save = async (fields: object) => {
     const { POST } = await import('@/app/api/admin/events/route')
-    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: soon, ...fields }) }))
+    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ id, ...rest, allDay: true, start: soon, ...fields }) }))
     const { errors = {} } = await response.json()
     expect(createEvent).toHaveBeenCalledTimes(response.ok ? 1 : 0)
     return errors
@@ -101,7 +103,29 @@ describe('saving an activity', () => {
     await save({})
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/', '/lovaktiviteter', '/aktivitet/ny1'].map(path => `https://example.com${path}`))
   })
+  it('gives the calendar the id that the browser chose, and refuses one that Google would', async () => {
+    await save({})
+    expect(createEvent.mock.calls[0][0].id).toBe(id)
+    createEvent.mockClear()
+    await save({ id: '' })
+    await save({ id: 'schack' })
+  })
   it('asks only for the start when that is missing', async () => expect(Object.keys(await save({ start: '' }))).toEqual(['start']))
+  it('puts each message about a day or a time at its own field', async () => {
+    const at = async (start: string, end = '') => Object.keys(await save({ allDay: false, start, end }))
+    expect(await at(`${soon}T:00`)).toEqual(['startTime'])
+    expect(await at('T10:00:00')).toEqual(['start'])
+    expect(await at('T:00')).toEqual(['start', 'startTime'])
+    expect(await at('T:00', 'T14:00:00')).toEqual(['start', 'startTime'])
+    expect(await at(`${soon}T10:00:00`, `${soon}T:00`)).toEqual(['endTime'])
+    expect(await at(`${soon}T10:00:00`, `${soon}T09:00:00`)).toEqual(['endTime'])
+    expect(await at(`${soon}T10:00:00`, `${shiftDay(soon, -1)}T12:00:00`)).toEqual(['end'])
+    expect(await at(`${soon}T10:00:00Tx`)).toEqual(['startTime'])
+    const today = dayOf(new Date().toISOString())
+    expect(await at(`${today}T00:00:00`)).toEqual(['startTime'])
+    expect(await at(`${today}T00:00:00`, `${today}T00:00:00`)).toEqual(['startTime'])
+    expect(Object.keys(await save({ start: `${soon}T10:00:00` }))).toEqual(['start'])
+  })
   it('refuses what has already been, which nobody would ever see', async () => {
     expect(Object.keys(await save({ start: '2020-03-01' }))).toEqual(['start'])
     expect(Object.keys(await save({ start: '2020-03-01', end: '2020-03-04' }))).toEqual(['end'])

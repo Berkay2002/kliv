@@ -78,14 +78,16 @@ export async function sendWelcome(email: string, token: string): Promise<void> {
 
 /**
  * Tells every subscriber about an activity, and skips those who already know. `left` is how many still wait, because
- * the mail server had trouble or the time ran out. Call it again to go on with them.
+ * the mail server had trouble or the time ran out. Call it again to go on with them. `unsure` got it or not: the mail server
+ * took the mail and went silent. They count as told, so that nobody gets it twice, and the administrator hears about them.
  */
-export async function mailSubscribers(activity: Activity): Promise<{ sent: number; total: number; left: number }> {
+export async function mailSubscribers(activity: Activity): Promise<{ sent: number; unsure: number; total: number; left: number }> {
   const [subscribers, mailed] = await Promise.all([getSubscribers(), getMailed(activity.id)])
   const waiting = subscribers.filter(({ token }) => !mailed.has(token))
   const stopAt = Date.now() + TIME_LIMIT_MS
   const pool = openPool()
   let sent = 0
+  let unsure = 0
 
   try {
     for (let i = 0; i < waiting.length && Date.now() < stopAt; i += AT_ONCE) {
@@ -95,14 +97,16 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
           sendEmail({ to: email, unsubscribeUrl: links(token).oneClick, ...activityMail(activity, links(token).page) }, pool),
         ),
       )
-      const took = group.filter((_, n) => results[n] === 'sent').map(({ token }) => token)
+      const took = group.filter((_, n) => results[n] === 'sent' || results[n] === 'unknown').map(({ token }) => token)
       await addMailed(activity.id, took)
-      sent += took.length
-      if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
+      const lost = results.filter(result => result === 'unknown').length
+      unsure += lost
+      sent += took.length - lost
+      if (results.every(result => result === 'failed' || result === 'unknown')) break // The mail server is down. Don't make everyone wait.
     }
   } finally {
     pool.close()
   }
   // A refused address still waits: the server can also refuse because of its own settings or a daily limit.
-  return { sent, total: subscribers.length, left: waiting.length - sent }
+  return { sent, unsure, total: subscribers.length, left: waiting.length - sent - unsure }
 }
