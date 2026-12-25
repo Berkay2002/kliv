@@ -172,6 +172,7 @@ describe('a sign-up', () => {
     const mail = mocks.sendMail.mock.calls[0][0]
     const { token } = (await getSubscribers()).find(({ email }) => email === 'new@example.com')!
     expect(mail.to.address).toBe('new@example.com')
+    expect(mail.text).toContain('Du får mejlet för att din e-post skrevs på vår webbplats.')
     expect(mail.text).toContain(`Var det inte du? Avsluta här: https://www.klivif.se/avsluta?token=${token}`)
     expect(mail.html).toContain(`/avsluta?token=${token}`)
     expect(mail.headers['List-Unsubscribe']).toContain(token)

@@ -65,11 +65,11 @@ export async function sendWelcome(email: string, token: string): Promise<void> {
     to: email,
     unsubscribeUrl: oneClick,
     subject: `Välkommen! Du får mejl om lovaktiviteter från ${shortName}`,
-    text: `${title}\n\n${news}\n\n${free}\n\nSe lovaktiviteterna: ${url}\n\nNågon skrev din e-post på vår webbplats.\nVar det inte du? Avsluta här: ${page}`,
+    text: `${title}\n\n${news}\n\n${free}\n\nSe lovaktiviteterna: ${url}\n\nDu får mejlet för att din e-post skrevs på vår webbplats.\nVar det inte du? Avsluta här: ${page}`,
     html: mailPage(
       title,
       `<p style="margin:0 0 20px">${news}</p>\n<p style="margin:0 0 28px">${free}</p>\n${button(url, 'Se lovaktiviteterna')}`,
-      'Någon skrev din e-post på vår webbplats.', page, 'Var det inte du? Avsluta här',
+      'Du får mejlet för att din e-post skrevs på vår webbplats.', page, 'Var det inte du? Avsluta här',
     ),
   })
 }
