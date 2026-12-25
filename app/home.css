@@ -112,7 +112,7 @@
     --bars: 6;
     --gap: 0.5rem;
     /* The headline ends before the first bar beside it, also when the text around it is made larger. */
-    --size: min(9.2vw, 16.5svh, (33.5vw - var(--edge)) / 3.32);
+    --size: min(9.2vw, 16.5svh, (33.5vw - var(--edge)) / 3.48);
     --text-h: calc(var(--line) * 3 + 17rem);
   }
   /* From the first child in the row to the last, and from just above the heads. The third bar, the first beside the
@@ -191,7 +191,7 @@
 .first img, .trainer img { width: 100%; }
 .first > div, .trainer > div { padding: 2rem var(--edge) 0; }
 .first ol { counter-reset: step; margin-block: 1.25rem 1.5rem; }
-.first li { display: grid; grid-template-columns: min(2.75rem, 14vw) minmax(0, 1fr); align-items: baseline; padding-block: 0.4rem; font-size: 1.25rem; line-height: 1.3; }
+.first li { display: grid; grid-template-columns: minmax(min(2.75rem, 14vw), max-content) minmax(0, 1fr); column-gap: 0.25rem; align-items: baseline; padding-block: 0.4rem; font-size: 1.25rem; line-height: 1.3; }
 .first li::before { counter-increment: step; content: counter(step); font-size: 2.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
 
 @container page (min-width: 60rem) {
