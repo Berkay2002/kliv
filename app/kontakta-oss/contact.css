@@ -32,6 +32,8 @@
 .contact-ways address + p { margin-top: 0.5rem; }
 /* What nobody may miss. */
 .contact-privacy .type-medium { margin-bottom: 0.35rem; text-wrap: balance; }
+/* No answer may ever come, so nobody is told to wait for one. */
+.contact-form:has([data-not-sent]) .contact-privacy p { display: none; }
 /* This page is the trial, so the button in the header would lead nowhere. */
 body:has(.contact-facts) .header-trial { visibility: hidden; }
 

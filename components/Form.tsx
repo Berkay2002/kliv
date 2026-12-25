@@ -152,7 +152,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   const message = isLost ? formTexts.unknown : answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
 
   return (
-    <form ref={setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
+    <form ref={setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`} data-not-sent={!!message && !Object.keys(answer!.errors).length || undefined}>
       <FormErrors value={answer?.errors ?? {}}>{children}</FormErrors>
       <div className="visually-hidden" aria-hidden="true">
         <label>
