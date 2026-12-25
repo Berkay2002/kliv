@@ -21,7 +21,7 @@ export const privacyPolicy: LegalPage = {
       title: 'Vem ansvarar?',
       text: [
         'Kliv Idrottsförening, org.nr 802509-8842, ansvarar för dina personuppgifter. En personuppgift är allt som kan visa vem du är, till exempel namn och e-post.',
-        'Mejla kontakt@klivif.se eller skriv till Tomtbergavägen 370A, 145 71 Norsborg.',
+        'Mejla kontakt@klivif.se eller skriv till Tomtbergavägen 370A, 145\u00a071\u00a0Norsborg.',
       ],
     },
     {
@@ -41,7 +41,7 @@ export const privacyPolicy: LegalPage = {
       text: [
         'Vi sparar din e-postadress för att berätta om nya aktiviteter. Du har sagt ja till mejlen. Lagen kallar det samtycke.',
         'Först får du ett välkomstmejl. Har någon annan skrivit din adress? Avsluta med länken i det mejlet.',
-        'Vi sparar adressen tills du slutar. Du kan sluta när du vill: tryck på ”Sluta få mejl” längst ner i ett mejl och sedan på knappen. Då tar vi bort din adress direkt.',
+        'Vi sparar adressen tills du slutar. Du kan sluta när du vill: tryck på ”Sluta\u00a0få\u00a0mejl” längst ner i ett mejl och sedan på knappen. Då tar vi bort din adress direkt.',
       ],
     },
     {
@@ -85,7 +85,7 @@ export const terms: LegalPage = {
       title: 'Avgift',
       text: [
         'Judo kostar 750\u00a0kr per termin. Medlemskap i föreningen ingår.',
-        'Betala till bankgiro 5220-6166 senast 2 månader efter att terminen har börjat. Skriv barnets för- och efternamn och vilken termin det gäller.',
+        'Betala till bankgiro 5220-6166 senast 2\u00a0månader efter att terminen har börjat. Skriv barnets för- och efternamn och vilken termin det gäller.',
       ],
     },
     {
