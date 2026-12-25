@@ -102,31 +102,30 @@
 }
 /* A tall tablet keeps four bars. */
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  .home {
+    /* The bars fill the screen, and in a low window they are long enough to hang from the header. */
+    --foot: calc(max(var(--stage), 43vw) + 17vw * var(--tan));
+    /* Half of the longest way a bar goes, so that none moves more than 4 px for each scrolled px. */
+    --pin: calc((var(--foot) + 3rem) * 0.52);
+  }
   .hero {
     --bars: 6;
     --gap: 0.5rem;
     --size: min(9.2vw, 16.5svh);
     --text-h: calc(var(--line) * 3 + 17rem);
-    /* Half of the longest way a bar goes, so that none moves more than 4 px for each scrolled px. */
-    --pin: calc((var(--stage) + 9.6vw + 3rem) * 0.52);
   }
-  /* From just above the heads. Two bars have no room for a child above the headline, so they wait behind the header.
-     The others reach at least below the faces, also in a low window. */
-  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 133cqw; --photo-x: 33cqw; --photo-y: min(0px, max(-23.4cqw, var(--l) - 90cqw)); }
+  /* From the first child in the row to the last, and from just above the heads. Two bars have no room for a child above
+     the headline, so they wait behind the header. The others reach at least below the faces, also in a low window. */
+  .hero .bar { --photo-w: 158cqw; --photo-x: 54.4cqw; --photo-y: min(0px, max(-26cqw, var(--l) - 107cqw)); }
   .hero .bar:nth-child(n + 5) { display: block; }
-  .hero .bar { --rest: calc(max(20cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
+  .hero .bar { --rest: calc(max(25.5cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
   .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0; }
   .hero .bar:nth-child(4), .hero .bar:nth-child(6) { --ahead: -0.38; }
   .hero-facts { font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
   .hero-actions { column-gap: 1.75rem; margin-top: 1.75rem; }
-  /* Here the bars fill the screen, so the text waits on the paper below their feet. */
-  .safety { margin-top: 0; padding-block: calc(17vw * var(--tan) + 3rem) 6rem; }
-}
-
-/* A squarer screen needs a taller piece of the photo. */
-@media (min-width: 1024px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
-  .hero .bar { --photo-w: 158cqw; --photo-x: 54.4cqw; --photo-y: min(0px, max(-27.5cqw, var(--l) - 107cqw)); }
+  /* Here the text waits on the paper below the feet. */
+  .safety { margin-top: 0; padding-block: calc(var(--foot) - var(--stage) + 3rem) 6rem; }
 }
 
 /* ---------- 2. The week, on the green of the mat ---------- */

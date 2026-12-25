@@ -18,7 +18,7 @@ export const metadata = pageMetadata({ ...search, path: "/" })
 export const revalidate = 300
 
 function HeroPhoto() {
-  const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "(min-width: 1024px) and (min-aspect-ratio: 3/2) 133vw, 160vw" }).props
+  const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "160vw" }).props
   const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "208vw" }).props
   const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, quality: 50, sizes: "136vw" }).props
   return (
