@@ -145,7 +145,7 @@ export const homePage = {
       { image: "/images/events/hostlov.webp", alt: "En ledare med texten Ledare Kliv på ryggen pratar med barn vid boxningshandskar." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", alt: "En flicka siktar med pilbåge bredvid en ledare." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", alt: "Två pojkar hoppar från en plint." },
-      { image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", alt: "En pojke sparkar en gul fotboll." },
+      { image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "En ledare ler och håller en mits medan en flicka boxas." },
     ],
     // Aktiviteterna hämtas från kalendern och loven från config/holidays.ts
     nextTitle: "Nästa lovaktivitet är", // sedan kommer dagen, till exempel "måndag 1 mars"
