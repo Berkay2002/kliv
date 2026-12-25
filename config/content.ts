@@ -266,7 +266,7 @@ export const judoPage = {
   },
 
   end: {
-    title: "Vill ditt barn prova?",
+    title: "Vill ditt barn\u00a0prova?", // \u00a0 håller ihop de två sista orden
     text: "Skriv till oss. Fråga gärna om du undrar något.",
   },
 };
