@@ -7,7 +7,7 @@ import { Week } from "@/components/Week"
 import { holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
 import { daysAndHours, formatDays, getActivities, groupSeries, holidayNews, type Activity } from "@/lib/activities"
-import { costsMoney, factLine } from "@/lib/activity-facts"
+import { costsMoney, factLine, shortPlace } from "@/lib/activity-facts"
 import { holidayImage, pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
@@ -36,7 +36,7 @@ function Head({ title, next, later }: { title: string; next?: Activity; later: A
             <span className="type-medium">{next.title}</span>
           </h2>
           {(hours || next.location) && (
-            <p>{hours && <strong>{hours.replace(/^k/, "K")}</strong>}{hours && next.location && ", "}{next.location}</p>
+            <p>{hours && <strong>{hours.replace(/^k/, "K")}</strong>}{hours && next.location && ", "}{shortPlace(next.location)}</p>
           )}
           {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
@@ -95,7 +95,7 @@ function Others({ groups }: { groups: Activity[][] }) {
                 <span className="holiday-tab" aria-hidden="true"><b>{day}</b>{month}</span>
                 <h3 className="type-medium">{activity.title}</h3>
                 <p>{days} {hours && <span>{hours}</span>}</p>
-                {activity.location && <p>{activity.location}</p>}
+                {activity.location && <p>{shortPlace(activity.location)}</p>}
                 {/* Most activities are free, so a price must stand out. */}
                 {facts && <p>{costsMoney(activity) ? <strong>{facts}</strong> : facts}</p>}
               </Link>
