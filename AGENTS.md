@@ -14,17 +14,17 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
 - `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `lib/metadata.ts`: page titles.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
-  `/kontakta-oss?amne=prova-judo` is the short form for the free trial. `/tack` and `/skickades-inte` answer forms sent without
+  `/kontakta-oss?amne=prova-judo` is the short form for the free trial. `/tack`, `/tack/lovaktiviteter` and `/skickades-inte` answer forms sent without
   JavaScript, and `/avsluta` ends the newsletter.
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
   `lib/week.ts` turns a period into the days of `Week`. `lib/calendar-file.ts` writes `/aktivitet/[id]/kalender.ics`.
   The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
-  `upload.ts` (pictures to Cloudinary). Browser code imports `lib/activity-dates.ts`, never `lib/activities.ts`, which brings Google's client.
+  `upload.ts` (pictures to Cloudinary). Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up, read from the text), never `lib/activities.ts`, which brings Google's client.
 - `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing.
-- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook and the renewal of its watch, which
-  `vercel.json` schedules. `lib/forms.ts` answers both fetch and forms without JavaScript.
+- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook, the renewal of its watch and `refresh-pages`, which
+  opens the pages just after midnight. `vercel.json` schedules the last two (UTC). `lib/forms.ts` answers both fetch and forms without JavaScript.
 - `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
 - `.env.example`: every setting. `GOOGLE_API_BASE` points the calendar at a local stand-in.
 
