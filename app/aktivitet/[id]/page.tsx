@@ -83,7 +83,8 @@ export default async function ActivityPage(props: Props) {
 
   return (
     <article className="activity" data-photo={image ? "" : undefined}>
-      <JsonLd data={activityData(activity)} />
+      {/* Google requires a place. */}
+      {location && <JsonLd data={activityData(activity)} />}
       <JsonLd data={breadcrumbData([holidayPage.title, "/lovaktiviteter"], [title, pathOf(activity)])} />
 
       <DateBar activity={activity} />

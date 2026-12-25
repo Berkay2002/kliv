@@ -31,7 +31,7 @@ export const clubData = {
   sameAs: Object.values(socialMedia),
 }
 
-/** One holiday activity, on its own page. */
+/** One holiday activity with a known place, on its own page. */
 export const activityData = (activity: Activity) => ({
   '@context': 'https://schema.org',
   '@type': 'Event',
@@ -47,8 +47,8 @@ export const activityData = (activity: Activity) => ({
   image: activity.image ? new URL(activity.image, siteUrl).href : undefined,
   location: {
     '@type': 'Place',
-    name: activity.location || name,
-    address: /kärsbyhallen|tomtbergavägen 370a/i.test(activity.location) ? hall : activity.location || undefined,
+    name: activity.location,
+    address: /kärsbyhallen|tomtbergavägen 370a/i.test(activity.location) ? hall : activity.location,
   },
   organizer: { '@type': 'SportsClub', '@id': clubId, name, url: siteUrl },
 })
