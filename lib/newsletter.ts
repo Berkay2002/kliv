@@ -1,6 +1,6 @@
 import { organizationInfo } from '@/config/content'
 import { formatDays, formatTime, type Activity } from './activities'
-import { escapeHtml, sendEmail } from './email'
+import { escapeHtml, openPool, sendEmail } from './email'
 import { siteUrl } from './site'
 import { addMailed, getMailed, getSubscribers, mayWelcome } from './subscribers'
 
@@ -82,19 +82,24 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
   const [subscribers, mailed] = await Promise.all([getSubscribers(), getMailed(activity.id)])
   const waiting = subscribers.filter(({ token }) => !mailed.has(token))
   const stopAt = Date.now() + TIME_LIMIT_MS
+  const pool = openPool()
   let sent = 0
 
-  for (let i = 0; i < waiting.length && Date.now() < stopAt; i += AT_ONCE) {
-    const group = waiting.slice(i, i + AT_ONCE)
-    const results = await Promise.all(
-      group.map(({ email, token }) =>
-        sendEmail({ to: email, unsubscribeUrl: links(token).oneClick, ...activityMail(activity, links(token).page) }),
-      ),
-    )
-    const took = group.filter((_, n) => results[n] === 'sent').map(({ token }) => token)
-    await addMailed(activity.id, took)
-    sent += took.length
-    if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
+  try {
+    for (let i = 0; i < waiting.length && Date.now() < stopAt; i += AT_ONCE) {
+      const group = waiting.slice(i, i + AT_ONCE)
+      const results = await Promise.all(
+        group.map(({ email, token }) =>
+          sendEmail({ to: email, unsubscribeUrl: links(token).oneClick, ...activityMail(activity, links(token).page) }, pool),
+        ),
+      )
+      const took = group.filter((_, n) => results[n] === 'sent').map(({ token }) => token)
+      await addMailed(activity.id, took)
+      sent += took.length
+      if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
+    }
+  } finally {
+    pool.close()
   }
   // A refused address still waits: the server can also refuse because of its own settings or a daily limit.
   return { sent, total: subscribers.length, left: waiting.length - sent }

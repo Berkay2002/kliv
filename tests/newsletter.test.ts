@@ -4,7 +4,7 @@ import { createFakeRedis } from './fake-redis'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
 vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail, close() {} }) } }))
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
 vi.mock('next/server', async original => ({
   ...(await original<typeof import('next/server')>()),
