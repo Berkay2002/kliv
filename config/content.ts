@@ -150,7 +150,7 @@ export const homePage = {
       { image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "En ledare ler och håller en mits medan en flicka boxas." },
     ],
     // Aktiviteterna hämtas från kalendern och loven från config/holidays.ts
-    nextTitle: "Nästa lovaktivitet är", // sedan kommer dagen, till exempel "måndag 1 mars"
+    nextTitle: "Nästa lovaktivitet", // sedan kommer dagen, till exempel "måndag 1 mars"
     emptyTitle: "Just nu är inget planerat.",
     signup: "Vill du få ett mejl när nästa lovaktivitet är klar?",
     all: { label: "Alla lovaktiviteter", href: "/lovaktiviteter" },

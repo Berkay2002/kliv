@@ -53,7 +53,7 @@ async function NextActivity() {
   const time = formatTime(next)
   return (
     <>
-      <h3 className="type-large">{holiday.nextTitle} {formatDays(next)}</h3>
+      <h3 className="type-medium">{holiday.nextTitle} <span className="next-date">{formatDays(next)}</span></h3>
       <Link href={`/aktivitet/${encodeURIComponent(next.id)}`} className="link type-medium next-title">{next.title}</Link>
       <p>{[time && `Kl.\u00a0${time}`, next.location].filter(Boolean).join(". ")}</p>
       {activities.length > 1 && <AllActivities />}
