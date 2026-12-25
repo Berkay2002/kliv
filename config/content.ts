@@ -169,9 +169,10 @@ export const judoPage = {
   title: "Judo för barn 7–12 år",
   where: "Kärsbyhallen i Norsborg",
   free: "Första träningen är gratis.",
+  // Fotot är beskuret så att inget ansikte hamnar mellan bilderna. Byter ni foto: titta på mobil och dator.
   photo: {
-    src: "/images/judo/judo-diplom.webp",
-    alt: "Barn i judodräkt visar sina diplom. Två av dem ler.",
+    src: "/images/judo/judo-grupp.webp",
+    alt: "Barn och ungdomar i judodräkt visar sina diplom. Tränaren står bakom dem.",
   },
 
   training: {
@@ -190,13 +191,13 @@ export const judoPage = {
 
   firstTime: {
     title: "Så går det till att prova",
-    // Det första steget är en länk till formuläret
+    // href gör steget till en länk: till formuläret, till vägen hit och till hur man betalar
     steps: [
-      { title: "Skriv till oss", text: "Berätta att ditt barn vill prova." },
+      { title: "Skriv till oss", href: trial.href, text: "Berätta att ditt barn vill prova." },
       { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
-      { title: "Kom till hallen", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
+      { title: "Kom till hallen", href: "#hitta", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
       { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
-      { title: "Bestäm sedan", text: "Vill ni fortsätta? Då betalar ni för terminen." },
+      { title: "Bestäm sedan", href: "#betala", text: "Vill ni fortsätta? Då betalar ni för terminen." },
     ],
   },
 
@@ -430,6 +431,7 @@ export const contactForm = {
     // Bara när ett barn ska prova judo
     age: {
       label: "Barnets ålder",
+      // Står också på sidan om judo, under "Varje måndag"
       hint: "Judon är för barn 7–12 år. Är barnet yngre eller äldre? Skriv ändå, så svarar vi.",
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },
