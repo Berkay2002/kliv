@@ -450,7 +450,7 @@ export const contactForm = {
     age: {
       label: "Barnets ålder",
       // Står också på sidan om judo, under "Varje måndag"
-      hint: "Judon är för barn 7–12 år. Yngre eller äldre? Skriv ändå.",
+      hint: "Judon är för barn 7–\u206012\u00a0år. Yngre eller äldre? Skriv ändå.",
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },
     subject: {

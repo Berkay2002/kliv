@@ -30,6 +30,8 @@
 body { container: page / inline-size; }
 
 /* ---------- Reset ---------- */
+/* The font's space is narrow, and large text is set tight, so words ran together. On every element, because an inherited em keeps its size. */
+* { word-spacing: 0.06em; }
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
 html {
   -webkit-tap-highlight-color: transparent;
