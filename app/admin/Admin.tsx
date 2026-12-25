@@ -44,6 +44,8 @@ export function Admin() {
   const latest = useRef(0)
   /** The open form's own step in the browser's history. The preview adds one more on top of it. */
   const step = useRef(0)
+  /** What is open right now. An answer can come after the administrator has left the form it belongs to. */
+  const shown = useRef(open)
 
   const load = useCallback(async () => {
     const mine = ++latest.current
@@ -66,6 +68,7 @@ export function Admin() {
     const back = ({ state }: PopStateEvent) => {
       const from = open
       if (!from || state?.form === step.current) return // Only the preview was closed.
+      shown.current = null
       flushSync(() => setOpen(null))
       if (noticeLine.current?.textContent) noticeLine.current.focus()
       else document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
@@ -75,6 +78,7 @@ export function Admin() {
   }, [open])
 
   function show(next: Activity | typeof NEW) {
+    shown.current = next
     if (!open) history.pushState({ form: step.current = Date.now() }, "")
     flushSync(() => {
       setNotice("")
@@ -89,13 +93,14 @@ export function Admin() {
   }
 
   function finish(text: string) {
+    load()
+    if (shown.current !== open) return setNotice(text)
     flushSync(() => {
       setNotice(text)
       setRound((now) => now + 1)
     })
     if (open) leaveForm()
     else noticeLine.current?.focus()
-    load()
   }
 
   function saved() {
