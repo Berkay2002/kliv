@@ -200,7 +200,10 @@ export const judoPage = {
   },
 
   price: {
-    titleLines: ["Prova gratis.", `Sedan ${judoFacts.price} per termin.`],
+    // Priset hämtas från judoFacts och står mellan before och after.
+    title: "Prova gratis.",
+    before: "Sedan",
+    after: "per termin.",
     text: "Medlemskap ingår i priset. Ett år har två terminer.",
     payment: "Så betalar du",
   },

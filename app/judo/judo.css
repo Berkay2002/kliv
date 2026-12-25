@@ -196,7 +196,10 @@
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
     .training { padding-top: 7rem; }
-    .price { padding-top: 9rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
+    /* What it costs is as large as when it is. */
+    .price { padding-top: 6rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
+    .price strong { font-size: min(9.2vw, 17svh); line-height: 0.9; letter-spacing: -0.045em; }
+    .price h2 + p { margin-top: 1.5rem; }
 
     .trying { display: grid; padding-top: 9rem; }
     .trying > * { grid-area: 1 / 1; }

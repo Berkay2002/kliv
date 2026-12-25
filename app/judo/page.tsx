@@ -70,7 +70,10 @@ export default function JudoPage() {
       </section>
 
       <section className="price">
-        <h2 className="type-title lines">{lines(price.titleLines)}</h2>
+        <h2 className="type-title lines">
+          <span>{price.title} </span>
+          <span>{price.before} <strong>{judoFacts.price}</strong> {price.after}</span>
+        </h2>
         <p>{price.text}</p>
         <a href="#betala" className="link">{price.payment}</a>
       </section>
