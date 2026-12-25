@@ -14,7 +14,6 @@ import "./judo.css"
 const { search, title, where, free, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
 // A pin, not directions: Google doesn't know the lift at the metro and says 10 minutes instead of 3 (tried 2026-12-25).
 const { address, mapLink } = organizationInfo
-const [startTime, endTime] = judoFacts.time.split(/\s*[–-]\s*/)
 
 export const metadata = pageMetadata({ ...search, path: "/judo" })
 
@@ -36,15 +35,15 @@ export default function JudoPage() {
       </PageHead>
 
       <section className="training" data-step="">
-        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
+        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
           <div className="training-facts">
             <h2 className="type-title">{training.title}</h2>
             <div className="training-age">
               <p>{training.age.text}</p>
               <Link href={trial.href} className="link">{training.age.link}</Link>
             </div>
-            <p className="training-start"><strong className="type-huge">{startTime}</strong> {training.start}</p>
-            <p className="training-end"><strong className="type-huge">{endTime}</strong> {training.end}</p>
+            <p className="training-start"><strong className="type-huge">{judoFacts.start}</strong> {training.start}</p>
+            <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> {training.end}</p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>

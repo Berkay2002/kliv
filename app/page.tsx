@@ -89,7 +89,7 @@ export default function Home() {
       </section>
 
       <section className="judo" id="judo" data-step="">
-        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
+        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
           <div className="judo-facts">
             <h2>{judoFacts.days} <span>{judoFacts.time}</span></h2>
             <address>

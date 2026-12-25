@@ -62,7 +62,7 @@ function TrialForm() {
           <Thanks>
             <p className="type-medium">{wait}</p>
           </Thanks>
-          <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="contact-week">
+          <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday} className="contact-week">
             <div className="contact-training">
               <h3>{thanks.training}</h3>
               <p className="type-large">{judoFacts.days} {judoFacts.time}</p>
