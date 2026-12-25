@@ -10,3 +10,4 @@ build/
 /.clerk/
 
 *.tsbuildinfo
+.claude/settings.local.json
