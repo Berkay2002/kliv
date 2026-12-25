@@ -13,7 +13,7 @@ describe('the description of a calendar event', () => {
   })
 
   it('keeps everything the administrator wrote, even words that look like fields or tags', () => {
-    const fields = { text: 'Barn <12 år är gratis. Barn >12 år betalar.\nimage: ta med en bild\ndescription: x', image: '', linkText: '', link: '' }
+    const fields = { text: 'Barn <12 år är gratis. Barn >12 år betalar.\nMejla Kliv <kontakt@klivif.se> &lt; i dag\nimage: ta med en bild\ndescription: x', image: '', linkText: '', link: '' }
     expect(parseDescription(formatDescription(fields))).toEqual(fields)
   })
 
@@ -59,6 +59,8 @@ describe('upcoming activities', () => {
     // On the live site the error goes on to Next.js, which keeps the last page that worked.
     vi.stubEnv('NODE_ENV', 'production')
     await expect(getActivities()).rejects.toThrow('offline')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
+    await expect(getActivities()).rejects.toThrow('500')
     vi.stubEnv('GOOGLE_CALENDAR_ID', '')
     expect(await getActivities()).toBeNull()
   })

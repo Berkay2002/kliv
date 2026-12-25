@@ -78,7 +78,7 @@ async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id
   if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten nedan.', errors: result.errors }, { status: 400 })
   try {
     await write(result.activity, id)
-    revalidateTag('activities', { expire: 0 })
+    revalidateTag('activities', 'max')
     return NextResponse.json({ ok: true })
   } catch (error) {
     return failed(error)
@@ -96,7 +96,7 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
   try {
     await deleteEvent(id)
-    revalidateTag('activities', { expire: 0 })
+    revalidateTag('activities', 'max')
     return NextResponse.json({ ok: true })
   } catch (error) {
     return failed(error)

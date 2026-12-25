@@ -10,7 +10,8 @@ const transporter = nodemailer.createTransport({
   pool: true,
   connectionTimeout: 5000,
   greetingTimeout: 5000,
-  socketTimeout: 10_000,
+  // Some servers take the mail and confirm it many seconds later. Giving up early would send it twice.
+  socketTimeout: 20_000,
 })
 
 /**
@@ -37,8 +38,8 @@ export interface Mail {
 }
 
 /**
- * `sent` when the mail server took the mail, `refused` when it says that this address doesn't work, `failed` when
- * it is worth trying again. The address is never logged.
+ * `sent` when the mail server took the mail, `refused` when it says that this address doesn't exist (status 5.1.x),
+ * `failed` when it is worth trying again. The address is never logged.
  */
 export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<'sent' | 'refused' | 'failed'> {
   if (!process.env.EMAIL_HOST) {
@@ -60,8 +61,8 @@ export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeU
     })
     return 'sent'
   } catch (error) {
-    const { code, command, responseCode } = error as { code?: string; command?: string; responseCode?: number }
+    const { code, command, response } = error as { code?: string; command?: string; response?: string }
     console.error('A mail could not be sent:', code ?? 'unknown error')
-    return command === 'RCPT TO' && responseCode && responseCode >= 500 ? 'refused' : 'failed'
+    return command === 'RCPT TO' && /^5\d\d[ -]5\.1\.\d/.test(response ?? '') ? 'refused' : 'failed'
   }
 }

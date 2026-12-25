@@ -23,7 +23,7 @@ export interface CalendarEvent {
 /** Each day of a weekly event has its own id, `<series>_20270301T163000Z`. This gives the id they share. */
 export const seriesId = (id: string) => id.replace(/_\d{8}(T\d{6}Z)?$/, '')
 
-/** `status` is the HTTP status from Google, or 500 when our own settings are missing. */
+/** `status` is the HTTP status from Google, or 0 when our own settings are missing. */
 export class CalendarError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message)
@@ -33,7 +33,7 @@ export class CalendarError extends Error {
 
 function setting(name: string): string {
   const value = process.env[name]
-  if (!value) throw new CalendarError(500, `${name} is not configured`)
+  if (!value) throw new CalendarError(0, `${name} is not configured`)
   return value
 }
 
@@ -45,15 +45,19 @@ async function parse<T>(response: Response): Promise<T> {
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
+/** Without a last day, a weekly event that never ends would fill the whole list. */
+const yearAhead = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10)
+
 /** Upcoming events with the public API key. Cached for five minutes, or until revalidateTag('activities'). */
 export async function listPublicEvents(): Promise<CalendarEvent[]> {
   const query = new URLSearchParams({
     key: setting('GOOGLE_CALENDAR_API_KEY'),
     // Whole minutes would still defeat the cache, so ask from the start of the day and filter afterwards.
     timeMin: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
+    timeMax: `${yearAhead()}T00:00:00Z`,
     singleEvents: 'true',
     orderBy: 'startTime',
-    maxResults: '50',
+    maxResults: '250',
   })
   const response = await fetch(`${eventsUrl()}?${query}`, {
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -100,7 +104,9 @@ async function asServiceAccount<T>(method: string, url: string, body?: object): 
 
 /** Upcoming events straight from the calendar, for the administrator. */
 export async function listEvents(filter: { updatedMin?: Date } = {}): Promise<CalendarEvent[]> {
-  const query = new URLSearchParams({ timeMin: new Date().toISOString(), singleEvents: 'true', maxResults: '100' })
+  const query = new URLSearchParams({
+    timeMin: new Date().toISOString(), timeMax: `${yearAhead()}T00:00:00Z`, singleEvents: 'true', maxResults: '250',
+  })
   if (filter.updatedMin) query.set('updatedMin', filter.updatedMin.toISOString())
   else query.set('orderBy', 'startTime')
   return (await asServiceAccount<{ items?: CalendarEvent[] }>('GET', `${eventsUrl()}?${query}`)).items ?? []

@@ -62,6 +62,8 @@ export function formatDescription({ text, image, linkText, link }: Pick<Activity
   return [image && `image: ${image}`, link && linkText && `ctaText: ${linkText}`, link && `ctaLink: ${link}`, `content: ${text}`]
     .filter(Boolean)
     .join('\n')
+    // Google reads the description as HTML.
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 const shiftDay = (date: string, days: number) =>
@@ -104,7 +106,8 @@ const isOver = ({ end, allDay }: Activity, now: Date) =>
 
 /**
  * Upcoming activities in order. Null when the site has no calendar settings, or when Google fails during a build.
- * On the live site a failure is thrown instead: Next.js then keeps showing the last page that worked.
+ * On the live site a failure is thrown instead: Next.js then keeps showing the last page that worked. For that,
+ * the tag `activities` must be refreshed in the background ('max') and never expired at once.
  */
 export async function getActivities(now = new Date()): Promise<Activity[] | null> {
   try {
@@ -112,7 +115,7 @@ export async function getActivities(now = new Date()): Promise<Activity[] | null
   } catch (error) {
     console.error('The calendar could not be read:', error instanceof Error ? error.message : 'unknown error')
     const isLive = process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build'
-    if (isLive && !(error instanceof CalendarError && error.status === 500)) throw error
+    if (isLive && !(error instanceof CalendarError && error.status === 0)) throw error
     return null
   }
 }

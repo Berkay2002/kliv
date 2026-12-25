@@ -7,7 +7,7 @@ import { addMailed, getMailed, getSubscribers } from './subscribers'
 /** Mail servers dislike many connections at once, and the function has a time limit. */
 const AT_ONCE = 5
 /** Leaves room for one slow group before the 60 seconds of app/api/admin/notify are over. */
-const TIME_LIMIT_MS = 35_000
+const TIME_LIMIT_MS = 25_000
 
 function activityMail(activity: Activity, unsubscribePage: string) {
   const url = `${siteUrl}/aktivitet/${encodeURIComponent(activity.id)}`
@@ -47,7 +47,8 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
   const [subscribers, mailed] = await Promise.all([getSubscribers(), getMailed(activity.id)])
   const waiting = subscribers.filter(({ email }) => !mailed.has(email))
   const stopAt = Date.now() + TIME_LIMIT_MS
-  let [sent, refused] = [0, 0]
+  const refused: string[] = []
+  let sent = 0
 
   for (let i = 0; i < waiting.length && Date.now() < stopAt; i += AT_ONCE) {
     const group = waiting.slice(i, i + AT_ONCE)
@@ -60,10 +61,14 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
         }),
       ),
     )
-    await addMailed(activity.id, group.filter((_, n) => results[n] !== 'failed').map(({ email }) => email))
-    sent += results.filter(result => result === 'sent').length
-    refused += results.filter(result => result === 'refused').length
+    const took = group.filter((_, n) => results[n] === 'sent').map(({ email }) => email)
+    await addMailed(activity.id, took)
+    sent += took.length
+    refused.push(...group.filter((_, n) => results[n] === 'refused').map(({ email }) => email))
     if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
   }
-  return { sent, total: subscribers.length, left: waiting.length - sent - refused }
+  // A server that refuses everyone has a fault of its own, so then nobody is written off.
+  if (sent === 0) return { sent, total: subscribers.length, left: waiting.length }
+  await addMailed(activity.id, refused)
+  return { sent, total: subscribers.length, left: waiting.length - sent - refused.length }
 }

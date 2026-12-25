@@ -9,6 +9,7 @@ const PUBLIC = new Set([
   'POST /api/contact', // the contact form, which only ever mails the club itself
   'POST /api/subscribers', // the newsletter form
   'POST /api/subscribers/unsubscribe', // the random token from the mail is the right (tests/newsletter.test.ts)
+  'GET /api/subscribers/unsubscribe', // only leads to the form on /avsluta, and changes nothing
 ])
 
 const clerk = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn() }))

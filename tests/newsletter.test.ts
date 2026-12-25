@@ -35,7 +35,7 @@ vi.stubGlobal('fetch', vi.fn(async (url: string | URL) =>
 
 const { POST: notify } = await import('@/app/api/admin/notify/route')
 const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
-const { POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
+const { GET: openLink, POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
 const { calendarWebhookToken } = await import('@/lib/google')
 const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers } = await import('@/lib/subscribers')
 
@@ -94,9 +94,17 @@ describe('a new event in the calendar', () => {
   it('is not held back by an address that the mail server refuses', async () => {
     await calendarChanged()
     mocks.sendMail.mockReset().mockImplementation(async ({ to }) => {
-      if (to.address.startsWith('b')) throw Object.assign(new Error('no such user'), { command: 'RCPT TO', responseCode: 550 })
+      if (to.address.startsWith('b')) throw Object.assign(new Error('no such user'), { command: 'RCPT TO', response: '550 5.1.1 no such user' })
     })
     expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 1, total: 2 })
+  })
+
+  it.each(['554 5.7.1 Relay access denied', '550 5.1.1 no such user'])('keeps waiting when the server says "%s" to everyone', async response => {
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockRejectedValue(Object.assign(new Error('refused'), { command: 'RCPT TO', response }))
+    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
+    mocks.sendMail.mockReset().mockResolvedValue({})
+    expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 2, total: 2 })
   })
 
   it('is asked for again when our calendar call fails', async () => {
@@ -140,6 +148,13 @@ describe('every mail to a subscriber', () => {
   it('has a link that works, also when two mails are made at once', async () => {
     const [first, second] = await Promise.all([getSubscribers(), getSubscribers()])
     expect(first).toEqual(second)
+  })
+
+  it('shows the form, and ends nothing, when the address is only opened', async () => {
+    const [{ token }] = await getSubscribers()
+    const response = openLink(new Request(`https://example.com/api/subscribers/unsubscribe?token=${token}`))
+    expect([response.status, response.headers.get('location')]).toEqual([303, `/avsluta?token=${token}`])
+    expect(await countSubscribers()).toBe(2)
   })
 
   it('can be ended by the button of a mail program, which gets a plain answer', async () => {

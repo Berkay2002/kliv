@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   }
 
   if (request.headers.get('X-Goog-Resource-State') === 'exists') {
-    revalidateTag('activities', { expire: 0 })
+    revalidateTag('activities', 'max')
     try {
       await queueNewEvents()
     } catch (error) {
