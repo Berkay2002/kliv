@@ -50,11 +50,8 @@ export const board: { name: string; role: string; email?: string }[] = [
   { name: "Leah Aybar", role: "PR-ansvarig", email: "leah@klivif.se" },
 ];
 
-// Håller ihop "750 kr", "7–12" och "2–3" på samma rad. Det finns inget synligt tecken för det.
+// Håller ihop "750 kr" och "7–12" på samma rad. Det finns inget synligt tecken för det.
 const unbroken = (text: string) => text.replace(/ (?=kr)/, "\u00a0").replace("–", "\u2060–\u2060");
-
-// Så snabbt svarar vi. Ändra här, så ändras det på alla sidor.
-const replyTime = unbroken("2–3 arbetsdagar");
 
 // Så gamla är barnen i judon.
 const ages = unbroken("7–12 år");
@@ -138,7 +135,7 @@ export const homePage = {
     title: "Så går första gången till",
     // En kort mening för varje steg
     steps: [
-      `Skriv till oss att ditt barn vill prova. Vi\u00a0svarar inom ${replyTime}.`,
+      "Skriv till oss att ditt barn vill prova. Vi\u00a0svarar med ett mejl.",
       `När vi har svarat kommer ni till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
       "Träna gratis och bestäm er sedan.",
     ],
@@ -224,7 +221,7 @@ export const judoPage = {
     // href gör steget till en länk: till formuläret, till vägen hit och till hur man betalar
     steps: [
       { title: "Skriv till oss", href: trial.href, text: "Berätta att ditt barn vill prova." },
-      { title: "Vänta på svar", text: `Vi svarar inom ${replyTime}.` },
+      { title: "Vänta på svar", text: "Vi svarar med ett mejl." },
       { title: "Kom till hallen", href: "#hitta", text: `Vi ses i Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.` },
       { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
       { title: "Bestäm sedan", href: "#betala", text: "Vill ni fortsätta? Då betalar ni för terminen." },
@@ -331,7 +328,7 @@ export const holidayPage = {
   about: {
     titleLines: ["Våra ledare är med.", "Det finns inga krav."],
     why: "Vi vill att fler barn ska börja idrotta.",
-    free: "Därför kostar det ingenting.", // Visas inte när någon kommande aktivitet kostar pengar
+    free: "Det kostar ingenting.", // Visas inte när någon kommande aktivitet kostar pengar
     partners: "Vi samarbetar med lokala föreningar.",
   },
 };
@@ -370,20 +367,19 @@ export const activityPage = {
 export const contactPage = {
   search: {
     title: "Kontakta oss",
-    description: `Skriv till Kliv IF om medlemskap, lovaktiviteter eller samarbete. Vi svarar inom ${replyTime}.`,
+    description: "Skriv till Kliv IF om medlemskap, lovaktiviteter eller samarbete. Eller boka en gratis träning i judo.",
   },
 
   title: "Kontakta oss",
-  text: `Skriv till oss, så svarar vi inom ${replyTime}.`,
+  text: "Skriv till oss, så svarar vi.",
   // Står före namnet och dagen, när någon har tryckt på "Skriv till oss" på sidan om en aktivitet
   aboutActivity: "Det gäller",
   toTrial: { text: "Vill ditt barn prova judo?", link: "Boka en gratis träning" },
   // Visas där formuläret var, när meddelandet är skickat
   thanks: {
     title: "Tack! Vi har fått ditt meddelande.",
-    // Mellan de två raderna står adressen som personen skrev
+    // Efter raden står adressen som personen skrev
     to: "Vi svarar till",
-    when: `inom ${replyTime}.`,
     wrongAddress: "Är adressen fel? Mejla oss på",
   },
 
@@ -400,7 +396,7 @@ export const contactPage = {
     button: "Boka gratis träning",
     // Står med stor text både före och efter att formuläret är skickat
     wait: "Vänta på vårt svar innan ni kommer.",
-    answer: `Vi svarar inom ${replyTime}.`,
+    answer: "Vi svarar med ett mejl.",
     thanks: {
       training: "Då tränar vi",
       moreChildren: "Kommer fler barn? Skriv deras ålder när du svarar på vårt mejl.",
@@ -439,7 +435,7 @@ export const sentPage = {
   title: "Tack!",
   text: "Vi har fått det du skickade.",
   // En av de här två, beroende på formuläret
-  contact: `Vi svarar inom ${replyTime}.`,
+  contact: "Vi svarar med ett mejl.",
   signup: "Vi mejlar dig när det finns en ny lovaktivitet.",
   link: "Till startsidan",
 };
@@ -526,7 +522,7 @@ export const contactForm = {
   },
   button: "Skicka",
   messages: {
-    success: `Tack! Vi har fått ditt meddelande och svarar inom ${replyTime}.`,
+    success: "Tack! Vi har fått ditt meddelande och svarar med ett mejl.",
     invalid: "Något behöver ändras. Titta på fälten som är markerade.",
   },
 };

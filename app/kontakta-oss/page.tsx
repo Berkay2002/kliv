@@ -45,12 +45,12 @@ const NameAndEmail = () => (
 
 /** What every thank-you says. `children` is what matters most and comes first. */
 function Thanks({ children }: { children?: ReactNode }) {
-  const { title, to, when, wrongAddress } = contactPage.thanks
+  const { title, to, wrongAddress } = contactPage.thanks
   return (
     <>
       <h2 className="type-large">{title}</h2>
       {children}
-      <p>{to} <SentAddress /> {when}</p>
+      <p>{to} <SentAddress />.</p>
       <p>{wrongAddress} <a href={`mailto:${contact.email}`}>{contact.email}</a>.</p>
     </>
   )
