@@ -1,9 +1,10 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { activityPage } from "@/config/content"
+import { activityPage, contactPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
-import { dayOf, formatDays, formatTime, lastMoment } from "@/lib/activity-dates"
+import { dayOf, daysAndHours, lastMoment } from "@/lib/activity-dates"
+import { ageOf, isFree, isOwnHall, needsNoSignup } from "@/lib/activity-facts"
 import { siteUrl } from "@/lib/site"
 import { shortDate } from "@/lib/week"
 import { Share } from "./Share"
@@ -57,7 +58,7 @@ interface ActivityArticleProps extends ArticleProps {
 /** All that a visitor sees of an activity. The administrator's preview shows the same. */
 export function ActivityArticle({ activity, path, children }: ActivityArticleProps) {
   const { title, location, text, image, link } = activity
-  const time = formatTime(activity)
+  const [days, hours] = daysAndHours(activity)
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
 
   return (
@@ -67,14 +68,16 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
       <DateBar activity={activity} />
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
-        <p className="activity-when">{formatDays(activity)} {time && <span>kl. {time}</span>}</p>
+        <p className="activity-when">{days} <span>{hours}</span></p>
+        <p><strong>{ageOf(activity) || activityPage.who}</strong></p>
         {location && (
           <address>
             <p>{location}</p>
+            {isOwnHall(location) && <p>{contactPage.visit.walk}</p>}
             <a href={map} className="link">{activityPage.map}</a>
           </address>
         )}
-        <p><strong>{activityPage.free}</strong></p>
+        <p>{isFree(activity) && <strong>{activityPage.free}.</strong>} {needsNoSignup(activity) && activityPage.noSignup}</p>
       </header>
 
       <div className="activity-actions">
@@ -83,6 +86,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
         <Share title={title} />
       </div>
       {text && <p className="activity-description">{text}</p>}
+      <p className="activity-ask">{activityPage.ask.text} <Link href="/kontakta-oss" className="link">{activityPage.ask.link}</Link></p>
       {image && (
         <div className="activity-photo">
           <Image src={image} alt="" width={1200} height={800} loading="eager" sizes="(max-width: 1023px) 100vw, 42vw" />
