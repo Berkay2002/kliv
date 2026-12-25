@@ -324,6 +324,11 @@ a.header-menu { display: none; }
   .day-name { padding: 0.9rem 0 0 min(1rem, 15cqw); font-size: min(1.25rem, 40cqw); }
 }
 
+/* The training that someone has just booked (components/TrainingWeek.tsx). The button in the header would only book it again. */
+.first-training > div { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
+.first-training p { margin-bottom: 0.25rem; }
+body:has(.first-training) .header-trial { visibility: hidden; }
+
 /* ---------- Top of the inner pages (components/PageHead.tsx) ---------- */
 .page-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 .page-head-text { padding: 2.25rem var(--edge) 2.5rem; }
@@ -467,6 +472,7 @@ a.header-menu { display: none; }
 @keyframes step-from { from { transform: translateY(var(--from)); } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .first-training .day-bar { animation: step-from 800ms var(--ease-step) 250ms backwards; }
   .page-head-photo .bar, .page-head-cut i { animation: step-in 700ms var(--ease-out) calc(var(--i) * 75ms) backwards; }
 
   [data-step] { view-timeline: --step block; view-timeline-inset: var(--head) 0; }

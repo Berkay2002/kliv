@@ -4,8 +4,8 @@ import { Field } from "@/components/Field"
 import { Form, SentAddress } from "@/components/Form"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
-import { Week } from "@/components/Week"
-import { board, contactForm, contactPage, footer, judoFacts, organizationInfo, trial } from "@/config/content"
+import { TrainingWeek } from "@/components/TrainingWeek"
+import { board, contactForm, contactPage, footer, organizationInfo, trial } from "@/config/content"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import "./contact.css"
@@ -47,7 +47,7 @@ function Thanks({ children }: { children?: ReactNode }) {
 }
 
 function TrialForm() {
-  const { button, thanks, wait } = contactPage.trial
+  const { button, wait } = contactPage.trial
   return (
     <Form
       key={TRIAL}
@@ -62,14 +62,7 @@ function TrialForm() {
           <Thanks>
             <p className="type-medium">{wait}</p>
           </Thanks>
-          <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday} className="contact-week">
-            <div className="contact-training">
-              <h3>{thanks.training}</h3>
-              <p className="type-large">{judoFacts.days} {judoFacts.time}</p>
-              <p>{address.hall}, {address.street}</p>
-              <a href={mapLink} className="link">{contactPage.visit.map}</a>
-            </div>
-          </Week>
+          <TrainingWeek />
         </>
       }
     >

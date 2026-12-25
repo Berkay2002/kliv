@@ -39,8 +39,7 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
 .form-done { display: grid; gap: 0.75rem; max-width: 34rem; }
 .form-done > p { text-wrap: balance; }
 .form-done > p > a { text-decoration: underline; text-underline-offset: 0.25em; }
-.contact-week { margin-top: 1.5rem; }
-.contact-training { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
+.contact .first-training { margin-top: 1.5rem; }
 
 /* The mat. */
 .contact-board { display: grid; gap: 1.5rem; padding: 3rem var(--edge) 3.25rem; background: var(--sage); }
@@ -79,8 +78,4 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
   .contact-ways { align-self: end; padding: 4rem 0 0; max-width: 36rem; }
   .contact-board ul { max-width: 34rem; }
   .contact-board { grid-template-columns: minmax(0, 1fr) minmax(34rem, 1fr); column-gap: 4rem; padding-block: 4.5rem; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .contact-week .day-bar { animation: step-from 800ms var(--ease-step) 250ms backwards; }
 }

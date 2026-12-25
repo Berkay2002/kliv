@@ -1,0 +1,11 @@
+/* The pages that answer a form without JavaScript: /tack and /skickades-inte. */
+.answer .first-training { margin: 0 var(--edge) 4rem; }
+@container page (min-width: 64rem) {
+  /* Like the page that is missing: the bars hang from the header in full size, and the words stand at their foot. */
+  .answer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100svh - var(--head)); }
+  .answer .page-head { align-self: end; }
+  .answer .page-head-cut { display: none; }
+  .answer .page-head-cut + .page-head-text { padding: 5rem 2rem 5rem var(--edge); }
+  .answer .first-training { grid-template-rows: auto 1fr; margin: 0 var(--edge) 5rem 0; }
+  .answer .first-training > div { align-self: end; padding: 2rem 0 0 1.5rem; }
+}
