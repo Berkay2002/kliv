@@ -1,7 +1,7 @@
 import { TIME_ZONE } from './activity-dates'
 import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
 
-export { formatDays, formatTime, holidayNews } from './activity-dates'
+export { dayOf, formatDays, formatTime, holidayNews, lastMoment } from './activity-dates'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */
 export interface Activity {
@@ -67,7 +67,7 @@ export function formatDescription({ text, image, linkText, link }: Pick<Activity
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-const shiftDay = (date: string, days: number) =>
+export const shiftDay = (date: string, days: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 
 export function toActivity(event: CalendarEvent): Activity {

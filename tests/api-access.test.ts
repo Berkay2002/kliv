@@ -10,6 +10,7 @@ const PUBLIC = new Set([
   'POST /api/subscribers', // the newsletter form
   'POST /api/subscribers/unsubscribe', // the random token from the mail is the right (tests/newsletter.test.ts)
   'GET /api/subscribers/unsubscribe', // only leads to the form on /avsluta, and changes nothing
+  'GET /aktivitet/[id]/kalender.ics', // the same facts as the public page, as a file for the visitor's calendar
 ])
 
 const clerk = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn() }))

@@ -18,6 +18,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   JavaScript, and `/avsluta` ends the newsletter.
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
+  `lib/week.ts` turns a period into the days of `Week`. `lib/calendar-file.ts` writes `/aktivitet/[id]/kalender.ics`.
   The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
   `upload.ts` (pictures to Cloudinary). Browser code imports `lib/activity-dates.ts`, never `lib/activities.ts`, which brings Google's client.
