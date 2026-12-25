@@ -35,6 +35,13 @@ function stepBack() {
   history.go(-steps)
 }
 
+/** A step without anything to see: Back during a save stays on the page. Gives a function that takes the step away, if nothing lies on it. */
+export function holdPage(): () => void {
+  const nothing = () => {}
+  const close = openLayer(nothing)
+  return () => { if (layers.at(-1) === nothing) close() }
+}
+
 /** `whenClosed` runs once, however the layer closes. Gives a function that closes it, and all that lies on top of it. */
 export function openLayer(whenClosed: () => void): () => void {
   pressed.hasChanged = true

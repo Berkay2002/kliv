@@ -11,7 +11,7 @@ import { sendForm, type Answer } from "@/lib/send-form"
 import { ActivityForm, keptDraft, storageKey, type SaveState } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
 import { formatWhen, isSame, toDraft, toPreview, type Draft } from "./draft"
-import { followHistory, openLayer } from "./layers"
+import { followHistory, holdPage, openLayer } from "./layers"
 
 const { upcoming } = holidayPage
 const NEW = "ny"
@@ -55,6 +55,7 @@ export function Admin() {
   const latest = useRef(0)
   const isFirst = useRef(true)
   const closeForm = useRef<() => void>(undefined)
+  const letGo = useRef<() => void>(undefined)
   /** What is open right now. An answer can come after the administrator has left the form it belongs to. */
   const shown = useRef(open)
 
@@ -88,6 +89,9 @@ export function Admin() {
   useEffect(followHistory, [])
 
   function mark(key: string, state?: SaveState) {
+    // On a wide screen the form for a new activity has no step of its own that Back could take.
+    if (state === "saving" && !open) letGo.current = holdPage()
+    else if (!isBusy(state)) letGo.current?.()
     if (isBusy(state) || state === "unknown") sessionStorage.setItem(SAVING, key)
     else if (sessionStorage.getItem(SAVING) === key) sessionStorage.removeItem(SAVING)
     setSaves((now) => ({ ...now, [key]: state }))
