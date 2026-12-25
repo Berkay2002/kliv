@@ -325,6 +325,11 @@ a.header-menu { display: none; }
   .day-name { padding: 0.9rem 0 0 min(1rem, 15cqw); font-size: min(1.25rem, 40cqw); }
 }
 
+/* The training that someone has just booked (components/TrainingWeek.tsx). The button in the header would only book it again. */
+.first-training > div { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
+.first-training p { margin-bottom: 0.25rem; }
+body:has(.first-training) .header-trial { visibility: hidden; }
+
 /* ---------- Top of the inner pages (components/PageHead.tsx) ---------- */
 .page-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 .page-head-text { padding: 2.25rem var(--edge) 2.5rem; }
@@ -416,7 +421,9 @@ a.header-menu { display: none; }
 .form-answer:empty { position: absolute; }
 .form-answer { font-weight: 600; scroll-margin-bottom: 2rem; }
 .form-answer a { text-decoration: underline; text-underline-offset: 0.25em; }
-.form-done:focus { outline: none; }
+/* "Look at the marked fields" has done its work when none is marked any more. It keeps its place, so nothing moves. */
+.form:has([data-old]):not(:has([aria-invalid="true"])) .form-answer[data-about-fields] { visibility: hidden; }
+:is(.form-done, .form-answer):focus { outline: none; }
 .sent-address { overflow-wrap: anywhere; }
 /* What to do is no longer news once it is done. */
 .page-head-text:has(.form-done) > p { display: none; }
@@ -466,6 +473,7 @@ a.header-menu { display: none; }
 @keyframes step-from { from { transform: translateY(var(--from)); } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .first-training .day-bar { animation: step-from 800ms var(--ease-step) 250ms backwards; }
   .page-head-photo .bar, .page-head-cut i { animation: step-in 700ms var(--ease-out) calc(var(--i) * 75ms) backwards; }
 
   [data-step] { view-timeline: --step block; view-timeline-inset: var(--head) 0; }

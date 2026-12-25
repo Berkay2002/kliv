@@ -264,8 +264,8 @@ describe('one network that sends many forms', () => {
 
   it('is stopped for an hour, while everyone else gets through', async () => {
     vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] })
-    const send = (address: string) => contact(post(message, from(address)))
-    expect(await statuses(12, () => send('203.0.113.7'))).toBe('++++++++++--')
+    const send = (address: string, n = 0) => contact(post({ ...message, message: `Fråga ${n}` }, from(address)))
+    expect(await statuses(12, n => send('203.0.113.7', n))).toBe('++++++++++--')
     expect(mocks.sendMail).toHaveBeenCalledTimes(10)
     expect((await send('203.0.113.8')).status).toBe(200)
     // What a stranger puts in the header stands before what the server adds.

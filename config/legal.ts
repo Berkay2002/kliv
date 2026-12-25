@@ -32,6 +32,7 @@ export const privacyPolicy: LegalPage = {
         'Uppgifterna skickas som ett mejl till föreningen. De sparas inte på webbplatsen.',
         'Vi får använda uppgifterna för att vi behöver dem för att svara dig. Lagen kallar det berättigat intresse. Vi tar bort mejlet när vi inte längre behöver det.',
         'När du skickar ett formulär sparar vi en kod för din ip-adress i en timme, för att stoppa robotar.',
+        'Skriver du till oss sparar vi också en kod för meddelandet i tio minuter. Då får vi bara ett mejl om du råkar skicka det två gånger. Ingen kan läsa meddelandet i koden.',
         'Skriv inte känsliga uppgifter i formuläret, till exempel om hälsa.',
       ],
     },
@@ -83,7 +84,7 @@ export const terms: LegalPage = {
     {
       title: 'Avgift',
       text: [
-        'Judo kostar 750 kr per termin. Medlemskap i föreningen ingår.',
+        'Judo kostar 750\u00a0kr per termin. Medlemskap i föreningen ingår.',
         'Betala till bankgiro 5220-6166 senast 2 månader efter att terminen har börjat. Skriv barnets för- och efternamn och vilken termin det gäller.',
       ],
     },
