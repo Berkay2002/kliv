@@ -20,6 +20,8 @@ const contentSecurityPolicy = [
 
 const list = entries => Object.entries(entries).map(([key, value]) => ({ key, value }))
 
+const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+
 /** @type {import('next').NextConfig} */
 module.exports = {
   poweredByHeader: false,
@@ -27,8 +29,8 @@ module.exports = {
     formats: ['image/avif', 'image/webp'],
     // 50 is for the big photo on the start page, which slow phones wait for.
     qualities: [50, 75],
-    // Pictures that the administrator uploads.
-    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+    // Pictures that the administrator uploads, and nobody else's. The same as isAllowedImage() in lib/activities.ts.
+    remotePatterns: cloud ? [{ protocol: 'https', hostname: 'res.cloudinary.com', pathname: `/${cloud}/image/upload/**` }] : [],
     // 31 days. A changed photo needs a new file name.
     minimumCacheTTL: 31 * 24 * 60 * 60,
   },

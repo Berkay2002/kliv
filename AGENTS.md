@@ -28,7 +28,8 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
   `lib/week.ts` turns a period into the days of `Week`. `lib/calendar-file.ts` writes `/aktivitet/[id]/kalender.ics`.
-  The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
+  The webhook queues new events and tells the club, again at the next call if the mail server was down. An administrator decides on
+  `/admin` if subscribers get a mail.
 - `app/api/setup-calendar-watch`: Google's watch ends after a week, so `vercel.json` renews it every third day. The same job reminds about
   the holidays. The club gets a mail when it fails.
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
@@ -36,13 +37,13 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
   Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up, read from the text),
   never `lib/activities.ts`, which brings Google's client.
-- `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
+- `lib/subscribers.ts` (all of Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
   gets a welcome mail with a way out instead of a question to confirm, at most 30 mails an hour.
 - `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook, the renewal of its watch and
   `refresh-pages`, which opens the pages just after midnight. `vercel.json` schedules the last two (UTC).
   `lib/forms.ts` answers both fetch and forms without JavaScript.
 - `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
-- `.env.example`: every setting and what stops without it. `GOOGLE_API_BASE` points the calendar at a local stand-in.
+- `.env.example`: every setting and what stops without it (`tests/settings.test.ts` empties each one). `GOOGLE_API_BASE` points the calendar at a local stand-in.
 
 ## Design
 
@@ -58,7 +59,11 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - Never invent facts about the club: no names, prices, times, numbers, results, partners or quotes that the repo lacks.
 - The photos show real people, many of them children. Don't alter them, send them to an image model or another service,
   or add names to them. Never pass a generated picture off as the club.
-- Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret.
-- Never log or return an email address or a key.
+- Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret. Three are open to
+  everyone by design, and never tell a visitor who subscribes:
+  - `contact` mails only the club. `subscribers` adds one address and sends it at most one welcome mail, 30 an hour and 100 a day in all.
+    Both have a hidden field for robots, and `maySend()` in `lib/subscribers.ts` limits each network: 10 messages and 20 sign-ups an hour.
+  - `subscribers/unsubscribe` removes one address, and only for the random token from that person's own mail.
+- Never log or return an email address or a key. `tests/no-secrets.test.ts` lets everything fail and reads the log.
 - `.env.local` holds placeholders. Never put real keys in the repo, which is public.
 - Pushing to `main` publishes the site. Push or deploy only when the owner asks.

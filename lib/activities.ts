@@ -37,8 +37,10 @@ function plainText(html: string): string {
     .trim()
 }
 
-/** Pictures come from the calendar, so only our own and those that were uploaded are let through. */
-export const isAllowedImage = (src: string) => /^\/images\/[^\s]+$/.test(src) || /^https:\/\/res\.cloudinary\.com\/[^\s]+$/.test(src)
+const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+/** Pictures come from the calendar, so only our own and those that were uploaded are let through. next.config.js allows the same. */
+export const isAllowedImage = (src: string) =>
+  !/\s/.test(src) && (/^\/images\/./.test(src) || Boolean(cloud && src.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`)))
 
 /**
  * The calendar keeps the extra fields as `image: …`, `ctaText: …` and `ctaLink: …` before `content: …`, normally one

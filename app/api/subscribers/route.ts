@@ -1,10 +1,10 @@
 import { after } from 'next/server'
-import { emailFaults } from '@/config/content'
+import { emailFaults, formTexts } from '@/config/content'
 import { emailFault } from '@/lib/email'
 import { readForm } from '@/lib/forms'
 import { HONEYPOT } from '@/lib/honeypot'
 import { sendWelcome } from '@/lib/newsletter'
-import { addSubscriber } from '@/lib/subscribers'
+import { addSubscriber, maySend } from '@/lib/subscribers'
 
 /** The mail goes out after the answer, and the mail server may be slow. */
 export const maxDuration = 60
@@ -20,6 +20,7 @@ export async function POST(request: Request) {
   if (fault) return reply(400, fault, { email: fault })
 
   try {
+    if (!(await maySend('signup', request))) return reply(429, formTexts.tooMany)
     const token = await addSubscriber(email)
     // Anyone can write anyone's address here, so a new one is told and can leave at once.
     if (token) after(() => sendWelcome(email, token))

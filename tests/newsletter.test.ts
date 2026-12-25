@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { formTexts } from '@/config/content'
 import { createFakeRedis } from './fake-redis'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
@@ -36,6 +37,7 @@ vi.stubGlobal('fetch', vi.fn(async (url: string | URL) =>
 const { POST: notify } = await import('@/app/api/admin/notify/route')
 const { GET: overview } = await import('@/app/api/admin/events/route')
 const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
+const { POST: contact } = await import('@/app/api/contact/route')
 const { POST: signUp } = await import('@/app/api/subscribers/route')
 const { GET: openLink, POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
 const { calendarWebhookToken } = await import('@/lib/google')
@@ -65,6 +67,40 @@ describe('a new event in the calendar', () => {
     expect([...(await getPendingEventIds())]).toEqual(['sportlov'])
     expect(mocks.sendMail).toHaveBeenCalledOnce()
     expect(mocks.sendMail.mock.calls[0][0].to.address).toBe('kontakt@klivif.se')
+  })
+
+  it('is told to the club later, once, when the mail server was down', async () => {
+    mocks.sendMail.mockRejectedValue(new Error('no server'))
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(() => new Promise(resolve => setTimeout(resolve, 20, {})))
+    calendar.events = [event, { ...event, id: 'pask', summary: 'Schack' }]
+    // Google often calls several times for one change. A new watch, from the scheduled job, gives a call too.
+    await Promise.all([calendarChanged(), calendarChanged('sync'), calendarChanged()])
+    await calendarChanged()
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+    const { subject, text } = mocks.sendMail.mock.calls[0][0]
+    expect([subject, text]).toEqual(['2 nya aktiviteter väntar på dig', expect.stringContaining('– Prova <b>judo</b>\n– Schack\n')])
+  })
+
+  it('is told also when it comes while the mail about another one is on its way', async () => {
+    let arrive = () => {}
+    mocks.sendMail.mockImplementationOnce(() => new Promise(resolve => { arrive = () => resolve({}) }))
+    const first = calendarChanged()
+    await vi.waitFor(() => expect(mocks.sendMail).toHaveBeenCalledOnce())
+    calendar.events = [event, { ...event, id: 'pask', summary: 'Schack' }]
+    await calendarChanged()
+    arrive()
+    await first
+    expect(mocks.sendMail.mock.calls.map(([mail]) => mail.text.split('\n')[0])).toEqual(['– Prova <b>judo</b>', '– Schack'])
+  })
+
+  it('is not told when the club has decided already', async () => {
+    mocks.sendMail.mockRejectedValue(new Error('no server'))
+    await calendarChanged()
+    await notify(post({ id: 'sportlov', send: false }))
+    mocks.sendMail.mockReset().mockResolvedValue({})
+    await calendarChanged()
+    expect(mocks.sendMail).not.toHaveBeenCalled()
   })
 
   it('is mailed once to everyone, even after a double click and a new call from Google', async () => {
@@ -172,6 +208,7 @@ describe('a sign-up', () => {
     const mail = mocks.sendMail.mock.calls[0][0]
     const { token } = (await getSubscribers()).find(({ email }) => email === 'new@example.com')!
     expect(mail.to.address).toBe('new@example.com')
+    expect(mail.text).toContain('Du får mejlet för att din e-post skrevs på vår webbplats.')
     expect(mail.text).toContain(`Var det inte du? Avsluta här: https://www.klivif.se/avsluta?token=${token}`)
     expect(mail.html).toContain(`/avsluta?token=${token}`)
     expect(mail.headers['List-Unsubscribe']).toContain(token)
@@ -195,6 +232,74 @@ describe('a robot that signs up many strangers', () => {
     await Promise.all(mocks.after.splice(0))
     expect(mocks.sendMail).toHaveBeenCalledTimes(30)
     expect(await countSubscribers()).toBe(42)
+  })
+
+  it('leaves most of the day\'s mails for the trial form, also when it goes on all day', async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] })
+    for (let hour = 0; hour < 24; hour++) {
+      for (let n = 0; n < 35; n++) await signUp(post({ email: `victim+${hour}.${n}@example.com` }))
+      await Promise.all(mocks.after.splice(0))
+      vi.advanceTimersByTime(3_600_000)
+    }
+    expect(mocks.sendMail).toHaveBeenCalledTimes(100)
+    await signUp(post({ email: 'next.day@example.com' }))
+    await Promise.all(mocks.after.splice(0))
+    expect(mocks.sendMail).toHaveBeenCalledTimes(101)
+    vi.useRealTimers()
+  })
+})
+
+describe('one network that sends many forms', () => {
+  const message = { name: 'A', email: 'a@example.com', subject: 'membership', message: 'Hej!' }
+  const from = (address: string) => ({ 'x-forwarded-for': address })
+  const statuses = async (count: number, send: (n: number) => Promise<Response>) => {
+    const all = []
+    for (let n = 0; n < count; n++) all.push((await send(n)).status)
+    await Promise.all(mocks.after.splice(0))
+    return all.map(status => (status === 200 ? '+' : status === 429 ? '-' : '?')).join('')
+  }
+
+  it('is stopped for an hour, while everyone else gets through', async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] })
+    const send = (address: string) => contact(post(message, from(address)))
+    expect(await statuses(12, () => send('203.0.113.7'))).toBe('++++++++++--')
+    expect(mocks.sendMail).toHaveBeenCalledTimes(10)
+    expect((await send('203.0.113.8')).status).toBe(200)
+    // What a stranger puts in the header stands before what the server adds.
+    expect((await send('198.51.100.1, 203.0.113.7')).status).toBe(429)
+    expect(await (await send('203.0.113.7')).json()).toEqual({ message: formTexts.tooMany })
+    vi.advanceTimersByTime(3_600_000)
+    expect((await send('203.0.113.7')).status).toBe(200)
+    vi.useRealTimers()
+  })
+
+  it('counts a whole IPv6 network as one, and the two forms separately', async () => {
+    expect(await statuses(22, n => signUp(post({ email: `n${n}@example.com` }, from(`2001:db8:1:2::${n}`))))).toBe('+'.repeat(20) + '--')
+    expect(await countSubscribers()).toBe(22)
+    expect((await contact(post(message, from('2001:db8:1:2::1')))).status).toBe(200)
+  })
+
+  it('gets an answer without JavaScript, and may correct its mistakes as often as it needs', async () => {
+    const plain = (fields: object) => contact(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams({ ...message, ...fields }), headers: from('203.0.113.7') }))
+    for (let n = 0; n < 15; n++) expect((await plain({ email: 'wrong' })).headers.get('location')).toContain('svar=400')
+    for (let n = 0; n < 10; n++) expect((await plain({})).headers.get('location')).toContain('/tack')
+    expect((await plain({})).headers.get('location')).toBe('/skickades-inte?svar=429&amne=membership')
+  })
+
+  it('leaves no address in Redis', async () => {
+    const set = vi.spyOn(Map.prototype, 'set')
+    await contact(post(message, from('203.0.113.7')))
+    const saved = set.mock.calls.flat().filter(value => typeof value === 'string')
+    set.mockRestore()
+    expect(saved.filter(value => value.startsWith('form:contact:'))).not.toEqual([])
+    expect(saved.join()).not.toContain('203.0.113')
+  })
+
+  it('still reaches the club when Redis is down', async () => {
+    const multi = vi.spyOn(redis, 'multi').mockImplementation(() => { throw new Error('down') })
+    expect((await contact(post(message, from('203.0.113.7')))).status).toBe(200)
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+    multi.mockRestore()
   })
 })
 
@@ -222,6 +327,26 @@ describe('every mail to a subscriber', () => {
   it('has a link that works, also when two mails are made at once', async () => {
     const [first, second] = await Promise.all([getSubscribers(), getSubscribers()])
     expect(first).toEqual(second)
+  })
+
+  it('has a link that works for people from before, and leaves nothing of them behind', async () => {
+    redis.reset()
+    // The first version of the site saved only the addresses. A later one saved a token for each, but not whose it was.
+    await redis.sAdd('email_subscribers', ['first@example.com', 'later@example.com', 'last@example.com'])
+    await redis.hSet('subscriber_tokens', { 'later@example.com': 'old-token', 'last@example.com': 'other-token' })
+    expect(await unsubscribeToken('wrong')).toBe(false)
+    expect(await Promise.all([unsubscribeToken('old-token'), unsubscribeToken('other-token')])).toEqual([true, true])
+    const [{ email, token }, ...others] = await getSubscribers()
+    expect([email, others]).toEqual(['first@example.com', []])
+    expect(await unsubscribeToken(token)).toBe(true)
+    expect([await redis.sCard('email_subscribers'), await redis.hLen('subscriber_tokens'), await redis.hLen('token_owners')]).toEqual([0, 0, 0])
+  })
+
+  it('never reads the whole list for a made-up token', async () => {
+    const readAll = vi.spyOn(redis, 'hGetAll')
+    for (let n = 0; n < 5; n++) expect(await unsubscribeToken(`wrong${n}`)).toBe(false)
+    expect(readAll).not.toHaveBeenCalled()
+    readAll.mockRestore()
   })
 
   it('shows the form, and ends nothing, when the address is only opened', async () => {

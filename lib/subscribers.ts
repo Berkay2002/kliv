@@ -1,7 +1,8 @@
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
-import { seriesId } from './google'
+import { seriesId, type CalendarEvent } from './google'
 
+type Redis = ReturnType<typeof newClient>
 const newClient = () =>
   createClient({
     url: process.env.REDIS_URL,
@@ -10,7 +11,7 @@ const newClient = () =>
     disableOfflineQueue: true,
   })
 
-let sharedClient: ReturnType<typeof newClient> | undefined
+let sharedClient: Redis | undefined
 
 function getClient() {
   if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
@@ -31,7 +32,7 @@ const REDIS_DEADLINE_MS = 4000
 let connecting: Promise<unknown> | null = null
 
 /** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
-async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promise<T>): Promise<T> {
+async function withRedis<T>(work: (redis: Redis) => Promise<T>): Promise<T> {
   const client = getClient()
   let timer: NodeJS.Timeout | undefined
   const deadline = new Promise<never>((_, reject) => {
@@ -50,7 +51,9 @@ async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promi
   }
 
   try {
-    return await Promise.race([run(), deadline])
+    // What Redis says can repeat an address that was sent to it, and end up in the log, so only its first word goes on.
+    const answer = run().catch(({ code, name, message }) => { throw new Error(`Redis: ${code ?? /^[A-Z]{3,}/.exec(message) ?? name}`) })
+    return await Promise.race([answer, deadline])
   } finally {
     clearTimeout(timer)
   }
@@ -60,10 +63,16 @@ async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promi
 const SUBSCRIBERS = 'email_subscribers'
 /** Hash from address to the random token in that person's unsubscribe links. */
 const TOKENS = 'subscriber_tokens'
+/** Hash from token to address, the other way round, so that one person is found without reading everyone. */
+const OWNERS = 'token_owners'
 /** Hash whose keys are the calendar events (or weekly series) that wait for the administrator's decision about a mail. */
 const PENDING = 'pending_events'
 /** Set of events that have been decided, so that one activity is never mailed twice. */
 const DECIDED = 'decided_events'
+/** Hash from event to name, for new events that the club hasn't had a mail about. */
+const UNTOLD = 'untold_events'
+/** Exists while that mail is being sent. */
+const TELLING = 'telling_club'
 /** Exists while the mails about an event are being sent. Longer than the function may run. */
 const sendingKey = (id: string) => `sending:${seriesId(id)}`
 const SENDING_SECONDS = 90
@@ -77,18 +86,44 @@ const newToken = () => randomBytes(24).toString('base64url')
 export async function addSubscriber(email: string): Promise<string | null> {
   return withRedis(async redis => {
     // All or nothing, and an address that already has a token keeps it.
-    const [added, , token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
+    const [added, isNew, token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
+    if (isNew && token) await redis.hSet(OWNERS, token, email)
     return added > 0 ? token : null
   })
 }
 
+const HOUR = 3600
+
+/** Counts one more, and gives the number since the first one. The count ends by itself `seconds` after that. */
+async function countOne(key: string, seconds: number): Promise<number> {
+  const [, count] = await withRedis(redis =>
+    redis.multi().set(key, '0', { condition: 'NX', expiration: { type: 'EX', value: seconds } }).incr(key).execTyped())
+  return count
+}
+
 const WELCOMES_PER_HOUR = 30
+/** Gmail stops at 500 mails a day. The rest is for the forms to the club and the mails about activities. */
+const WELCOMES_PER_DAY = 100
 
 /** Stops the form from being used to flood strangers with mail, or to use up what the mail server allows in a day. */
 export async function mayWelcome(): Promise<boolean> {
-  const key = `welcomes:${new Date().toISOString().slice(0, 13)}`
-  const [count] = await withRedis(redis => redis.multi().incr(key).expire(key, 3600).execTyped())
-  return count <= WELCOMES_PER_HOUR
+  return (await countOne('welcomes:hour', HOUR)) <= WELCOMES_PER_HOUR && (await countOne('welcomes:day', 24 * HOUR)) <= WELCOMES_PER_DAY
+}
+
+/** For one network. A family or a school shares one, so this is far above what people do, and still far below Gmail's 500 a day. */
+const FORMS_PER_HOUR = { contact: 10, signup: 20 }
+
+/** False when so many forms come from one network that it must be a robot. */
+export async function maySend(form: keyof typeof FORMS_PER_HOUR, request: Request): Promise<boolean> {
+  // Vercel writes this header itself and drops what the visitor put there: vercel.com/docs/headers/request-headers.
+  const address = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
+  if (!address) return true
+  // With IPv6 one visitor has endless addresses, which all begin with the same four groups.
+  const network = address.split(':').slice(0, 4).join(':')
+  // Never the address itself: a code that only this server can make, and that is gone after an hour.
+  const key = `${process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY}${process.env.REDIS_URL}`
+  const code = createHmac('sha256', key).update(network).digest('base64url')
+  return (await countOne(`form:${form}:${code}`, HOUR)) <= FORMS_PER_HOUR[form]
 }
 
 export async function countSubscribers(): Promise<number> {
@@ -107,26 +142,62 @@ export async function getSubscribers(): Promise<{ email: string; token: string }
   })
 }
 
+/** Fills in the owners of tokens that lack one: from before OWNERS, and if the server stopped between two steps. */
+async function findOwners(redis: Redis) {
+  const owners = Object.entries(await redis.hGetAll(TOKENS)).map(([email, token]) => [token, email] as const)
+  if (owners.length > 0) await redis.hSet(OWNERS, Object.fromEntries(owners))
+  // Whoever left in the meantime must not come back.
+  const still = await redis.hGetAll(TOKENS)
+  const gone = owners.filter(([, email]) => !still[email]).map(([token]) => token)
+  if (gone.length > 0) await redis.hDel(OWNERS, gone)
+}
+let findingOwners: Promise<void> | null = null
+
 /** Removes the person who owns the token. False when nobody does, for example because they already left. */
 export async function unsubscribe(token: string): Promise<boolean> {
   return withRedis(async redis => {
-    const owner = Object.entries(await redis.hGetAll(TOKENS)).find(([, value]) => value === token)?.[0]
+    let owner = await redis.hGet(OWNERS, token)
+    if (!owner && (await redis.hLen(OWNERS)) < (await redis.hLen(TOKENS))) {
+      await (findingOwners ??= findOwners(redis).finally(() => { findingOwners = null }))
+      owner = await redis.hGet(OWNERS, token)
+    }
     if (!owner) return false
-    await redis.multi().sRem(SUBSCRIBERS, owner).hDel(TOKENS, owner).exec()
+    await redis.multi().sRem(SUBSCRIBERS, owner).hDel(TOKENS, owner).hDel(OWNERS, token).exec()
     return true
   })
 }
 
-/** Remembers new events and returns the ids that were not known before. A weekly series counts once. */
-export async function addPendingEvents(ids: string[]): Promise<string[]> {
-  return withRedis(async redis => {
-    const added: string[] = []
-    for (const id of ids) {
-      if (await redis.sIsMember(DECIDED, seriesId(id))) continue
-      if (await redis.hSetNX(PENDING, seriesId(id), new Date().toISOString())) added.push(id)
+/** Remembers new events. A weekly series counts once. */
+export async function addPendingEvents(events: Pick<CalendarEvent, 'id' | 'summary'>[]): Promise<void> {
+  await withRedis(async redis => {
+    for (const { id, summary = 'Aktivitet' } of events) {
+      const series = seriesId(id)
+      if ((await redis.hExists(PENDING, series)) || (await redis.sIsMember(DECIDED, series))) continue
+      await redis.multi().hSetNX(PENDING, series, new Date().toISOString()).hSetNX(UNTOLD, series, summary).exec()
     }
-    return added
   })
+}
+
+/**
+ * Gives `tell` the names of the events that the club hasn't heard about, to one caller at a time. They stay until it says
+ * that the mail was sent, so the next call from Google tries again.
+ */
+export async function tellAboutNew(tell: (names: string[]) => Promise<boolean>): Promise<void> {
+  const mayTell = () => withRedis(async redis =>
+    (await redis.hLen(UNTOLD)) > 0 && (await redis.set(TELLING, '1', { condition: 'NX', expiration: { type: 'EX', value: SENDING_SECONDS } })) !== null)
+  let told = true
+  // Looks again afterwards: more events can have come while the mail was on its way.
+  while (told && (await mayTell())) {
+    try {
+      const untold = await withRedis(redis => redis.hGetAll(UNTOLD))
+      const ids = Object.keys(untold)
+      if (ids.length === 0) continue // Someone else was just done with them.
+      told = await tell(Object.values(untold))
+      if (told) await withRedis(redis => redis.hDel(UNTOLD, ids))
+    } finally {
+      await withRedis(redis => redis.del(TELLING)).catch(() => {}) // The mark also ends by itself.
+    }
+  }
 }
 
 /** The events that wait. For a series it is the id of the series: compare with seriesId(). */
@@ -138,7 +209,7 @@ export async function getPendingEventIds(): Promise<Set<string>> {
 export async function decideEvent(id: string): Promise<boolean> {
   return withRedis(async redis => {
     if (!(await redis.hExists(PENDING, seriesId(id)))) return false
-    const [removed] = await redis.multi().hDel(PENDING, seriesId(id)).sAdd(DECIDED, seriesId(id)).del(mailedKey(id)).execTyped()
+    const [removed] = await redis.multi().hDel(PENDING, seriesId(id)).sAdd(DECIDED, seriesId(id)).hDel(UNTOLD, seriesId(id)).del(mailedKey(id)).execTyped()
     return removed > 0
   })
 }

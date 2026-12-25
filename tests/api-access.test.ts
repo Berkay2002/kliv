@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * rights or is added to PUBLIC with a reason.
  */
 const PUBLIC = new Set([
-  'POST /api/contact', // the contact form, which only ever mails the club itself
-  'POST /api/subscribers', // the newsletter form
+  'POST /api/contact', // the contact form, which only ever mails the club itself, a few times an hour per network
+  'POST /api/subscribers', // the newsletter form, with the same kind of limit
   'POST /api/subscribers/unsubscribe', // the random token from the mail is the right (tests/newsletter.test.ts)
   'GET /api/subscribers/unsubscribe', // only leads to the form on /avsluta, and changes nothing
   'GET /aktivitet/[id]/kalender.ics', // the same facts as the public page, as a file for the visitor's calendar

@@ -433,6 +433,8 @@ export const notSentPage = {
   email: "Går det inte ändå? Mejla oss.",
   // När ingen vet om det kom fram
   unknown: { title: "Vi vet inte om det kom fram", text: "Det tog för lång tid. Skicka inte igen. Mejla oss och fråga." },
+  // När samma nätverk har skickat väldigt många formulär på en timme
+  tooMany: { title: "Det gick inte att skicka", text: "Vi har fått många formulär från ditt nätverk. Vänta en timme, eller mejla oss." },
   links: { trial: "Till formuläret för att prova judo", contact: "Till kontaktformuläret", signup: "Till lovaktiviteter" },
 };
 
@@ -527,6 +529,8 @@ export const formTexts = {
   noAnswer: "Vi fick inget svar. Kontrollera ditt internet och försök igen.",
   // Visas när felet är hos oss
   failed: `Det gick inte att skicka just nu. Mejla oss på ${organizationInfo.contact.email} i stället.`,
+  // Visas när samma nätverk har skickat väldigt många formulär på en timme
+  tooMany: `Det gick inte att skicka. Vi har fått många formulär från ditt nätverk. Vänta en timme, eller mejla oss på ${organizationInfo.contact.email}.`,
   // Visas när svaret dröjer så länge att ingen vet om det kom fram
   unknown: `Det tog för lång tid. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
 };

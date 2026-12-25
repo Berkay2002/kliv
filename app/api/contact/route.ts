@@ -2,6 +2,7 @@ import { contactForm, formTexts, organizationInfo } from '@/config/content'
 import { emailFault, sendEmail } from '@/lib/email'
 import { readForm } from '@/lib/forms'
 import { HONEYPOT } from '@/lib/honeypot'
+import { maySend } from '@/lib/subscribers'
 
 /** Longer than MAIL_DEADLINE_MS. */
 export const maxDuration = 30
@@ -36,6 +37,10 @@ export async function POST(request: Request) {
   }
   if (!subject || Object.keys(errors).length > 0) return reply(400, messages.invalid, errors)
 
+  const deadline = new Promise<'unknown'>(resolve => setTimeout(resolve, MAIL_DEADLINE_MS, 'unknown'))
+  // Without Redis nobody can be counted, but a parent must still reach the club.
+  if (!(await maySend('contact', request).catch(() => true))) return reply(429, formTexts.tooMany)
+
   const mail = sendEmail({
     to: organizationInfo.contact.email,
     replyTo: input.email,
@@ -52,7 +57,7 @@ export async function POST(request: Request) {
       'Skickat från formuläret på webbplatsen. Svara på mejlet för att svara personen.',
     ].filter(Boolean).join('\n\n'),
   })
-  const sent = await Promise.race([mail, new Promise<'unknown'>(resolve => setTimeout(resolve, MAIL_DEADLINE_MS, 'unknown'))])
+  const sent = await Promise.race([mail, deadline])
   if (sent === 'unknown') return reply(504, formTexts.unknown)
   return sent === 'sent' ? reply(200, messages.success) : reply(503, formTexts.failed)
 }

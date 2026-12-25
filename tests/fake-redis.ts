@@ -1,14 +1,21 @@
 /** The few Redis commands that lib/subscribers.ts uses, in memory. */
 export function createFakeRedis() {
   const values = new Map<string, string>()
+  /** When a value ends, in milliseconds. */
+  const ends = new Map<string, number>()
   const sets = new Map<string, Set<string>>()
   const hashes = new Map<string, Map<string, string>>()
   const set = (key: string) => sets.get(key) ?? sets.set(key, new Set()).get(key)!
   const hash = (key: string) => hashes.get(key) ?? hashes.set(key, new Map()).get(key)!
 
   const commands = {
-    // Real values have no expiry here: the tests never wait that long.
-    set: async (key: string, value: string) => (values.has(key) ? null : (values.set(key, value), 'OK')),
+    // Always NX, and it always ends: that is how the site uses it.
+    set: async (key: string, value: string, { expiration }: { expiration: { value: number } }) => {
+      if (values.has(key) && Date.now() < ends.get(key)!) return null
+      ends.set(key, Date.now() + expiration.value * 1000)
+      values.set(key, value)
+      return 'OK'
+    },
     incr: async (key: string) => { const next = Number(values.get(key) ?? 0) + 1; values.set(key, String(next)); return next },
     expire: async () => 1,
     del: async (key: string) => Number([values, sets, hashes].filter(map => map.delete(key)).length),
@@ -21,7 +28,8 @@ export function createFakeRedis() {
     hGet: async (key: string, field: string) => hash(key).get(field) ?? null,
     hExists: async (key: string, field: string) => Number(hash(key).has(field)),
     hKeys: async (key: string) => [...hash(key).keys()],
-    hDel: async (key: string, field: string) => Number(hash(key).delete(field)),
+    hLen: async (key: string) => hash(key).size,
+    hDel: async (key: string, field: string | string[]) => [field].flat().filter(name => hash(key).delete(name)).length,
     hSetNX: async (key: string, field: string, value: string) => Number(!hash(key).has(field) && !!hash(key).set(field, value)),
     hSet: async (key: string, field: string | Record<string, string>, value = '') => {
       for (const [name, text] of Object.entries(typeof field === 'string' ? { [field]: value } : field)) hash(key).set(name, text)
@@ -34,7 +42,7 @@ export function createFakeRedis() {
     const run = async () => { const results = []; for (const step of queue) results.push(await step()); return results }
     const chain: Record<string, unknown> = { exec: run, execTyped: run }
     for (const name of Object.keys(commands) as Name[]) {
-      chain[name] = (...args: string[]) => { queue.push(() => (commands[name] as (...a: string[]) => Promise<unknown>)(...args)); return chain }
+      chain[name] = (...args: unknown[]) => { queue.push(() => (commands[name] as (...a: unknown[]) => Promise<unknown>)(...args)); return chain }
     }
     return chain
   }
