@@ -22,3 +22,7 @@ export function ageOf({ title, text }: Words): string {
   const all = [...new Set(ages.map(tidy))].join(', ')
   return all && all[0].toUpperCase() + all.slice(1)
 }
+
+/** True only when the club has written so. */
+export const needsNoSignup = ({ title, text }: Words) =>
+  /(?:behöver|måste) (?:inte|ej) (?:för)?anmäla|ingen (?:för)?anmälan (?:behövs|krävs)|(?:för)?anmälan (?:behövs|krävs) (?:inte|ej)/i.test(`${title}\n${text}`)

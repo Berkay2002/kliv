@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageOf } from '@/lib/activity-facts'
+import { ageOf, needsNoSignup } from '@/lib/activity-facts'
 
 const about = (text: string, title = 'Sportstruck') => ({ title, text })
 
@@ -22,5 +22,10 @@ describe('what parents ask about an activity', () => {
       'Barn under 10 år behöver en vuxen.', 'Från 10 år får barn komma själva.', 'Barn 4–6 år behöver en vuxen.']) {
       expect(ageOf(about(text)), text).toBe('')
     }
+  })
+
+  it('is if they must sign up, and only the club can say no', () => {
+    for (const text of ['Du behöver inte anmäla dig.', 'Ingen föranmälan krävs.', 'Anmälan behövs inte']) expect(needsNoSignup(about(text)), text).toBe(true)
+    for (const text of ['', 'Du behöver anmäla dig.', 'Utan anmälan kan du inte vara med.', 'Ingen anmälan efter 1 mars.']) expect(needsNoSignup(about(text)), text).toBe(false)
   })
 })

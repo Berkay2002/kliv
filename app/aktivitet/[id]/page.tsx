@@ -5,7 +5,7 @@ import { notFound } from "next/navigation"
 import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
 import { dayOf, daysAndHours, getActivities, lastMoment, type Activity } from "@/lib/activities"
-import { ageOf } from "@/lib/activity-facts"
+import { ageOf, needsNoSignup } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { siteUrl } from "@/lib/site"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
@@ -99,7 +99,7 @@ export default async function ActivityPage(props: Props) {
             <a href={map} className="link">{activityPage.map}</a>
           </address>
         )}
-        <p><strong>{activityPage.free}</strong></p>
+        <p><strong>{activityPage.free}.</strong> {needsNoSignup(activity) && activityPage.noSignup}</p>
       </header>
 
       <div className="activity-actions">

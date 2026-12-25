@@ -297,6 +297,8 @@ export const holidayPage = {
 // Sidan för en enda aktivitet. Aktiviteten själv kommer från kalendern.
 export const activityPage = {
   free: "Gratis",
+  // Visas bara när texten om aktiviteten säger att man inte behöver anmäla sig
+  noSignup: "Du behöver inte anmäla dig.",
   // Står vid dagen, när texten om aktiviteten inte säger någon ålder. Skriver ni till exempel "7–12 år" i texten visas det i stället.
   who: "För barn",
   // När aktiviteten inte har någon tid
