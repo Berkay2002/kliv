@@ -94,7 +94,7 @@ function OtherForm({ activity }: { activity?: string }) {
     <Form key="other" action="/api/contact" timeout={TIMEOUT} keep="contact" button={button} done={<Thanks />}>
       {activity ? (
         <>
-          <p className="contact-about">{contactPage.aboutActivity} <strong>{activity}</strong></p>
+          <p className="contact-about">{contactPage.aboutActivity} <strong>{activity.replace(/(\d)–(\d)/, "$1\u2060–\u2060$2")}</strong></p>
           <input type="hidden" name="subject" value="activities" />
           <input type="hidden" name="activity" value={activity} />
         </>
