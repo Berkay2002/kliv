@@ -24,10 +24,16 @@
 
   /* ---------- When. The red bar is the session: its top is the start, its foot is the end. ---------- */
   .training { padding: 2rem var(--edge) 0; }
-  .training-facts { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 0 0.75rem; }
+  .training-head { grid-area: 2 / 2 / auto / -1; padding: 1.75rem 0 0 0.75rem; }
+  .training-facts { grid-area: 3 / 2 / auto / -1; padding: 1.5rem 0 0 0.75rem; }
+  .training .day[data-active]:first-child { grid-row: 1 / 4; }
+  /* Any other day than Monday: the headline stands beside the red bar, on the side with more room. The bar reaches as far down,
+   * and the times stand below its foot. Try every day in config/content.ts after a change here. */
+  .training { --reach: auto; --side: calc(var(--active) + 2) / -1; --side-pad: 0 0 0 0.75rem; }
+  .training[data-left] { --side: 1 / calc(var(--active) + 1); --side-pad: 0 0.75rem 0 0; }
+  .training .week:has(> .day[data-active]:not(:first-child)) > .training-head { grid-row: 2; grid-column: var(--side); padding: var(--side-pad); margin-top: 1.75rem; }
   .training .type-huge { display: block; }
   .training-age { margin-top: 1rem; text-wrap: balance; }
-  .training-start { margin-top: 1.5rem; }
   .training-end { margin-top: 1rem; }
   .training-place { margin-top: 2rem; }
   .training-freedom { margin-top: 1.5rem; }
@@ -106,8 +112,11 @@
 }
 /* Large text on a phone: the facts get the whole width below the bars. */
 @container page (max-width: 17rem) {
+  .judo-page .training { --reach: 3.5rem; }
   .judo-page .training .week { grid-template-rows: auto 3.5rem; }
-  .judo-page .training-facts { grid-area: 3 / 1 / auto / -1; padding-left: 0; }
+  .judo-page .training .week .day[data-active] { grid-row: 1 / 3; }
+  .judo-page .training .week:has(> .day[data-active]) > :is(.training-head, .training-facts):not(.day) { grid-area: 3 / 1 / auto / -1; padding-inline: 0; }
+  .judo-page .training .week:has(> .day[data-active]) > .training-facts:not(.day) { grid-row: 4; }
 }
 @media (hover: hover) and (pointer: fine) { .stairs a:hover { text-decoration-thickness: 4px; } }
 @media (scripting: none) { .copy { display: none; } }
@@ -156,12 +165,15 @@
 /* With large text the page keeps the layout for phones until the words fit side by side. */
 @container page (min-width: 768px) and (min-width: 42rem) {
   .judo-page {
-    .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
-    .training h2, .training-age { grid-column: 1 / -1; }
+    .training { --side-pad: 0 0 0 1.5rem; }
+    .training[data-left] { --side-pad: 0 1.5rem 0 0; }
+    .training-head { padding: 3.5rem 0 0 1.5rem; }
+    .training .day[data-active]:not(:first-child) ~ .training-head.training-head { margin-top: 3.5rem; }
+    .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3rem 0 0 1.5rem; }
     .training-start, .training-end, .training-place, .training-freedom { margin: 0; }
-    .training-end { grid-row: 4; }
-    .training-age { max-width: 34rem; margin-top: -1.75rem; }
-    .training-place { grid-area: 3 / 2; }
+    .training-end { grid-row: 2; }
+    .training-age { max-width: 34rem; margin-top: 1.25rem; }
+    .training-place { grid-area: 1 / 2; }
     .training-freedom { max-width: 24rem; }
     /* The promise fills the space beside the trainer's photo, from its top. The trainer stands at its foot. */
     .coach { display: grid; grid-template: auto 1fr / 50vw minmax(0, 1fr); gap: 3rem 2rem; }
@@ -175,6 +187,9 @@
     .slip strong { font-size: 1.75rem; }
     .slip-number strong { font-size: clamp(3rem, 5.4vw, 5.25rem); line-height: 1; }
   }
+}
+@container page (min-width: 17.01rem) and (max-width: 767px) {
+  .judo-page .training .day[data-active]:not(:first-child) ~ .training-head h2 { font-size: 9.2vw; }
 }
 @container page (min-width: 1024px) and (min-width: 54rem) {
   .judo-page {
@@ -206,5 +221,12 @@
     .find-text { align-content: start; padding-right: 0; }
     .find-map figcaption { padding-left: 0; }
     .ending { padding-block: 8rem; }
+  }
+}
+/* With room for the times beside it too, the bar is the whole session on every day but Thursday, which has three days on either side. */
+@container page (min-width: 80rem) {
+  .judo-page .training .week:has(> .day[data-active]:not(:first-child, :nth-child(4))) {
+    > .day[data-active] { grid-row: 1 / 4; }
+    > .training-facts { grid-column: var(--side); padding: var(--side-pad); margin-top: 3rem; }
   }
 }

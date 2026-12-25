@@ -34,14 +34,16 @@ export default function JudoPage() {
         {trialButton}
       </PageHead>
 
-      <section className="training" data-step="">
+      <section className="training" data-step="" data-left={judoFacts.weekday > 3 || undefined} style={{ "--active": judoFacts.weekday } as CSSProperties}>
         <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
-          <div className="training-facts">
+          <div className="training-head">
             <h2 className="type-title">{training.title}</h2>
             <div className="training-age">
               <p>{training.age.text}</p>
               <Link href={trial.href} className="link">{training.age.link}</Link>
             </div>
+          </div>
+          <div className="training-facts">
             <p className="training-start"><strong className="type-huge">{judoFacts.start}</strong> {training.start}</p>
             <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> {training.end}</p>
             <address className="training-place">
