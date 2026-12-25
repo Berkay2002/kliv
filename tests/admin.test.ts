@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Picture } from '@/app/admin/ActivityForm'
-import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview } from '@/app/admin/draft'
+import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
 
 const createEvent = vi.hoisted(() => vi.fn())
@@ -37,6 +37,15 @@ describe('the form of an activity', () => {
 
   it('makes one line of a place that is written on several', () => {
     expect(fromDraft({ ...emptyDraft, location: 'Hallen,\nGatan 1\n' }).location).toBe('Hallen, Gatan 1')
+  })
+
+  it('knows what is already saved', () => {
+    const saved = toDraft(activity('2027-06-14T09:00:00Z', '2027-06-14T13:30:00Z'))
+    expect(isSame({ ...saved, end: saved.start, text: ' Kom.\n' }, saved)).toBe(true)
+    for (const change of [{ title: 'Go' }, { start: '2027-06-13' }, { endTime: '' }, { allDay: 'on' }, { image: '/images/a.webp' }, { linkText: 'Mer' }]) {
+      expect(isSame({ ...saved, ...change }, saved)).toBe(false)
+    }
+    expect(isSame({ ...emptyDraft }, emptyDraft)).toBe(true)
   })
 
   it('takes a date that is typed key by key', () => {

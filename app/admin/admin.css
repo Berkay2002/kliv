@@ -23,6 +23,8 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .admin-list > h2 { margin-block: 1.5rem 1rem; }
 .admin-list > .btn { margin-bottom: 1.75rem; }
 .admin-old { padding-bottom: 1.25rem; }
+.admin-unsaved { padding-bottom: 1rem; overflow-wrap: anywhere; }
+.admin-row u { font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 .admin-list ul { border-bottom: 1px solid var(--black); }
 .admin-list ul:empty { display: none; }
 .admin-row {

@@ -7,7 +7,7 @@ import { PageHead } from "@/components/PageHead"
 import { holidayPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { sendForm, type Answer } from "@/lib/send-form"
-import { ActivityForm, storageKey } from "./ActivityForm"
+import { ActivityForm, keptDraft, storageKey } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
 import { formatWhen } from "./draft"
 
@@ -163,6 +163,8 @@ export function Admin() {
   const isListShown = isWide || !open
   const activity = open && open !== NEW ? open : undefined
   const FormTitle = isWide ? "h2" : "h1"
+  // Not while its form is on the screen.
+  const unsaved = isFormShown && !activity ? undefined : overview && keptDraft()
 
   return (
     <>
@@ -184,6 +186,12 @@ export function Admin() {
                   {isSignedOut(problem) ? <SignIn then="Kom sedan tillbaka hit." /> : <button type="button" className="link" onClick={load}>Försök igen</button>}
                 </div>
               )}
+              {unsaved && (
+                <p className="admin-unsaved">
+                  <strong>{unsaved.title ? `”${unsaved.title}” är inte sparad än.` : "Du har en ny aktivitet som inte är sparad."}</strong>{" "}
+                  <button type="button" className="link" onClick={() => show(NEW)}>Fortsätt skriva</button>
+                </p>
+              )}
               {!isWide && (
                 <button type="button" id={`rad-${NEW}`} className="btn btn-black" onClick={() => show(NEW)}><span>Ny aktivitet</span></button>
               )}
@@ -195,6 +203,7 @@ export function Admin() {
                       <span className="admin-row-title">{item.title}</span>
                       <span>{formatWhen(item)}</span>
                       <span className="admin-row-place">{item.location || "Ingen plats"}</span>
+                      {activity?.id !== item.id && keptDraft(item) && <span><strong>Ändringen är inte sparad än.</strong> <u>Fortsätt skriva</u></span>}
                     </button>
                   </li>
                 ))}

@@ -10,11 +10,21 @@ import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import type { Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
-import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview, type Draft } from "./draft"
+import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
 import { canUpload, uploadPicture } from "./upload"
 
 /** Where the tab keeps what is typed. */
 export const storageKey = (activity?: Activity) => `aktivitet:${activity?.id ?? "ny"}`
+
+const savedDraft = (activity?: Activity) => (activity ? toDraft(activity) : emptyDraft)
+
+/** What was typed and not saved, if anything. Leave out the activity for a new one. */
+export function keptDraft(activity?: Activity): Draft | undefined {
+  const kept = sessionStorage.getItem(storageKey(activity))
+  if (!kept) return
+  const draft: Draft = { ...savedDraft(activity), ...JSON.parse(kept) }
+  return isSame(draft, savedDraft(activity)) ? undefined : draft
+}
 
 interface ActivityFormProps {
   /** Leave out for a new one. */
@@ -28,9 +38,8 @@ interface ActivityFormProps {
 export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps) {
   const key = storageKey(activity)
   const [{ initial, isRestored }] = useState(() => {
-    const kept = sessionStorage.getItem(key)
-    const initial: Draft = { ...(activity ? toDraft(activity) : emptyDraft), ...(kept && JSON.parse(kept)) }
-    return { initial, isRestored: Boolean(kept) }
+    const kept = keptDraft(activity)
+    return { initial: kept ?? savedDraft(activity), isRestored: Boolean(kept) }
   })
   const [draft, setDraft] = useState(initial)
   const [failed, setFailed] = useState<Answer>()

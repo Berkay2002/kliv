@@ -51,6 +51,15 @@ export function fromDraft({ allDay, start, startTime, end, endTime, location, ..
   }
 }
 
+/** Whether both would save the same thing. Extra space doesn't count, because the calendar changes it. */
+export function isSame(one: Draft, other: Draft): boolean {
+  const [a, b] = [one, other].map((draft) => {
+    const { title, start, end, allDay, location, text, image, linkText, link } = fromDraft(draft)
+    return [title, start, end || start, allDay, location, text, image, linkText, link].map((value) => String(value).replace(/\s+/g, " ").trim())
+  })
+  return a.every((value, i) => value === b[i])
+}
+
 /** A Swedish local time as an exact moment. */
 function toMoment(local: string): string {
   const asUtc = Date.parse(`${local}Z`)
