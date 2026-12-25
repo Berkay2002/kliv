@@ -80,6 +80,7 @@
   .tower li:nth-child(even) { align-items: end; }
   .tower h3, .tower li:nth-child(even) h3 { margin: 0.5rem 0 0; padding-inline: var(--edge); }
   .holiday-others :is(ul, a) { grid-template-columns: minmax(0, 1fr); }
+  .holiday-others p { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 }
 
 .tower-about { display: grid; gap: 1rem; padding: 5rem var(--edge); }
@@ -92,14 +93,15 @@
   .holiday-week { --gap: 0.5rem; }
   .holiday-week :is(.day, .day-bar) { --short: 7.5rem; }
   .holiday-week:has([data-active]) { grid-template-rows: 7.5rem 7rem; }
-  .holiday-week .day-name { padding: 0.9rem 0 0 min(0.75rem, 0.6vw); }
+  .holiday-week .day-name { --before: min(0.75rem, 0.6vw); }
   .holiday-next .holiday-date { font-size: clamp(5rem, 8.2vw, 8.5rem); }
   .holiday-others li > a { grid-template: auto 1fr / 1.2fr 1fr; column-gap: 3rem; padding-left: 5.25rem; }
   .holiday-others h3 { grid-row: 1 / 3; }
   .holiday-others p { grid-column: 2; }
   .holiday-others .holiday-later { padding-left: calc(5.25rem + (100% - 5.25rem - 3rem) * 0.54545 + 3rem); } /* Under the other facts, in the second column. */
 }
-@media (min-width: 1024px) {
+/* Text twice as large keeps the layout for tablets. */
+@container page (min-width: 1024px) and (min-width: 42rem) {
   .page-head:has(.holiday-week) { grid-template-columns: minmax(0, 1fr) 46vw; min-height: min(42rem, calc(92svh - var(--head))); }
   .holiday-week { order: 2; padding-left: 0; }
   .holiday-week :is(.day, .day-bar) { --short: 8rem; }

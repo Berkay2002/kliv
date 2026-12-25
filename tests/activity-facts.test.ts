@@ -12,7 +12,7 @@ const empty = { age: '', price: '', signup: '' }
 
 describe('what parents ask about an activity', () => {
   it('is told in one line, with only what the club has filled in', () => {
-    expect(factLine({ age: '7-12', price: '0', signup: 'no' })).toBe('7–12\u00a0år. Gratis. Anmälan behövs inte.')
+    expect(factLine({ age: '7-12', price: '0', signup: 'no' })).toBe('7\u2060–\u206012\u00a0år. Gratis. Anmälan behövs inte.')
     expect(factLine({ age: 'alla barn', price: '1500', signup: 'yes' })).toBe('Alla barn. Kostar 1\u00a0500\u00a0kr. Anmälan behövs.')
     expect(factLine({ ...empty, price: '50' })).toBe('Kostar 50\u00a0kr.')
     expect(factLine(empty)).toBe('')

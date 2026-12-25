@@ -155,10 +155,11 @@ dialog { border: 0; }
   padding-inline: var(--edge);
   background: var(--paper);
 }
-.header-logo { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
-.header-logo svg { width: auto; height: 2.75rem; }
+.header-logo { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+/* The mark keeps its size. When the row is full, the name and the words on the button take two lines. */
+.header-logo svg { flex: none; width: auto; height: 2.75rem; }
 .header-nav { display: none; }
-.header-trial { --cut: 0.75rem; margin-left: auto; min-height: 2.75rem; padding-left: 1rem; font-size: 1rem; transition: transform 140ms var(--ease-out), opacity 160ms ease, visibility 160ms; }
+.header-trial { --cut: 0.75rem; min-width: min-content; line-height: 1.2; white-space: normal; margin-left: auto; min-height: 2.75rem; padding-left: 1rem; font-size: 1rem; transition: transform 140ms var(--ease-out), opacity 160ms ease, visibility 160ms; }
 .header-trial[data-hidden] { visibility: hidden; opacity: 0; }
 .header-menu {
   display: flex;
@@ -294,7 +295,7 @@ a.header-menu { display: none; }
 }
 
 /* ---------- The week (components/Week.tsx) ---------- */
-.week { --gap: 0.375rem; display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); column-gap: var(--gap); }
+.week { --gap: min(0.375rem, 1.9vw); display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); column-gap: var(--gap); }
 .day { container-type: inline-size; position: relative; grid-row: 1; overflow: clip; color: var(--paper); }
 .day-bar {
   /* The label needs its own height above the cut, however wide the bar is. */
@@ -304,7 +305,9 @@ a.header-menu { display: none; }
   background: var(--black);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 100cqw * var(--tan)));
 }
-.day-name { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 min(0.35rem, 10cqw); font-size: min(1rem, 40cqw); line-height: 1.1; font-weight: 700; }
+/* The space before the name gives way when wider letters need it. */
+.day-name { display: grid; grid-template-columns: minmax(0, var(--before)) minmax(min-content, 1fr); position: absolute; inset: 0 0 auto; padding-top: 0.55rem; --before: min(0.35rem, 10cqw); font-size: min(1rem, 40cqw); line-height: 1.1; font-weight: 700; }
+.day-name::before { content: ""; }
 .day[data-active] { grid-row: 1 / 3; }
 .day[data-active] .day-bar { height: 100%; min-height: var(--short); --from: calc(var(--short) - 100%); background: var(--red); }
 .day[data-along] { grid-row: 1 / 3; }
@@ -322,12 +325,17 @@ a.header-menu { display: none; }
 @media (min-width: 768px) {
   .week { --gap: 0.875rem; }
   .day-bar { --short: calc(100cqw * var(--tan) + 3.5rem); }
-  .day-name { padding: 0.9rem 0 0 min(1rem, 15cqw); font-size: min(1.25rem, 40cqw); }
+  .day-name { padding-top: 0.9rem; --before: min(1rem, 15cqw); font-size: min(1.25rem, 40cqw); }
 }
 
 /* The training that someone has just booked (components/TrainingWeek.tsx). The button in the header would only book it again. */
 .first-training > div { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
 .first-training p { margin-bottom: 0.25rem; }
+/* Large text on a phone: no room beside the bar. */
+@container page (max-width: 18rem) {
+  .first-training { grid-template-rows: auto 3rem; }
+  .first-training > div { grid-area: 3 / 1 / auto / -1; padding-left: 0; }
+}
 /* The number moves to the next line together with its street. */
 .first-training p > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 body:has(.first-training) .header-trial { visibility: hidden; }

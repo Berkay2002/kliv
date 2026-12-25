@@ -5,7 +5,7 @@
 .missing-text { padding: 2rem var(--edge) 4rem; }
 .missing-text p { text-wrap: balance; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
 .missing-text ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin-top: 1rem; }
-@media (min-width: 1024px) {
+@container page (min-width: 64rem) {
   .missing { grid-template-columns: minmax(0, 1fr) auto; align-items: end; min-height: calc(100svh - var(--head)); }
   .missing-logo { order: 2; width: min(44vw, (100svh - var(--head) - 5rem) * 0.795); align-self: start; }
   .missing-text { padding-bottom: 5rem; }

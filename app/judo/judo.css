@@ -131,7 +131,7 @@
 @media (hover: hover) and (pointer: fine) { .stairs a:hover { text-decoration-thickness: 4px; } }
 @media (scripting: none) { .copy { display: none; } }
 
-/* The names fit the drawing, so a browser must not enlarge them on its own. */
+/* The names fit the drawing, so a browser must not enlarge them on its own, and a visitor who wants more space between letters gets it everywhere else. */
 .hall-map { width: 100%; background: var(--sage); -webkit-text-size-adjust: none; text-size-adjust: none; }
 .hall-map path { fill: none; }
 .hall-map .hall-map-houses { fill: #929b85; }
@@ -140,7 +140,7 @@
 .hall-map .hall-map-hall { fill: var(--black); }
 .hall-map-walk { stroke: var(--black); stroke-width: 14; }
 .hall-map-station { stroke: var(--black); stroke-width: 14; fill: var(--paper); }
-.hall-map text { font-weight: 700; letter-spacing: -0.02em; }
+.hall-map text { font-weight: 700; letter-spacing: -0.02em !important; }
 /* On a phone of 320 px one of these is a quarter of a pixel. */
 .hall-map-name { font-size: 66px; fill: var(--paper); }
 .hall-map-label { font-size: 60px; }

@@ -52,11 +52,14 @@ export const board = [
   { name: "Leah Aybar", role: "PR-ansvarig", email: "leah@klivif.se" },
 ];
 
-// Håller ihop "750 kr" och "2–3" på samma rad. Det finns inget synligt tecken för det.
+// Håller ihop "750 kr", "7–12" och "2–3" på samma rad. Det finns inget synligt tecken för det.
 const unbroken = (text: string) => text.replace(/ (?=kr)/, "\u00a0").replace("–", "\u2060–\u2060");
 
 // Så snabbt svarar vi. Ändra här, så ändras det på alla sidor.
 const replyTime = unbroken("2–3 arbetsdagar");
+
+// Så gamla är barnen i judon.
+const ages = unbroken("7–12 år");
 
 const weekdays = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"] as const;
 
@@ -75,7 +78,7 @@ export const judoFacts = {
   // Räknas ut från dagen och tiderna. Ändra inget här.
   weekday: weekdays.indexOf(training.day),
   days: `${training.day[0].toUpperCase()}${training.day.slice(1)}ar`,
-  time: `${training.start}–${training.end}`,
+  time: unbroken(`${training.start}–${training.end}`),
 };
 
 // Den röda knappen
@@ -107,7 +110,7 @@ export const homePage = {
 
   hero: {
     // Varje rad i rubriken är kort, för att den ska få plats under bilderna
-    titleLines: ["Judo", "för barn", "7–12 år"],
+    titleLines: ["Judo", "för barn", ages],
     where: "Kärsbyhallen i Norsborg",
     free: "Första träningen är gratis.",
     then: `Sedan ${judoFacts.price} per termin.`,
@@ -190,7 +193,7 @@ export const judoPage = {
   },
 
   // Det första man ser. Dag och tid hämtas från judoFacts.
-  title: "Judo för barn 7–12 år",
+  title: `Judo för barn ${ages}`,
   where: "Kärsbyhallen i Norsborg",
   free: "Första träningen är gratis.",
   then: `Sedan ${judoFacts.price} per termin.`,
@@ -203,7 +206,7 @@ export const judoPage = {
   training: {
     title: `Varje ${judoFacts.day}`,
     // Länken går till formuläret för att prova. Samma mening står där, vid barnets ålder.
-    age: { text: "Judon är för barn 7–12 år. Yngre eller äldre?", link: "Skriv ändå, så svarar vi." },
+    age: { text: `Judon är för barn ${ages}. Yngre eller äldre?`, link: "Skriv ändå, så svarar vi." },
     start: "Då börjar träningen.",
     end: "Då slutar träningen.",
     freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
