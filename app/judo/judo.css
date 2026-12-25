@@ -31,6 +31,7 @@
     padding: 0 0 2rem calc(var(--thick) + 1rem);
     border: 0 solid var(--black);
   }
+  .stairs a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
   .stairs li:last-child { padding-bottom: 0; }
   .stairs li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--thick); background: var(--black); }
   .stairs li:not(:last-child)::after {

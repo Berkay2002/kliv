@@ -190,6 +190,7 @@ export const judoPage = {
 
   firstTime: {
     title: "Så går det till att prova",
+    // Det första steget är en länk till formuläret
     steps: [
       { title: "Skriv till oss", text: "Berätta att ditt barn vill prova." },
       { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
