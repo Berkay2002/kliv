@@ -91,8 +91,7 @@ export default function JudoPage() {
           <h2 className="type-title">{findUs.title}</h2>
           <address>
             <p className="type-medium">{address.hall}</p>
-            <p>{address.street}</p>
-            <p>{address.postalCode} {address.city}</p>
+            <p>{address.street}, <span className="find-city">{address.postalCode} {address.city}</span></p>
           </address>
           <p>{findUs.walk}</p>
           <p>{findUs.parking}</p>
@@ -117,7 +116,7 @@ export default function JudoPage() {
             <dt>{payment.bankgiro}</dt>
             <dd className="slip-number"><strong>{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
           </div>
-          <div>
+          <div className="slip-short">
             <dt>{payment.amount}</dt>
             <dd><strong>{judoFacts.price}</strong></dd>
           </div>
@@ -125,7 +124,7 @@ export default function JudoPage() {
             <dt>{payment.message}</dt>
             <dd><strong>{payment.example}</strong><p className="lines">{lines(payment.exampleText)}</p></dd>
           </div>
-          <div>
+          <div className="slip-short">
             <dt>{payment.deadline}</dt>
             <dd><strong>{payment.deadlineText}</strong></dd>
           </div>
