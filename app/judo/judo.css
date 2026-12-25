@@ -31,7 +31,7 @@
   .coach-safety { padding: 0 var(--edge) 5rem; }
   .coach-safety p { margin-top: 1rem; }
   .coach-photo { width: 100%; }
-  .coach-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 0; }
+  .coach-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 2rem var(--edge) 0; }
   .coach-text p { max-width: 30rem; }
 
   /* ---------- Price ---------- */
