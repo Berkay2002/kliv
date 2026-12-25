@@ -146,9 +146,9 @@ export default function Home() {
           {holiday.titleLines.map((line) => <span key={line}>{line} </span>)}
         </h2>
         <div className="holiday-photos">
-          {holiday.photos.map(({ image, alt }) => (
+          {holiday.photos.map(({ image, alt }, i) => (
             <div key={image}>
-              <Image src={image} alt={alt} fill sizes="(max-width: 1023px) 68vw, 40vw" />
+              <Image src={image} alt={alt} fill sizes={i === 1 || i === 2 ? "(max-width: 1023px) 31vw, 18vw" : "(max-width: 1023px) 70vw, 39vw"} />
             </div>
           ))}
         </div>
