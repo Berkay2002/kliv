@@ -127,6 +127,7 @@
 .judo h2 { font-size: min(13.8vw, 5rem); line-height: 0.95; letter-spacing: -0.05em; }
 .judo h2 span { display: block; white-space: nowrap; }
 .judo .type-medium { text-wrap: balance; }
+.judo address p { text-wrap: balance; }
 /* Room for the frame around the link when someone reaches it with the keyboard. */
 .judo address .link { margin-top: 0.5rem; }
 .judo dl { display: grid; gap: 1rem; }
