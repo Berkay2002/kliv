@@ -14,27 +14,35 @@ export interface LegalPage {
 
 export const privacyPolicy: LegalPage = {
   title: 'Så hanterar vi dina uppgifter',
-  summary: 'Vi sparar bara det du själv skickar till oss. Vi säljer inget och använder inga reklamkakor.',
+  summary: 'Vi sparar det du skickar till oss och räknar besök. Vi säljer inget och använder inga reklamkakor.',
   updated: '2026-12-25',
   sections: [
     {
       title: 'Vem ansvarar?',
-      text: ['Kliv Idrottsförening ansvarar för dina personuppgifter. En personuppgift är allt som kan visa vem du är, till exempel namn och e-post.'],
+      text: [
+        'Kliv Idrottsförening, org.nr 802509-8842, ansvarar för dina personuppgifter. En personuppgift är allt som kan visa vem du är, till exempel namn och e-post.',
+        'Mejla kontakt@klivif.se eller skriv till Tomtbergavägen 370A, 145 71 Norsborg.',
+      ],
     },
     {
       title: 'När du skriver till oss',
       text: [
         'I formuläret skriver du ditt namn, din e-post och ditt meddelande. Du kan också skriva ditt telefonnummer.',
-        'Uppgifterna skickas som ett mejl till föreningen. De sparas inte på webbplatsen. Vi använder dem bara för att svara dig.',
+        'Uppgifterna skickas som ett mejl till föreningen. De sparas inte på webbplatsen.',
+        'Vi får använda uppgifterna för att vi behöver dem för att svara dig. Lagen kallar det berättigat intresse. Vi tar bort mejlet när vi inte längre behöver det.',
         'Skriv inte känsliga uppgifter i formuläret, till exempel om hälsa.',
       ],
     },
     {
       title: 'När du vill få mejl om lovaktiviteter',
       text: [
-        'Vi sparar bara din e-postadress. Vi använder den för att berätta om nya aktiviteter.',
-        'Längst ner i varje mejl finns länken "Sluta få mejl". När du trycker på den tar vi bort din adress direkt.',
+        'Vi sparar din e-postadress för att berätta om nya aktiviteter. Du har sagt ja till mejlen. Lagen kallar det samtycke.',
+        'Vi sparar adressen tills du slutar. Du kan sluta när du vill: tryck på "Sluta få mejl" längst ner i ett mejl och sedan på knappen. Då tar vi bort din adress direkt.',
       ],
+    },
+    {
+      title: 'Bilder',
+      text: ['På webbplatsen finns bilder från våra aktiviteter. Vill du att vi tar bort en bild på dig eller ditt barn? Mejla oss.'],
     },
     {
       title: 'När du besöker webbplatsen',
@@ -45,13 +53,16 @@ export const privacyPolicy: LegalPage = {
     },
     {
       title: 'Vilka hjälper oss?',
-      text: ['Vercel driver webbplatsen och räknar besöken. En e-posttjänst skickar våra mejl, och en databas sparar adresserna till utskicken. Vi ger inte dina uppgifter till någon annan.'],
+      text: [
+        'Vercel driver webbplatsen och räknar besöken. Cloudinary sparar en del bilder. Clerk sköter inloggningen för vår administratör. En e-posttjänst skickar våra mejl, och en databas sparar adresserna till utskicken.',
+        'Vercel, Cloudinary och Clerk är företag i USA, så uppgifter kan hanteras där.',
+      ],
     },
     {
       title: 'Dina rättigheter',
       text: [
-        'Du kan mejla oss och be att få se, rätta eller ta bort dina uppgifter.',
-        'Är du inte nöjd med vårt svar kan du klaga hos Integritetsskyddsmyndigheten, imy.se.',
+        'Du kan be att få se, rätta, ta bort eller flytta dina uppgifter. Du kan också säga nej till hur vi använder dem, eller be oss pausa. Mejla oss.',
+        'Är du inte nöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.',
       ],
     },
   ],
