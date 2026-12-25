@@ -1,4 +1,5 @@
 import { createHmac, createSign, randomUUID } from 'node:crypto'
+import { twoYearsAhead } from './activity-dates'
 import { siteUrl } from './site'
 
 /**
@@ -54,9 +55,6 @@ async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) throw new CalendarError(response.status, `Google answered ${response.status}`)
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
-
-/** Without a last day, a weekly event that never ends would fill the whole list. */
-const twoYearsAhead = () => new Date(Date.now() + 730 * 86_400_000).toISOString().slice(0, 10)
 
 /** Upcoming events with the public API key. Cached for five minutes, or until revalidateTag('activities'). */
 export async function listPublicEvents(): Promise<CalendarEvent[]> {

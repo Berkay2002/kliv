@@ -8,6 +8,7 @@ import { Field } from "@/components/Field"
 import { Form, FormErrors } from "@/components/Form"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
+import { isTooFar, shiftDay, tooFar, twoYearsAhead } from "@/lib/activity-dates"
 import type { Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
@@ -152,6 +153,9 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
   // The API has one message for a day and its time. It belongs to the one that is missing or wrong.
   const startAtTime = !allDay && draft.start && !draft.startTime
   const endAtTime = !allDay && !(draft.end && draft.endTime)
+  // Said at once, not only when it is saved. A year that is half typed, such as 0202, isn't too far away.
+  const farStart = isTooFar(draft.start) && tooFar
+  const farEnd = isTooFar(draft.end) && tooFar
 
   return (
     <fieldset className="activity-part form-when">
@@ -160,11 +164,11 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
         Hela dagen
       </label>
-      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} error={startAtTime ? "" : errors.start} />
-      <Field name="end" label="Sista dag" type="date" min={draft.start} defaultValue={initial.end} error={endAtTime ? "" : errors.end} />
+      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart || (startAtTime ? "" : errors.start)} />
+      <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd || (endAtTime ? "" : errors.end)} />
       <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} error={startAtTime ? errors.start : ""} /></div>
       <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} error={endAtTime ? errors.end : ""} /></div>
-      <p className="activity-reads">{preview && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
+      <p className="activity-reads">{preview && !farStart && !farEnd && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
     </fieldset>
   )
 }
