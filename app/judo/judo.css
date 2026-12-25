@@ -58,6 +58,9 @@
     background: var(--black);
   }
 
+  /* A jump lands on the heading, not on the space above it. */
+  .payment, .find { scroll-margin-top: -4.5rem; }
+
   /* ---------- How to pay: what to write in the bank, in the bank's order ---------- */
   .payment { display: grid; gap: 2rem; padding: 6rem var(--edge) 0; }
   .payment h2 + p { margin-top: 1rem; }
@@ -157,6 +160,7 @@
     .stairs li::before { inset: 0 0 auto; width: auto; height: var(--thick); }
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
+    .payment, .find { scroll-margin-top: -9rem; }
     .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 11rem; }
     .payment > div p { max-width: 20rem; }
     p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
