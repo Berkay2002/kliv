@@ -84,7 +84,7 @@ export const terms: LegalPage = {
     {
       title: 'Avgift',
       text: [
-        'Judo kostar 750 kr per termin. Medlemskap i föreningen ingår.',
+        'Judo kostar 750\u00a0kr per termin. Medlemskap i föreningen ingår.',
         'Betala till bankgiro 5220-6166 senast 2 månader efter att terminen har börjat. Skriv barnets för- och efternamn och vilken termin det gäller.',
       ],
     },
