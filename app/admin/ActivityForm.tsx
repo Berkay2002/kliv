@@ -9,7 +9,7 @@ import { Form, FormErrors } from "@/components/Form"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { isTooFar, shiftDay, tooFar, twoYearsAhead } from "@/lib/activity-dates"
-import type { Answer } from "@/lib/send-form"
+import { noAnswer, type Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
 import { openLayer } from "./layers"
@@ -28,6 +28,9 @@ export function keptDraft(activity?: Activity): Draft | undefined {
   return isSame(draft, savedDraft(activity)) ? undefined : draft
 }
 
+/** How a save goes when it has no yes yet: no answer, we look in the list, it isn't there, or the list can't be read. */
+export type SaveState = "saving" | "looking" | "missing" | "unknown"
+
 /** For a new activity, and for a change. */
 const listTexts = {
   looking: ["Vänta lite. Vi tittar om aktiviteten sparades ändå.", "Vänta lite. Vi tittar om ändringen sparades ändå."],
@@ -40,16 +43,16 @@ const showOnScreen = (element: HTMLElement | null) => element?.scrollIntoView({ 
 interface ActivityFormProps {
   /** Leave out for a new one. */
   activity?: Activity
-  /** `wasLost`: no yes came, but the activity is in the list. */
-  onSaved: (saved: Activity, wasLost: boolean) => void
-  /** Fetches the list again and gives it, or nothing when that fails. */
-  loadList: () => Promise<Activity[] | undefined>
+  /** The page keeps it, because a save goes on when the form is closed. */
+  save?: SaveState
+  onSave: () => void
+  onAnswer: (answer: Answer, sent: Draft) => void
   /** Wants to throw away what is written. The parent asks first, and then shows a fresh form. */
   onRestart: () => void
 }
 
 /** What is typed is also kept in the tab's own storage: a phone can throw the page away while someone signs in elsewhere. */
-export function ActivityForm({ activity, onSaved, loadList, onRestart }: ActivityFormProps) {
+export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: ActivityFormProps) {
   const key = storageKey(activity)
   const [{ initial, isRestored }] = useState(() => {
     const kept = keptDraft(activity)
@@ -58,50 +61,25 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
   const [draft, setDraft] = useState(initial)
   const [failed, setFailed] = useState<Answer>()
   const [uploading, setUploading] = useState(false)
-  /** What the list says after a save without a yes: we are looking, it isn't there, or the list can't be read. */
-  const [inList, setInList] = useState<"looking" | "missing" | "unknown">()
 
   useEffect(() => {
     if (draft !== initial) sessionStorage.setItem(key, JSON.stringify(draft))
   }, [draft, initial, key])
 
   const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
-  function saved(item: Activity, wasLost: boolean) {
-    const typed = sessionStorage.getItem(key)
-    sessionStorage.removeItem(key)
-    // What was typed after the save becomes a change that waits.
-    if (typed && !isSame(JSON.parse(typed), toDraft(item))) sessionStorage.setItem(storageKey(item), typed)
-    onSaved(item, wasLost)
-  }
-
-  /** A save can have worked although no yes came. Then a second save would give two of the same. */
-  async function lookInList(answer: Answer) {
-    setFailed(answer)
-    if ([400, 401, 403].includes(answer.status)) return setInList(undefined)
-    setInList("looking")
-    // Twice, because the calendar can still be busy with it the first time.
-    for (const wait of [0, 5000]) {
-      await new Promise((done) => setTimeout(done, wait))
-      const list = await loadList()
-      if (!list) return setInList("unknown")
-      const found = list.find((item) => (!activity || item.id === activity.id) && isSame(draft, toDraft(item)))
-      if (found) return saved(found, true)
-    }
-    setInList("missing")
-  }
 
   /** What the main button does before it can save. */
   function holdBack(event: SyntheticEvent) {
-    const mustLook = !activity && inList === "unknown"
-    if (!uploading && inList !== "looking" && !mustLook) return
+    const mustLook = !activity && save === "unknown"
+    if (save === "saving") return // Form itself sends only once.
+    if (!uploading && save !== "looking" && !mustLook) return onSave()
     event.preventDefault()
     event.stopPropagation()
-    if (mustLook) lookInList(failed!)
+    if (mustLook) onAnswer(failed ?? noAnswer, draft)
   }
 
-  const button = uploading ? "Laddar upp bilden" : inList === "looking" ? "Tittar i listan"
-    : !activity && inList === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
-
+  const button = uploading ? "Laddar upp bilden" : save === "looking" ? "Tittar i listan"
+    : !activity && save === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
 
   return (
     <div
@@ -123,8 +101,8 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
         button={button}
         values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
         timeout={20_000}
-        onDone={({ data }) => saved({ ...toPreview(draft)!, id: data.id as string }, false)}
-        onFail={lookInList}
+        onDone={(answer) => onAnswer(answer, draft)}
+        onFail={(answer) => { setFailed(answer); onAnswer(answer, draft) }}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
         <When draft={draft} initial={initial} />
@@ -141,7 +119,7 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
       </Form>
       {failed && isSignedOut(failed) && <SignIn then="Kom sedan tillbaka hit och spara igen." />}
       <div role="status">
-        {inList && <p key={inList} ref={showOnScreen} className="activity-in-list">{listTexts[inList][activity ? 1 : 0]}</p>}
+        {save && save !== "saving" && <p key={save} ref={showOnScreen} className="activity-in-list">{listTexts[save][activity ? 1 : 0]}</p>}
       </div>
     </div>
   )
