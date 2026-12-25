@@ -11,7 +11,8 @@ Next.js App Router, React, TypeScript, Tailwind 4, npm (`package-lock.json`). Vi
 ## Where things are
 
 - `config/content.ts`: text and image paths that the club edits. Keep content there, not in components.
-- `app/klivet.css`, `components/klivet/`: the look of the start page, header and footer (bars cut like the logo, scroll-driven steps).
+- `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
+- `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `lib/metadata.ts`: page titles.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
@@ -21,6 +22,14 @@ Next.js App Router, React, TypeScript, Tailwind 4, npm (`package-lock.json`). Vi
   `vercel.json` schedules. `lib/forms.ts` answers both fetch and forms without JavaScript.
 - `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
 - `.env.example`: every setting. `GOOGLE_API_BASE` points the calendar at a local stand-in.
+
+## Design
+
+- Bars cut at 30 degrees like the club's mark, on white, with planned empty space. No equal cards, icon tiles, pills, gradients or shadows elsewhere.
+- Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, errors and admin get the small cut.
+- Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Everything else is black.
+- Only the start page pins anything. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
+- Every form works without JavaScript. Plain Swedish: about 10 words per sentence, never over 18.
 
 ## Rules
 

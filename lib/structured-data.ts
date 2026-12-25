@@ -22,7 +22,7 @@ export const clubData = {
   alternateName: 'Kliv IF',
   url: siteUrl,
   logo: `${siteUrl}/icon-512x512.png`,
-  image: `${siteUrl}/opengraph-image`,
+  image: `${siteUrl}/opengraph-image.png`,
   email: contact.email,
   foundingDate: foundedDate,
   taxID: organizationNumber,

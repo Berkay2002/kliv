@@ -33,7 +33,6 @@ function HeroPhoto() {
   return (
     <picture>
       <source media="(max-width: 767px)" srcSet={tall.srcSet} sizes={tall.sizes} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="async" />
     </picture>
   )

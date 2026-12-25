@@ -52,6 +52,9 @@ export function Form({ action, button, children, className = "", method = "POST"
     }
   }
 
+  // A message that already stands at its field, where the focus is, isn't said twice.
+  const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
+
   return (
     // The server's messages replace the browser's, which can be in another language than the page.
     <form ref={(form) => { if (form) form.noValidate = true }} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
@@ -66,7 +69,7 @@ export function Form({ action, button, children, className = "", method = "POST"
       <button type="submit" className="btn btn-black" aria-disabled={sending}>
         <span>{sending ? formTexts.sending : button}</span>
       </button>
-      <p role="status" className="form-answer">{answer?.message}</p>
+      <p role="status" className="form-answer">{message}</p>
     </form>
   )
 }

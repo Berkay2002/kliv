@@ -1,4 +1,6 @@
 /* Only the start page. The shared pieces are in globals.css. */
+:is(.hero h1, .type-huge, .judo-freedom) > span { display: block; }
+
 /* ---------- 1. First screen ---------- */
 .hero {
   --bars: 4;

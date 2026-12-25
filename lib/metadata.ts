@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
 
-/** What every public page tells search engines and links in chats. The layout adds "| Kliv IF" and the share image. */
+/** What every public page tells search engines and links in chats. */
 export const pageMetadata = ({ title, description, path }: { title: string; description: string; path: string }): Metadata => ({
-  title,
+  title: { absolute: `${title} | Kliv IF` }, // The template in the layout skips the start page.
   description,
   alternates: { canonical: path },
-  openGraph: { title, description, url: path, siteName: 'Kliv IF', locale: 'sv_SE', type: 'website' },
+  openGraph: {
+    title, description, url: path, siteName: 'Kliv IF', locale: 'sv_SE', type: 'website',
+    images: { url: '/opengraph-image.png', width: 1200, height: 630, alt: 'Kliv IF. Judo för barn 7–12 år.' },
+  },
 })

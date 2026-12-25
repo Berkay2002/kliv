@@ -166,8 +166,8 @@ a.header-menu { display: none; }
 }
 @media (max-width: 359px) {
   .header { gap: 0.25rem; }
-  .header-logo { gap: 0.4rem; font-size: 1.125rem; }
-  .header-trial { padding-left: 0.75rem; }
+  .header-logo { gap: 0.4rem; font-size: 1.0625rem; }
+  .header-trial { --cut: 0.6rem; padding-inline: 0.65rem 1.25rem; font-size: 0.9375rem; }
 }
 @media (min-width: 768px) {
   .header { gap: 2.25rem; }
@@ -292,7 +292,8 @@ a.header-menu { display: none; }
 /* ---------- Top of the inner pages (components/PageHead.tsx) ---------- */
 .page-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 .page-head-text { padding: 2.25rem var(--edge) 2.5rem; }
-.page-head-text > p { max-width: 34rem; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
+.page-head-cut + .page-head-text { padding-top: 0.75rem; }
+.page-head-text > p { max-width: 34rem; text-wrap: balance; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
 .page-head-text > .btn { margin-top: 1.5rem; }
 .page-head-photo { container-type: size; position: relative; height: max(17rem, 36svh); }
 .page-head-photo .bar {
@@ -304,7 +305,7 @@ a.header-menu { display: none; }
 .page-head-photo .bar:nth-child(2) { --ahead: 0; }
 .page-head-photo .bar:nth-child(3) { --ahead: 0.25; }
 .page-head-photo img { height: 100cqh !important; }
-.page-head-cut { display: flex; gap: 0.25rem; padding-left: var(--edge); }
+.page-head-cut { display: flex; justify-content: end; gap: 0.25rem; padding-right: var(--edge); }
 .page-head-cut i {
   --w: 1.25rem;
   width: var(--w);
@@ -318,9 +319,9 @@ a.header-menu { display: none; }
   .page-head:has(.page-head-photo) { grid-template-columns: minmax(0, 1fr) 48vw; min-height: min(40rem, 78svh); }
   .page-head-photo { order: 2; height: auto; }
   .page-head:has(.page-head-photo) .page-head-text { align-self: end; }
-  .page-head-cut { position: absolute; right: var(--edge); gap: 0.5rem; }
+  .page-head-cut { position: absolute; right: 0; gap: 0.5rem; }
   .page-head-cut i { --w: 2.75rem; height: calc(4rem + var(--i) * (var(--w) + 0.5rem) * var(--tan)); }
-  .page-head:has(.page-head-cut) .page-head-text { padding-right: 20rem; }
+  .page-head-cut + .page-head-text { padding: 5rem 20rem 4rem var(--edge); }
 }
 
 /* ---------- Long text (components/TextPage.tsx) ---------- */
@@ -339,7 +340,7 @@ a.header-menu { display: none; }
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; max-width: 34rem; }
 .form > .btn { justify-self: start; }
 .field label { display: block; font-weight: 700; }
-.field-hint { color: var(--grey); font-size: 1rem; }
+.field-hint { color: var(--grey); font-size: 1rem; font-weight: 400; }
 .field-error { display: flex; gap: 0.5rem; margin-top: 0.25rem; font-weight: 700; }
 .field-error svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; }
 .field :is(input, textarea, select) {
@@ -366,8 +367,10 @@ a.header-menu { display: none; }
 .form-answer { font-weight: 600; }
 
 .signup { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem 0; align-items: end; }
-.signup > :is(h2, h3, .form-answer) { grid-column: 1 / -1; }
-.signup input { border-right: 0; }
+/* The parts of the field join the grid: messages get the full width, and the button stands beside the input. */
+.signup .field { display: contents; }
+.signup > :is(h2, h3, .form-answer), .signup .field > :not(input) { grid-column: 1 / -1; margin: 0; }
+.signup input { margin: 0; border-right: 0; }
 
 /* ---------- Footer ---------- */
 .footer {
