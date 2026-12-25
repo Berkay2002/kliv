@@ -115,11 +115,12 @@
     --size: min(9.2vw, 16.5svh, (33.5vw - var(--edge)) / 3.32);
     --text-h: calc(var(--line) * 3 + 17rem);
   }
-  /* From the first child in the row to the last, and from just above the heads. Two bars have no room for a child above
+  /* From the first child in the row to the last, and from just above the heads. The third bar, the first beside the
+     headline, starts between two heads at every width. Two bars have no room for a child above
      the headline, so they wait behind the header. The others reach at least below the faces, also in a low window. */
-  .hero .bar { --photo-w: 158cqw; --photo-x: 54.4cqw; --photo-y: min(0px, max(-26cqw, var(--l) - 107cqw)); }
+  .hero .bar { --photo-w: 165cqw; --photo-x: calc(93.4cqw - 2 * (var(--w) + var(--gap))); --photo-y: min(0px, max(-27.2cqw, var(--l) - 111.7cqw)); }
   .hero .bar:nth-child(n + 5) { display: block; }
-  .hero .bar { --rest: calc(max(25.5cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
+  .hero .bar { --rest: calc(max(26.6cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
   .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0; }
   .hero .bar:nth-child(4), .hero .bar:nth-child(6) { --ahead: -0.38; }
