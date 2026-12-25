@@ -92,6 +92,7 @@ export const homePage = {
     titleLines: ["Judo", "för barn", "7–12 år"],
     where: "Kärsbyhallen i Norsborg",
     free: "Första träningen är gratis.",
+    then: `Sedan ${judoFacts.price} per termin.`,
     secondary: { label: "Gratis lovaktiviteter", href: "/lovaktiviteter" },
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",

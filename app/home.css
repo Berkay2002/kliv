@@ -79,6 +79,10 @@
   .hero-actions .link { font-size: 1rem; }
 }
 /* On a short screen the photo loses the mat at the bottom, never the heads: they start 50cqw down in it. */
+@media (max-width: 767px) and (min-height: 501px) {
+  .hero { --text-h: calc(var(--line) * 3 + 14.125rem); }
+  .hero-facts span span { display: block; }
+}
 @media (max-width: 767px) {
   .hero { --blur: url("data:image/webp;base64,UklGRuAAAABXRUJQVlA4INQAAACwBQCdASoYACMAPu1ork8ppiSiKrgMATAdiWcAuwAKu/JLDid7pePqAKIfncB1Mu8elaqoPYAA/HIP5L/4mx/IYHxBLOuB/71KG1gajMatrvvamFwzGXXrobZav74optOIcPkZZ0eMO7o0zldM6e16ieRHDTGL7/t5bYDQastnvm1AedwIvRxb9JeIXhPPvdypRVozoB+5LoQvSIuX4sT/tWgHm6vlRWBY497XlgldFJVxvlKINRbcTSHeK9CX4dn+0Pacogz8stHqgU354qTDIKlAAA=="); }
   .hero .bar { --photo-y: min(0px, max(-50cqw, var(--l) - 194.8cqw)); }

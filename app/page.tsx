@@ -77,7 +77,7 @@ export default function Home() {
           <p className="hero-facts">
             <strong>{judoFacts.days} {judoFacts.time}</strong>
             <span>{hero.where}</span>
-            <span>{hero.free}</span>
+            <span>{hero.free} <span>{hero.then}</span></span>
           </p>
           <div className="hero-actions">
             <TrialButton />
