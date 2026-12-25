@@ -299,6 +299,7 @@ a.header-menu { display: none; }
 .page-head-cut + .page-head-text { padding-top: 0.75rem; }
 .page-head-text > p { max-width: 34rem; text-wrap: balance; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
 .page-head-text > .btn { margin-top: 1.5rem; }
+.page-head-list { max-width: 34rem; margin-top: 0.5rem; padding-left: 1.25rem; list-style: disc; font-size: 1.25rem; font-weight: 700; line-height: 1.4; }
 .page-head-photo { container-type: size; position: relative; height: max(17rem, 36svh); }
 .page-head-photo .bar {
   --photo-w: 100cqw;

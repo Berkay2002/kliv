@@ -388,8 +388,23 @@ export const sentPage = {
 
 export const notSentPage = {
   title: "Det gick inte att skicka",
-  text: "Gå tillbaka till formuläret i din webbläsare. Titta på fälten och försök igen.",
+  // När något i formuläret var fel. Sedan kommer en lista med det som ska ändras.
+  text: "Något behöver ändras:",
+  causes: {
+    name: "Skriv ditt namn.",
+    email: "Skriv hela din e-postadress, till exempel namn@exempel.se.",
+    subject: "Välj vad det gäller.",
+    age: "Skriv barnets ålder med siffror, till exempel 8.",
+    message: "Skriv ett meddelande på högst 5000 tecken.",
+    phone: "Skriv ett telefonnummer på högst 40 tecken.",
+  },
+  back: "Gå bakåt i din webbläsare. Då finns det du skrev kvar.",
+  // När felet är hos oss
+  failed: "Felet är hos oss. Vänta en stund och försök igen.",
   email: "Går det inte ändå? Mejla oss.",
+  // När ingen vet om det kom fram
+  unknown: { title: "Vi vet inte om det kom fram", text: "Det tog för lång tid. Skicka inte igen. Mejla oss och fråga." },
+  links: { trial: "Till formuläret för att prova judo", contact: "Till kontaktformuläret", signup: "Till lovaktiviteter" },
 };
 
 export const unsubscribePage = {

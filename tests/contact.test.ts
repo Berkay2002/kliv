@@ -80,4 +80,10 @@ describe('POST /api/contact', () => {
     const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams(valid) }))
     expect([response.status, response.headers.get('location')]).toEqual([303, '/tack'])
   })
+
+  it('tells the page for a form without JavaScript what was wrong and in which form, not what was written', async () => {
+    const body = new URLSearchParams({ ...valid, subject: 'prova-judo', email: 'anna@gmail', age: '' })
+    const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body }))
+    expect(response.headers.get('location')).toBe('/skickades-inte?svar=400&fel=email+age&amne=prova-judo')
+  })
 })
