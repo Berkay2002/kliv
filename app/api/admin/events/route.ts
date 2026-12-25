@@ -4,11 +4,16 @@ import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity 
 import { isWholeDate, TIME_ZONE } from '@/lib/activity-dates'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
-import { countSubscribers, getPendingEventIds } from '@/lib/subscribers'
+import { countMailed, countSubscribers, getPendingEventIds } from '@/lib/subscribers'
 
 /** What GET answers. `subscribers` is null when the subscriber storage can't be reached. */
 export interface AdminOverview {
-  activities: (Activity & { pending: boolean })[]
+  activities: (Activity & {
+    /** Waits for the decision about a mail. */
+    pending: boolean
+    /** How many already have that mail, when only some of the mails could be sent. */
+    mailed: number
+  })[]
   subscribers: number | null
 }
 
@@ -20,6 +25,11 @@ function failed(error: unknown) {
   return NextResponse.json({ error: 'Kalendern svarar inte. Försök igen om en stund.' }, { status: 502 })
 }
 
+/** The number of mails sent so far for each event that waits. */
+async function getPending() {
+  return new Map(await Promise.all([...(await getPendingEventIds())].map(async id => [id, await countMailed(id)] as const)))
+}
+
 export async function GET() {
   const denied = await requireAdminAuth()
   if (denied) return denied
@@ -27,12 +37,15 @@ export async function GET() {
   try {
     const [events, storage] = await Promise.all([
       listEvents(),
-      Promise.all([getPendingEventIds(), countSubscribers()]).catch(() => null),
+      Promise.all([getPending(), countSubscribers()]).catch(() => null),
     ])
-    const [pending, subscribers] = storage ?? [new Set<string>(), null]
+    const [pending, subscribers] = storage ?? [new Map<string, number>(), null]
     return NextResponse.json({
       // delete() is true only for the first day of a series, so one weekly activity asks one question.
-      activities: events.map(event => ({ ...toActivity(event), pending: pending.delete(seriesId(event.id)) })),
+      activities: events.map(event => {
+        const mailed = pending.get(seriesId(event.id)) ?? 0
+        return { ...toActivity(event), mailed, pending: pending.delete(seriesId(event.id)) }
+      }),
       subscribers,
     } satisfies AdminOverview)
   } catch (error) {

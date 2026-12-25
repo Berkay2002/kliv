@@ -135,6 +135,12 @@ export async function getMailed(id: string): Promise<Set<string>> {
   return withRedis(async redis => new Set(await redis.sMembers(mailedKey(id))))
 }
 
+/** How many of those who subscribe now already have the mail about an event. */
+export async function countMailed(id: string): Promise<number> {
+  const mailed = await getMailed(id)
+  return mailed.size && (await getSubscribers()).filter(({ token }) => mailed.has(token)).length
+}
+
 export async function addMailed(id: string, tokens: string[]): Promise<void> {
   if (tokens.length === 0) return
   await withRedis(redis => redis.multi().sAdd(mailedKey(id), tokens).expire(mailedKey(id), MAILED_SECONDS).exec())

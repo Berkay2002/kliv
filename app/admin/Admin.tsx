@@ -13,6 +13,7 @@ import { formatWhen, isSame, toDraft } from "./draft"
 
 const { upcoming } = holidayPage
 const NEW = "ny"
+type Listed = AdminOverview["activities"][number]
 /** One day of a weekly activity. Google names each day after the series. */
 const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
 const people = (count: number) => (count === 1 ? "1 prenumerant" : `${count} prenumeranter`)
@@ -129,28 +130,34 @@ export function Admin() {
 
   const decide = (id: string, send: boolean) => () => sendForm("/api/admin/notify", { id, send }, "POST", 65_000)
 
-  const askToSend = (activity: Activity, count: number) => setQuestion({
-    title: `Skicka mejl till ${people(count)}?`,
-    text: `Mejlet handlar om ”${activity.title}”. Du kan inte ångra dig sedan.`,
-    button: "Skicka mejl",
-    busy: "Mejlen skickas. Det kan ta en minut. Låt sidan vara öppen.",
-    run: async () => {
-      const answer = await decide(activity.id, true)()
-      return answer.status ? answer : { ...answer, message: "Vi vet inte om alla fick mejlet. Försök igen om en stund. Ingen får samma mejl två gånger." }
-    },
-    onDone: ({ data }) => {
-      const { sent, total } = data as { sent: number; total: number }
-      finish(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
-    },
-  })
+  const askToSend = (activity: Listed, total: number) => {
+    const { id, title, mailed } = activity
+    const left = total - mailed
+    setQuestion({
+      title: !mailed ? `Skicka mejl till ${people(total)}?` : left === 1 ? "Skicka mejlet till den som är kvar?" : `Skicka mejlet till de ${left} som är kvar?`,
+      text: `Mejlet handlar om ”${title}”. ${mailed ? `${mailed} av ${people(total)} har redan fått det.` : "Du kan inte ångra dig sedan."}`,
+      button: "Skicka mejl",
+      busy: "Mejlen skickas. Det kan ta en minut. Låt sidan vara öppen.",
+      run: async () => {
+        const answer = await decide(id, true)()
+        // The question itself must also say how many are left.
+        if (!answer.ok && answer.data.mailed) askToSend({ ...activity, mailed: answer.data.mailed as number }, answer.data.total as number)
+        return answer.status ? answer : { ...answer, message: "Vi vet inte om alla fick mejlet. Försök igen om en stund. Ingen får samma mejl två gånger." }
+      },
+      onDone: ({ data }) => {
+        const { sent, total } = data as { sent: number; total: number }
+        finish(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
+      },
+    })
+  }
 
-  const askToSkip = (activity: Activity) => setQuestion({
-    title: "Ska ingen få mejl?",
-    text: `”${activity.title}” syns ändå på webbplatsen. Du kan inte ångra dig sedan.`,
-    button: "Skicka inte",
+  const askToSkip = ({ id, title, mailed }: Listed, total: number) => setQuestion({
+    title: mailed ? "Ska inga fler få mejlet?" : "Ska ingen få mejl?",
+    text: `${mailed ? `${mailed} av ${people(total)} har redan fått mejlet om ”${title}”.` : `”${title}” syns ändå på webbplatsen.`} Du kan inte ångra dig sedan.`,
+    button: mailed ? "Skicka inte fler" : "Skicka inte",
     busy: "Sparar.",
-    run: decide(activity.id, false),
-    onDone: () => finish("Klart. Inget mejl skickas."),
+    run: decide(id, false),
+    onDone: () => finish(mailed ? "Klart. Inga fler mejl skickas." : "Klart. Inget mejl skickas."),
   })
 
   const askToRemove = (activity: Activity) => setQuestion({
@@ -179,7 +186,7 @@ export function Admin() {
   })
 
   const { activities = [], subscribers = null } = overview ?? {}
-  const waiting = subscribers ? activities.filter(({ pending }) => pending) : []
+  const waiting = subscribers ? activities.filter(({ pending, mailed }) => pending && mailed < subscribers) : []
   const [first] = waiting
   const isFormShown = overview && (open || isWide)
   const isListShown = isWide || !open
@@ -194,7 +201,7 @@ export function Admin() {
 
       {isListShown && (
         <Head {...{ overview, problem, first, more: waiting.length - 1, load }}
-          onSend={() => askToSend(first, subscribers!)} onSkip={() => askToSkip(first)} />
+          onSend={() => askToSend(first, subscribers!)} onSkip={() => askToSkip(first, subscribers!)} />
       )}
 
       {overview && (
@@ -266,7 +273,7 @@ interface HeadProps {
   overview?: AdminOverview
   problem?: Answer
   /** The first activity that waits for a decision, and how many wait after it. */
-  first?: Activity
+  first?: Listed
   more: number
   load: () => void
   onSend: () => void
@@ -298,15 +305,15 @@ function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProp
     )
   }
   return (
-    <PageHead title={`Ny aktivitet. Ska ${people(subscribers)} få ett mejl?`}>
+    <PageHead title={first.mailed ? `${first.mailed} av ${people(subscribers)} har fått mejlet. Ska resten få det?` : `Ny aktivitet. Ska ${people(subscribers)} få ett mejl?`}>
       <div className="admin-first">
         <p className="type-medium">{first.title}</p>
         <p>{formatWhen(first)}</p>
         <p>{first.location}</p>
       </div>
       <div className="admin-actions">
-        <button type="button" className="btn btn-black" onClick={onSend}><span>Skicka mejl</span></button>
-        <button type="button" className="btn btn-line" onClick={onSkip}><span>Skicka inte</span></button>
+        <button type="button" className="btn btn-black" onClick={onSend}><span>{first.mailed ? "Skicka till resten" : "Skicka mejl"}</span></button>
+        <button type="button" className="btn btn-line" onClick={onSkip}><span>{first.mailed ? "Skicka inte fler" : "Skicka inte"}</span></button>
       </div>
       {more > 0 && <p className="type-small">{more === 1 ? "En aktivitet till väntar" : `${more} aktiviteter till väntar`} på svar efter den här.</p>}
     </PageHead>

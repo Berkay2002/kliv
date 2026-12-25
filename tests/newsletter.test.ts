@@ -34,10 +34,11 @@ vi.stubGlobal('fetch', vi.fn(async (url: string | URL) =>
   !calendar.works ? new Response('', { status: 500 }) : Response.json(String(url).includes('token') ? { access_token: 'x' } : { items: calendar.events })))
 
 const { POST: notify } = await import('@/app/api/admin/notify/route')
+const { GET: overview } = await import('@/app/api/admin/events/route')
 const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
 const { GET: openLink, POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
 const { calendarWebhookToken } = await import('@/lib/google')
-const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers } = await import('@/lib/subscribers')
+const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers, unsubscribe: unsubscribeToken } = await import('@/lib/subscribers')
 
 const post = (body: unknown, headers = {}) =>
   new Request('https://example.com/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } })
@@ -93,11 +94,20 @@ describe('a new event in the calendar', () => {
 
   it('keeps waiting when the server refuses someone, until the administrator is content', async () => {
     await calendarChanged()
+    const seen = async () => (await (await overview()).json())
+    expect(await seen()).toMatchObject({ subscribers: 2, activities: [{ pending: true, mailed: 0 }] })
     mocks.sendMail.mockReset().mockImplementation(async ({ to }) => {
       if (to.address.startsWith('b')) throw Object.assign(new Error('daily limit'), { command: 'RCPT TO', responseCode: 550 })
     })
-    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
+    const answer = await notify(post({ id: 'sportlov', send: true }))
+    expect(answer.status).toBe(502)
+    expect(await answer.json()).toMatchObject({ mailed: 1, total: 2 })
     expect((await getPendingEventIds()).has('sportlov')).toBe(true)
+    expect(await seen()).toMatchObject({ subscribers: 2, activities: [{ pending: true, mailed: 1 }] })
+    // Someone who got the mail and then left isn't counted.
+    const { token } = (await getSubscribers()).find(({ email }) => email.startsWith('a'))!
+    await unsubscribeToken(token)
+    expect(await seen()).toMatchObject({ subscribers: 1, activities: [{ pending: true, mailed: 0 }] })
     expect((await notify(post({ id: 'sportlov', send: false }))).status).toBe(200)
     expect(await getPendingEventIds()).toEqual(new Set())
   })
