@@ -37,7 +37,7 @@
   --rest: calc(100cqh - var(--text-h) - 0.75rem + (var(--i) - 1 + var(--ahead, 0)) * var(--slope));
   --from: calc(var(--rest) - var(--l));
 }
-.hero .bar img { left: calc(var(--i) * (var(--w) + var(--gap)) * -1 - var(--photo-x)) !important; object-position: 50% 100%; }
+.hero .bar img { left: calc(var(--i) * (var(--w) + var(--gap)) * -1 - var(--photo-x)) !important; object-position: 50% var(--photo-y, 100%); }
 .hero :is(.window, .shadow) { transform: translateY(var(--from)); }
 .hero .still { transform: translateY(calc(var(--from) * -1)); }
 .hero .bar:nth-child(n + 5) { display: none; }
@@ -66,8 +66,22 @@
 .safety { position: relative; z-index: 3; margin-top: calc((100svh - var(--head)) * -0.28 + 3.25rem); padding: 0 var(--edge) 2rem; }
 .safety .type-large { margin-bottom: 0.5rem; font-size: clamp(2.125rem, 4.6vw, 5rem); }
 
+/* The narrowest phones: both links must fit beside each other. */
+@media (max-width: 379px) {
+  .hero-actions { gap: 0.75rem; }
+  .hero-actions .btn { padding-left: 0.875rem; font-size: 1rem; }
+  .hero-actions .link { font-size: 1rem; }
+}
+/* On a short screen the photo loses the mat at the bottom, never the heads: they start 50cqw down in it. */
+@media (max-width: 767px) {
+  .hero .bar { --photo-y: min(0px, max(-50cqw, var(--l) - 194.8cqw)); }
+}
 @media (min-width: 768px) {
   .hero .bar { --photo-w: 158.3cqw; --photo-x: 55.3cqw; }
+}
+/* A phone on its side. */
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 500px) {
+  .hero .bar { --photo-y: -24cqw; }
 }
 @media (min-width: 1024px) {
   .hero {
@@ -141,7 +155,7 @@
 .holiday { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 3.5rem; }
 .holiday > :is(.type-huge, .holiday-text) { padding-inline: var(--edge); }
 /* A lying photo is 2.25 times as wide as a standing one, so each row gets one height and nothing is cropped. */
-.holiday-photos { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: var(--gap); }
+.holiday-photos { display: grid; align-content: start; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: var(--gap); }
 .holiday-photos > div { position: relative; }
 .holiday-photos > :is(:first-child, :last-child) { grid-column: span 9; aspect-ratio: 3 / 2; }
 .holiday-photos > :nth-child(2), .holiday-photos > :nth-child(3) { grid-column: span 4; }
