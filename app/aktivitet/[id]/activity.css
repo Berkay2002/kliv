@@ -22,8 +22,8 @@
 .activity-head p { text-wrap: pretty; }
 .activity-when { margin-top: 1rem; font-weight: 700; }
 .activity-when::first-letter { text-transform: uppercase; }
-/* The time stays on one line, unless large text makes it wider than the screen. */
-.activity-when span { display: inline-block; }
+/* The time and the street stay on one line, unless large text makes them wider than the screen. */
+:is(.activity-when, .activity-head address) span { display: inline-block; }
 
 .activity-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; padding-top: 2rem; }
 .activity-actions .btn { white-space: normal; }
