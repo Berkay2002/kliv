@@ -7,6 +7,7 @@ import { Week } from "@/components/Week"
 import { activityPage, holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
 import { daysAndHours, formatDays, getActivities, holidayNews, type Activity } from "@/lib/activities"
+import { ageOf } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
@@ -32,7 +33,7 @@ function Head({ next }: { next?: Activity }) {
             <span className="type-medium">{next.title}</span>
           </h2>
           <p><strong>{hours[0].toUpperCase() + hours.slice(1)}</strong>{next.location && `, ${next.location}`}</p>
-          <p><strong>{activityPage.free}</strong></p>
+          <p><strong>{ageOf(next) || activityPage.who}. {activityPage.free}.</strong></p>
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
         </section>
       </PageHead>
@@ -67,6 +68,7 @@ function Others({ activities }: { activities: Activity[] }) {
                 <h3 className="type-medium">{activity.title}</h3>
                 <p>{days} <span>{hours}</span></p>
                 {activity.location && <p>{activity.location}</p>}
+                {ageOf(activity) && <p>{ageOf(activity)}</p>}
               </Link>
             </li>
           )

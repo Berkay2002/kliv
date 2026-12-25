@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
 import { dayOf, daysAndHours, getActivities, lastMoment, type Activity } from "@/lib/activities"
+import { ageOf } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { siteUrl } from "@/lib/site"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
@@ -26,7 +27,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const activity = await findActivity(props)
   if (!activity) return { title: activityPage.notFound.title, robots: { index: false } }
   const { title, location, text, image } = activity
-  const facts = [daysAndHours(activity).join(" "), location, activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
+  const facts = [daysAndHours(activity).join(" "), ageOf(activity) || activityPage.who, location, activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
   const description = facts[0].toUpperCase() + facts.slice(1)
   return pageMetadata({
     title,
@@ -91,6 +92,7 @@ export default async function ActivityPage(props: Props) {
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
         <p className="activity-when">{days} <span>{hours}</span></p>
+        <p><strong>{ageOf(activity) || activityPage.who}</strong></p>
         {location && (
           <address>
             <p>{location}</p>
