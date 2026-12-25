@@ -12,6 +12,7 @@ import { isTooFar, shiftDay, tooFar, twoYearsAhead } from "@/lib/activity-dates"
 import type { Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
+import { openLayer } from "./layers"
 import { canUpload, uploadPicture } from "./upload"
 
 /** Where the tab keeps what is typed. */
@@ -252,24 +253,18 @@ function Preview({ draft }: { draft: Draft }) {
   const [message, setMessage] = useState("")
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
+  const close = useRef<() => void>(undefined)
   const activity = toPreview(draft)
 
-  // A step of its own in the history, so that the phone's back button closes the preview and not the form under it.
-  useEffect(() => {
-    if (!isOpen) return
-    dialog.current?.showModal()
-    const back = () => {
-      flushSync(() => setOpen(false))
-      opener.current?.focus()
-    }
-    addEventListener("popstate", back)
-    return () => removeEventListener("popstate", back)
-  }, [isOpen])
+  useEffect(() => { if (isOpen) dialog.current?.showModal() }, [isOpen])
 
   function show() {
     setMessage(activity ? "" : "Fyll i rätt dag och tid först. Sedan kan du se sidan.")
     if (!activity) return
-    history.pushState({ form: history.state?.form }, "")
+    close.current = openLayer(() => {
+      flushSync(() => setOpen(false))
+      opener.current?.focus()
+    })
     setOpen(true)
   }
 
@@ -288,10 +283,10 @@ function Preview({ draft }: { draft: Draft }) {
       <button type="button" ref={opener} className="link activity-show" onClick={show}>Visa hur sidan blir</button>
       <p role="status">{!isOpen && !activity && message}</p>
       {isOpen && activity && (
-        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => history.back()}>
+        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => close.current?.()}>
           <div className="preview-top">
             <p role="status">{message || "Så blir sidan"}</p>
-            <button type="button" className="link" onClick={() => dialog.current?.close()}>Stäng</button>
+            <button type="button" className="link" onClick={() => close.current?.()}>Stäng</button>
           </div>
           <div onClickCapture={press}>
             <ActivityArticle activity={activity} path="" />

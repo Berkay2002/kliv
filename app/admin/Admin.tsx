@@ -11,6 +11,7 @@ import { sendForm, type Answer } from "@/lib/send-form"
 import { ActivityForm, keptDraft, storageKey } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
 import { formatWhen, isSame, toDraft } from "./draft"
+import { followHistory, openLayer } from "./layers"
 
 const { upcoming } = holidayPage
 const NEW = "ny"
@@ -38,7 +39,7 @@ export function Admin() {
   const [overview, setOverview] = useState<AdminOverview>()
   const [problem, setProblem] = useState<Answer>()
   const [open, setOpen] = useState<Activity | typeof NEW | null>(null)
-  const [question, setQuestion] = useState<Question | null>(null)
+  const [question, setQuestion] = useState<Question & { onClose: () => void }>()
   const [notice, setNotice] = useState("")
   /** The activity that was just saved. Google tells the site about it a little later, and only then can the mail be decided. */
   const [latestSaved, setLatestSaved] = useState<{ activity: Activity; mail: "soon" | "ready" | "late" }>()
@@ -47,8 +48,7 @@ export function Admin() {
   const noticeLine = useRef<HTMLParagraphElement>(null)
   const latest = useRef(0)
   const isFirst = useRef(true)
-  /** The open form's own step in the browser's history. The preview adds one more on top of it. */
-  const step = useRef(0)
+  const closeForm = useRef<() => void>(undefined)
   /** What is open right now. An answer can come after the administrator has left the form it belongs to. */
   const shown = useRef(open)
 
@@ -78,33 +78,21 @@ export function Admin() {
     return () => document.removeEventListener("visibilitychange", whenSeen)
   }, [load])
 
-  // The phone's back button leaves the form, not the page.
-  useEffect(() => {
-    const back = ({ state }: PopStateEvent) => {
-      const from = open
-      if (!from || state?.form === step.current) return // Only the preview was closed.
-      shown.current = null
-      flushSync(() => setOpen(null))
-      if (noticeLine.current?.textContent) goTo(noticeLine.current)
-      else document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
-    }
-    addEventListener("popstate", back)
-    return () => removeEventListener("popstate", back)
-  }, [open])
+  useEffect(followHistory, [])
 
   function show(next: Activity | typeof NEW) {
+    if (!open) closeForm.current = openLayer(() => {
+      const from = shown.current
+      shown.current = null
+      flushSync(() => setOpen(null))
+      document.getElementById(`rad-${!from || from === NEW ? NEW : from.id}`)?.focus()
+    })
     shown.current = next
-    if (!open) history.pushState({ form: step.current = Date.now() }, "")
     flushSync(() => {
       setNotice("")
       setOpen(next)
     })
     document.getElementById("formular")?.focus()
-  }
-
-  function leaveForm() {
-    step.current = 0 // Whatever the browser goes back to, the form closes.
-    history.back()
   }
 
   function finish(text: string) {
@@ -114,8 +102,8 @@ export function Admin() {
       setNotice(text)
       setRound((now) => now + 1)
     })
-    if (open) leaveForm()
-    else goTo(noticeLine.current)
+    if (open) closeForm.current?.()
+    goTo(noticeLine.current)
   }
 
   function saved(activity: Activity, wasLost: boolean) {
@@ -132,20 +120,54 @@ export function Admin() {
     }, seconds * 1000))
   }
 
+  function ask(next: Question) {
+    let isOpen = true
+    let isWorking = false
+    let hasFailed = false
+    const close = openLayer(() => {
+      isOpen = false
+      flushSync(() => setQuestion(undefined))
+      if (isWorking) setNotice(next.busy)
+      else if (hasFailed) load()
+    })
+    setQuestion({
+      ...next,
+      onClose: close,
+      run: async () => {
+        isWorking = true
+        const answer = await next.run()
+        isWorking = false
+        hasFailed = !answer.ok
+        // Nobody sees the question any more, so the page says how it went.
+        if (hasFailed && !isOpen) {
+          setNotice(answer.message)
+          load()
+        }
+        return answer
+      },
+      onDone: (answer) => {
+        close()
+        next.onDone(answer)
+      },
+    })
+  }
+
   const decide = (id: string, send: boolean) => () => sendForm("/api/admin/notify", { id, send }, "POST", 65_000)
 
-  const askToSend = (activity: Listed, total: number) => {
-    const { id, title, mailed } = activity
-    const left = total - mailed
-    setQuestion({
-      title: !mailed ? `Skicka mejl till ${people(total)}?` : left === 1 ? "Skicka mejlet till den som är kvar?" : `Skicka mejlet till de ${left} som är kvar?`,
+  const askToSend = ({ id, title, mailed }: Listed, total: number) => {
+    const texts = (mailed: number, total: number) => ({
+      title: !mailed ? `Skicka mejl till ${people(total)}?` : total - mailed === 1 ? "Skicka mejlet till den som är kvar?" : `Skicka mejlet till de ${total - mailed} som är kvar?`,
       text: `Mejlet handlar om ”${title}”. ${mailed ? `${mailed} av ${people(total)} har redan fått det.` : "Du kan inte ångra dig sedan."}`,
+    })
+    ask({
+      ...texts(mailed, total),
       button: "Skicka mejl",
       busy: "Mejlen skickas. Det kan ta en minut. Låt sidan vara öppen.",
       run: async () => {
         const answer = await decide(id, true)()
         // The question itself must also say how many are left.
-        if (!answer.ok && answer.data.mailed) askToSend({ ...activity, mailed: answer.data.mailed as number }, answer.data.total as number)
+        const now = answer.data as { mailed?: number; total: number }
+        if (!answer.ok && now.mailed) setQuestion((open) => open && { ...open, ...texts(now.mailed!, now.total) })
         return answer.status ? answer : { ...answer, message: "Vi vet inte om alla fick mejlet. Försök igen om en stund. Ingen får samma mejl två gånger." }
       },
       onDone: ({ data }) => {
@@ -155,7 +177,7 @@ export function Admin() {
     })
   }
 
-  const askToSkip = ({ id, title, mailed }: Listed, total: number) => setQuestion({
+  const askToSkip = ({ id, title, mailed }: Listed, total: number) => ask({
     title: mailed ? "Ska inga fler få mejlet?" : "Ska ingen få mejl?",
     text: `${mailed ? `${mailed} av ${people(total)} har redan fått mejlet om ”${title}”.` : `”${title}” syns ändå på webbplatsen.`} Du kan inte ångra dig sedan.`,
     button: mailed ? "Skicka inte fler" : "Skicka inte",
@@ -164,7 +186,7 @@ export function Admin() {
     onDone: () => finish(mailed ? "Klart. Inga fler mejl skickas." : "Klart. Inget mejl skickas."),
   })
 
-  const askToRemove = (activity: Activity) => setQuestion({
+  const askToRemove = (activity: Activity) => ask({
     title: `Ta bort ”${activity.title}”?`,
     text: `Det gäller ${formatWhen(activity)}. ${isOneOfMany(activity) ? "Bara den här dagen tas bort från kalendern." : "Aktiviteten tas bort från kalendern."}`,
     button: "Ta bort",
@@ -177,7 +199,7 @@ export function Admin() {
     },
   })
 
-  const askToRestart = (activity?: Activity) => setQuestion({
+  const askToRestart = (activity?: Activity) => ask({
     title: "Vill du börja om?",
     text: `Det du har ${activity ? "ändrat" : "skrivit"} försvinner. Du kan inte ångra dig sedan.`,
     button: "Börja om",
@@ -252,7 +274,7 @@ export function Admin() {
 
           {isFormShown && (
             <section className="admin-form" aria-labelledby="formular">
-              {!isWide && <button type="button" className="link" onClick={leaveForm}>Tillbaka till listan</button>}
+              {!isWide && <button type="button" className="link" onClick={() => closeForm.current?.()}>Tillbaka till listan</button>}
               <div className="admin-form-top">
                 <FormTitle id="formular" tabIndex={-1} className={isWide ? "type-medium" : "type-large"}>{activity ? "Ändra aktivitet" : "Ny aktivitet"}</FormTitle>
                 {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
@@ -265,16 +287,7 @@ export function Admin() {
         </div>
       )}
 
-      {question && (
-        <Ask
-          {...question}
-          onDone={(answer) => { setQuestion(null); question.onDone(answer) }}
-          onClose={(failed) => {
-            setQuestion(null)
-            if (failed) load()
-          }}
-        />
-      )}
+      {question && <Ask {...question} />}
     </>
   )
 }
