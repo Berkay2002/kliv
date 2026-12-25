@@ -156,12 +156,12 @@ function Pictures({ draft, onChoose, uploading, setUploading }: PicturesProps) {
       </div>
       {canUpload && (
         <div className="activity-upload">
+          <p>Föräldrarna måste ha sagt ja till bilder på sina barn.</p>
           <label className="link" aria-disabled={uploading}>
             {uploading ? "Laddar upp bilden" : "Ladda upp en egen bild"}
             {/* These types make an iPhone turn its own format into jpg. */}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="visually-hidden" disabled={uploading} onChange={upload} />
           </label>
-          <p className="field-hint">Föräldrarna måste ha sagt ja till bilder på sina barn.</p>
           <p role="status"><strong>{message}</strong></p>
         </div>
       )}

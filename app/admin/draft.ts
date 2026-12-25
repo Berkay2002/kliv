@@ -1,5 +1,6 @@
 import { organizationInfo } from "@/config/content"
-import { formatDays, formatTime, type Activity } from "@/lib/activities"
+import type { Activity } from "@/lib/activities"
+import { formatDays, formatTime, TIME_ZONE } from "@/lib/activity-dates"
 
 /** The form's fields as the browser gives them: days `2027-03-01`, times `10:00`, and `allDay` is "on" or empty. */
 export interface Draft {
@@ -25,7 +26,7 @@ export const emptyDraft: Draft = {
 }
 
 /** `2027-03-01 10:00:00` in Sweden, wherever the phone is. */
-const swedish = (moment: string | number) => new Date(moment).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm" })
+const swedish = (moment: string | number) => new Date(moment).toLocaleString("sv-SE", { timeZone: TIME_ZONE })
 
 export function toDraft({ title, start, end, allDay, location, text, image, linkText, link }: Activity): Draft {
   const rest = { title, location, text, image, linkText, link }
@@ -58,7 +59,9 @@ function toMoment(local: string): string {
 export function toPreview(draft: Draft): Omit<Activity, "id"> | null {
   const { start, end: givenEnd, ...rest } = fromDraft(draft)
   const end = givenEnd || start
-  if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)) || end < start) return null
+  // Date.parse() alone also accepts half a date, and then guesses a year.
+  const isWhole = (value: string) => /^\d{4}-\d\d-\d\d(T\d\d:\d\d:00)?$/.test(value) && !Number.isNaN(Date.parse(value))
+  if (!isWhole(start) || !isWhole(end) || end < start) return null
   return draft.allDay ? { ...rest, start, end } : { ...rest, start: toMoment(start), end: toMoment(end) }
 }
 

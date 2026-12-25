@@ -92,7 +92,7 @@ export function Admin() {
 
   function saved() {
     const isNew = !open || open === NEW
-    finish(isNew ? "Sparat. Snart kommer frågan om prenumeranterna ska få ett mejl." : "Ändringen är sparad.")
+    finish(!isNew ? "Ändringen är sparad." : subscribers ? "Sparat. Snart kommer frågan om prenumeranterna ska få ett mejl." : "Sparat.")
     // Google tells the site about new activities a little later.
     if (isNew) [5, 20, 60].forEach((seconds) => setTimeout(load, seconds * 1000))
   }
@@ -125,7 +125,7 @@ export function Admin() {
 
   const askToRemove = (activity: Activity) => setQuestion({
     title: `Ta bort ”${activity.title}”?`,
-    text: `${formatWhen(activity)}. ${isOneOfMany(activity) ? "Bara den här dagen tas bort från kalendern." : "Aktiviteten tas bort från kalendern."}`,
+    text: `Det gäller ${formatWhen(activity)}. ${isOneOfMany(activity) ? "Bara den här dagen tas bort från kalendern." : "Aktiviteten tas bort från kalendern."}`,
     button: "Ta bort",
     busy: "Tar bort aktiviteten.",
     run: () => sendForm(`/api/admin/events?id=${encodeURIComponent(activity.id)}`, undefined, "DELETE", 20_000),
@@ -163,7 +163,7 @@ export function Admin() {
                   {isSignedOut(problem) ? <SignIn then="Kom sedan tillbaka hit." /> : <button type="button" className="link" onClick={load}>Försök igen</button>}
                 </div>
               )}
-              {(open || !isWide) && (
+              {!isWide && (
                 <button type="button" id={`rad-${NEW}`} className="btn btn-black" onClick={() => show(NEW)}><span>Ny aktivitet</span></button>
               )}
               {activities.length === 0 && <p>{upcoming.emptyTitle}</p>}
@@ -184,7 +184,10 @@ export function Admin() {
           {isFormShown && (
             <section className="admin-form" aria-labelledby="formular">
               {!isWide && <button type="button" className="link" onClick={() => history.back()}>Tillbaka till listan</button>}
-              <FormTitle id="formular" tabIndex={-1} className="type-large">{activity ? "Ändra aktivitet" : "Ny aktivitet"}</FormTitle>
+              <div className="admin-form-top">
+                <FormTitle id="formular" tabIndex={-1} className={isWide ? "type-medium" : "type-large"}>{activity ? "Ändra aktivitet" : "Ny aktivitet"}</FormTitle>
+                {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
+              </div>
               {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
               <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} onRestart={() => setRound(round + 1)} />
               {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}

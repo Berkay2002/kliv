@@ -36,11 +36,24 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .admin-row-title { font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
 .admin-row-place { color: var(--grey); }
 .admin-row:active { background: #f2f2f2; }
+/* The open one carries a bar of the club's mark, on the side where the form is. */
+.admin-row[aria-current] { padding-right: 2.25rem; }
+.admin-row[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 1.25rem;
+  height: calc(100% - 0.75rem);
+  background: var(--black);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 1.25rem * var(--tan)));
+}
 
 /* ---------- The form ---------- */
 .admin-form { max-width: 36rem; }
-.admin-form > :is(h1, h2) { margin-bottom: 1.5rem; }
-.admin-form > :is(h1, h2):focus { outline: none; }
+.admin-form > .link:first-child { margin-bottom: 1rem; }
+.admin-form-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.admin-form-top .link { margin-block: -0.6rem; }
+#formular:focus { outline: none; }
 .admin-form > p { margin-bottom: 1.5rem; }
 .admin-form > .link:last-child { margin-top: 2rem; }
 .activity-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
@@ -58,6 +71,7 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .activity-pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.875rem 0.75rem; }
 .activity-pictures label { position: relative; font-size: 1rem; line-height: 1.3; cursor: pointer; }
 .activity-picture { position: relative; display: block; aspect-ratio: 3 / 2; margin-bottom: 0.35rem; background: var(--paper); box-shadow: inset 0 0 0 1px var(--grey); }
+.activity-picture:empty { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40' stroke='%23595959'%3E%3Cpath d='M0 40 60 0' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100%; }
 .activity-picture img { object-fit: cover; }
 .activity-pictures :checked + .activity-picture { outline: 4px solid var(--black); }
 .activity-pictures label:has(:checked) { font-weight: 700; }
@@ -85,10 +99,10 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .preview .text { padding-top: 1rem; }
 
 @media (min-width: 1024px) {
-  .admin .page-head-text { padding-block: 1.5rem 3rem; }
+  .admin .page-head-text { padding-block: 2rem 3rem; }
   .admin .preview .page-head-text { padding-block: 5rem 4rem; }
   .admin-work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 6vw; align-items: start; }
-  .admin-list > h2 { margin-top: 0.35rem; }
+  .admin-list > h2 { margin-top: 0; }
   .ask { padding: 2.25rem; }
 }
 @media (hover: hover) and (pointer: fine) {
