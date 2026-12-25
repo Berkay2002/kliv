@@ -137,7 +137,7 @@ export default function JudoPage() {
       </section>
 
       <section className="ending">
-        <h2 className="type-title">{end.title}</h2>
+        <h2 className="type-title lines">{lines(end.titleLines)}</h2>
         <p>{end.text}</p>
         {trialButton}
       </section>
