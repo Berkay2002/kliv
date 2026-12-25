@@ -33,7 +33,7 @@ function activityMail(activity: Activity, unsubscribePage: string) {
     ['Tid', formatTime(activity)],
     ['Plats', activity.location],
   ].filter(([, value]) => value)
-  const known = factLine(activity)
+  const known = factLine(activity).replace(/\u2060/g, '') // Some mail programs draw the mark that keeps "7–12" together as a box.
   const why = `Du får det här mejlet för att du vill veta när ${name} har nya aktiviteter.`
 
   return {

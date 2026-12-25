@@ -25,11 +25,11 @@ export const readFacts = ({ age, price, signup }: Facts): Facts => ({
   signup: ['no', 'yes'].includes(signup) ? signup : '',
 })
 
-/** `7–12 år. Gratis. Anmälan behövs inte.` Empty when the club has filled in nothing. */
+/** `7–12 år. Gratis. Anmälan behövs inte.` No line ends inside "7–12 år". Empty when the club has filled in nothing. */
 export function factLine({ age, price, signup }: Facts): string {
   const texts = activityPage.facts
   return [
-    age === 'alla barn' ? texts.allAges : age && `${age.replace('-', '–')} ${texts.years}`,
+    age === 'alla barn' ? texts.allAges : age && `${age.replace(/[-–]/, '\u2060–\u2060')} ${texts.years}`,
     price === '0' ? texts.free : price && `${texts.costs} ${Number(price).toLocaleString('sv-SE')} kr`,
     signup && (signup === 'no' ? texts.noSignup : texts.signup),
   ].filter(Boolean).map(fact => `${fact}.`).join(' ').replace(/(\d) (?=år|kr)/g, '$1\u00a0')

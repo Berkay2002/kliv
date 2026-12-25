@@ -7,3 +7,8 @@ it('never lets a line end inside "750 kr" or "2–3 arbetsdagar"', () => {
   expect(texts).toContain('750\u00a0kr')
   expect(texts.match(/.{20}(\d kr\b|\d–\d+ arbetsdagar)/g)).toBeNull()
 })
+
+it('never lets a line end inside "7–12"', () => {
+  const { homePage, judoPage } = content
+  for (const text of [homePage.hero.titleLines.join(' '), judoPage.title, judoPage.training.age.text]) expect(text).toContain('7\u2060–\u206012 år')
+})
