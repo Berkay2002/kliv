@@ -4,7 +4,7 @@ import type { CSSProperties } from "react"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
-import { judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
+import { contactForm, judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { CopyButton } from "./CopyButton"
@@ -39,6 +39,7 @@ export default function JudoPage() {
         <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
           <div className="training-facts">
             <h2 className="type-title">{training.title}</h2>
+            <p className="training-age">{contactForm.fields.age.hint}</p>
             <p className="training-start"><strong className="type-huge">{startTime}</strong> {training.start}</p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>

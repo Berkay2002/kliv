@@ -431,6 +431,7 @@ export const contactForm = {
     // Bara när ett barn ska prova judo
     age: {
       label: "Barnets ålder",
+      // Står också på sidan om judo, under "Varje måndag"
       hint: "Judon är för barn 7–12 år. Är barnet yngre eller äldre? Skriv ändå, så svarar vi.",
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },

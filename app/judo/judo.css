@@ -22,6 +22,7 @@
   .training { padding: 3.5rem var(--edge) 0; }
   .training-facts { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 0 0.75rem; }
   .training .type-huge { display: block; }
+  .training-age { margin-top: 1rem; text-wrap: balance; }
   .training-start { margin-top: 1.5rem; }
   .training-place { margin-block: 2rem 1.5rem; }
 
@@ -132,8 +133,9 @@
 @media (min-width: 768px) {
   .judo-page {
     .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
-    .training h2, .training-end { grid-column: 1 / -1; }
+    .training h2, .training-age, .training-end { grid-column: 1 / -1; }
     .training-start, .training-place { margin: 0; }
+    .training-age { max-width: 34rem; margin-top: -1.75rem; }
     .training-place { align-self: center; }
     .slip > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; padding-block: 1.25rem; }
     .slip strong { font-size: 1.75rem; }
@@ -163,7 +165,7 @@
     .payment, .find { scroll-margin-top: -9rem; }
     .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 11rem; }
     .payment > div p { max-width: 20rem; }
-    p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
+    p:not([class]), .slip p, .training-start, .training-age, .training-end { font-size: 1.25rem; }
 
     .coach { display: grid; grid-template-columns: 55vw minmax(0, 1fr); gap: 7rem 4rem; padding-top: 11rem; }
     .coach-safety { grid-column: 1 / -1; padding-bottom: 0; }
