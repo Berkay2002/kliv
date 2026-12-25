@@ -68,6 +68,19 @@ export default function JudoPage() {
         </ol>
       </section>
 
+      <section className="coach">
+        <div className="coach-safety">
+          <h2 className="type-title">{safety.title}</h2>
+          <p>{safety.text}</p>
+        </div>
+        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
+        <div className="coach-text">
+          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
+          <p className="type-medium">{trainer.role}</p>
+          {trainer.text.map((line) => <p key={line}>{line}</p>)}
+        </div>
+      </section>
+
       <section className="payment" id="betala">
         <div>
           <h2 className="type-title">{payment.title}</h2>
@@ -91,19 +104,6 @@ export default function JudoPage() {
             <dd><strong>{payment.deadlineText}</strong></dd>
           </div>
         </dl>
-      </section>
-
-      <section className="coach">
-        <div className="coach-safety">
-          <h2 className="type-title">{safety.title}</h2>
-          <p>{safety.text}</p>
-        </div>
-        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
-        <div className="coach-text">
-          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
-          <p className="type-medium">{trainer.role}</p>
-          {trainer.text.map((line) => <p key={line}>{line}</p>)}
-        </div>
       </section>
 
       <section className="find" id="hitta">
