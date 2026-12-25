@@ -48,12 +48,14 @@ export function Header() {
     }, { threshold: 0.9, rootMargin: `-${header.current?.clientHeight ?? 0}px 0px 0px` })
     const buttons = document.querySelectorAll("main .btn-red")
     buttons.forEach((button) => observer.observe(button))
-    if (bars.length) addEventListener("scroll", update, { passive: true })
+    // The bars take their new place one frame after the scroll, so a jump would otherwise be measured too early.
+    const afterStep = () => requestAnimationFrame(() => requestAnimationFrame(update))
+    if (bars.length) addEventListener("scroll", afterStep, { passive: true })
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (buttons.length === 0) setOtherTrial(false)
     return () => {
       observer.disconnect()
-      removeEventListener("scroll", update)
+      removeEventListener("scroll", afterStep)
     }
   }, [pathname])
 
