@@ -284,7 +284,7 @@ a.header-menu { display: none; }
   background: var(--black);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 100cqw * var(--tan)));
 }
-.day-name { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 0.35rem; font-size: 1rem; line-height: 1.1; font-weight: 700; }
+.day-name { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 min(0.35rem, 10cqw); font-size: min(1rem, 40cqw); line-height: 1.1; font-weight: 700; }
 .day[data-active] { grid-row: 1 / 3; }
 .day[data-active] .day-bar { height: 100%; min-height: var(--short); --from: calc(var(--short) - 100%); background: var(--red); }
 .day[data-along] { grid-row: 1 / 3; }
@@ -292,13 +292,10 @@ a.header-menu { display: none; }
 /* Nothing planned: nobody has stepped forward, and the days rest in the colour of the mat. */
 .week:not(:has([data-active])) .day { color: var(--black); }
 .week:not(:has([data-active])) .day-bar { background: var(--sage); }
-@media (max-width: 359px) {
-  .day-name { padding-left: 0.2rem; font-size: 0.875rem; }
-}
 @media (min-width: 768px) {
   .week { --gap: 0.875rem; }
   .day-bar { --short: calc(100cqw * var(--tan) + 3.5rem); }
-  .day-name { padding: 0.9rem 0 0 1rem; font-size: 1.25rem; }
+  .day-name { padding: 0.9rem 0 0 min(1rem, 15cqw); font-size: min(1.25rem, 40cqw); }
 }
 
 /* ---------- Top of the inner pages (components/PageHead.tsx) ---------- */
