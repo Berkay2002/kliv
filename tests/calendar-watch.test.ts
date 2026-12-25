@@ -1,6 +1,9 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const sendMail = vi.hoisted(() => vi.fn())
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }))
+
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
 const google = vi.fn()
 
@@ -16,9 +19,10 @@ beforeEach(() => {
   vi.unstubAllEnvs()
   for (const [name, value] of Object.entries({
     CRON_SECRET: 'cron-secret', GOOGLE_CALENDAR_ID: 'calendar', GOOGLE_SERVICE_ACCOUNT_EMAIL: 'robot@example.com',
-    GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey, GOOGLE_WEBHOOK_URL: '', NEXT_PUBLIC_SITE_URL: 'https://www.klivif.se',
+    GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey, GOOGLE_WEBHOOK_URL: '', EMAIL_HOST: 'smtp.test', NEXT_PUBLIC_SITE_URL: 'https://www.klivif.se',
   })) vi.stubEnv(name, value)
   google.mockReset().mockImplementation(async (url: string) => Response.json(url.includes('token') ? { access_token: 'x' } : { expiration: '1' }))
+  sendMail.mockReset().mockResolvedValue({})
   vi.stubGlobal('fetch', google)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -35,5 +39,25 @@ describe('the calendar watch', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', site)
     expect((await renew()).status).toBe(200)
     expect(watch()).toMatchObject({ address, type: 'web_hook', token: expect.stringMatching(/^[0-9a-f]{64}$/) })
+  })
+  it.each<[string, () => unknown, string]>([
+    ['refuses', () => new Response('{"error":"private"}', { status: 403 }), 'Google answered 403.'],
+    ['is silent', () => { throw new Error('secret detail') }, 'No answer'],
+  ])('mails the club once when Google %s, without private details', async (_, answer, reason) => {
+    google.mockImplementation(async () => answer())
+    expect((await renew()).status).toBe(502)
+    expect(sendMail).toHaveBeenCalledOnce()
+    const { to, text } = sendMail.mock.calls[0][0]
+    expect(to.address).toBe('kontakt@klivif.se')
+    expect(text).toContain(reason)
+    expect(text).not.toMatch(/private"|secret detail|robot@|PRIVATE KEY-/)
+  })
+
+  it('mails nobody when it is renewed, and answers when the mail fails too', async () => {
+    await renew()
+    expect(sendMail).not.toHaveBeenCalled()
+    google.mockRejectedValue(new Error('offline'))
+    sendMail.mockRejectedValue(new Error('no server'))
+    expect((await renew()).status).toBe(502)
   })
 })
