@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Picture } from '@/app/admin/ActivityForm'
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
+import { dayOf, shiftDay } from '@/lib/activity-dates'
 
 const createEvent = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/google', async original => ({ ...(await original<object>()), createEvent }))
@@ -110,6 +111,21 @@ describe('saving an activity', () => {
     await save({ id: 'schack' })
   })
   it('asks only for the start when that is missing', async () => expect(Object.keys(await save({ start: '' }))).toEqual(['start']))
+  it('puts each message about a day or a time at its own field', async () => {
+    const at = async (start: string, end = '') => Object.keys(await save({ allDay: false, start, end }))
+    expect(await at(`${soon}T:00`)).toEqual(['startTime'])
+    expect(await at('T10:00:00')).toEqual(['start'])
+    expect(await at('T:00')).toEqual(['start', 'startTime'])
+    expect(await at('T:00', 'T14:00:00')).toEqual(['start', 'startTime'])
+    expect(await at(`${soon}T10:00:00`, `${soon}T:00`)).toEqual(['endTime'])
+    expect(await at(`${soon}T10:00:00`, `${soon}T09:00:00`)).toEqual(['endTime'])
+    expect(await at(`${soon}T10:00:00`, `${shiftDay(soon, -1)}T12:00:00`)).toEqual(['end'])
+    expect(await at(`${soon}T10:00:00Tx`)).toEqual(['startTime'])
+    const today = dayOf(new Date().toISOString())
+    expect(await at(`${today}T00:00:00`)).toEqual(['startTime'])
+    expect(await at(`${today}T00:00:00`, `${today}T00:00:00`)).toEqual(['startTime'])
+    expect(Object.keys(await save({ start: `${soon}T10:00:00` }))).toEqual(['start'])
+  })
   it('refuses what has already been, which nobody would ever see', async () => {
     expect(Object.keys(await save({ start: '2020-03-01' }))).toEqual(['start'])
     expect(Object.keys(await save({ start: '2020-03-01', end: '2020-03-04' }))).toEqual(['end'])

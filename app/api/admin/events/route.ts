@@ -75,18 +75,30 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   }
 
   const errors: Record<string, string> = {}
-  const valid = (value: string) => isWholeDate(value, allDay)
+  /** The day and its time are two fields, so each gets its own message. */
+  const check = (name: 'start' | 'end', value: string) => {
+    if (isWholeDate(value, allDay)) return
+    const [day, time = ''] = allDay ? [value] : value.split('T')
+    const isDay = isWholeDate(day, true)
+    if (!isDay) errors[name] = 'Välj en dag.'
+    if (!allDay && (isDay || !/^\d\d:\d\d:00$/.test(time))) errors[`${name}Time`] = 'Välj en tid.'
+  }
+  const isRight = () => !['start', 'startTime', 'end', 'endTime'].some(name => errors[name])
   if (!activity.title) errors.title = 'Skriv ett namn på aktiviteten.'
-  if (!valid(activity.start)) errors.start = allDay ? 'Välj en dag.' : 'Välj en dag och en tid.'
-  else if (isTooFar(activity.start)) errors.start = tooFar
+  check('start', activity.start)
   // The end is optional: without one it is the same as the start.
-  if (text('end') && !valid(activity.end)) errors.end = allDay ? 'Välj sista dagen.' : 'Välj när aktiviteten slutar.'
-  else if (activity.end < activity.start) errors.end = 'Aktiviteten kan inte sluta innan den börjar.'
-  else if (!errors.start && isTooFar(activity.end)) errors.end = tooFar
+  if (text('end')) check('end', activity.end)
+  // Without a last day the form sends the first one, which can be missing.
+  if (errors.start && activity.end.startsWith('T')) delete errors.end
+  const [startDay, endDay] = [activity.start, activity.end].map(value => value.slice(0, 10))
+  if (isRight() && activity.end < activity.start) errors[endDay < startDay ? 'end' : 'endTime'] = 'Aktiviteten kan inte sluta innan den börjar.'
+  if (isRight() && isTooFar(startDay)) errors.start = tooFar
+  if (isRight() && isTooFar(endDay)) errors.end = tooFar
   // Such an activity would be saved and then never be seen, not even in the administrator's list.
   const now = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(' ', 'T')
-  if (!errors.start && !errors.end && activity.end < now.slice(0, activity.end.length)) {
-    errors[activity.end === activity.start ? 'start' : 'end'] = 'Den tiden har redan varit.'
+  if (isRight() && activity.end < now.slice(0, activity.end.length)) {
+    const name = endDay < now.slice(0, 10) ? (endDay === startDay ? 'start' : 'end') : activity.end === activity.start ? 'startTime' : 'endTime'
+    errors[name] = 'Den tiden har redan varit.'
   }
   if (!activity.location) errors.location = 'Skriv var aktiviteten är.'
   if (typed.age && !activity.age) errors.age = 'Skriv till exempel 7–12 eller alla barn.'

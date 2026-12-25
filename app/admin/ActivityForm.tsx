@@ -78,6 +78,8 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
   const [draft, setDraft] = useState(initial)
   const [failed, setFailed] = useState<Answer>()
   const [uploading, setUploading] = useState(false)
+  /** What was in the form when it was saved last. */
+  const [sent, setSent] = useState(initial)
 
   useEffect(() => {
     if (draft !== initial) sessionStorage.setItem(key, JSON.stringify(draft))
@@ -90,6 +92,7 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
     if (save === "saving") return // Form itself sends only once.
     if (!uploading && save !== "looking") {
       setFailed(undefined)
+      setSent(draft)
       return onSave()
     }
     event.preventDefault()
@@ -124,7 +127,7 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
         onFail={(answer) => { setFailed(answer); onAnswer(answer, draft) }}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
-        <When draft={draft} initial={initial} />
+        <When draft={draft} initial={initial} sent={sent} />
         {/* An address is wider than a phone, so the field can grow. A new line in it counts as a space. */}
         <Field as="textarea" rows={2} name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
         <fieldset className="activity-part">
@@ -155,12 +158,13 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
   )
 }
 
-function When({ draft, initial }: { draft: Draft; initial: Draft }) {
+const whenFields = ["allDay", "start", "startTime", "end", "endTime"] as const
+
+function When({ draft, initial, sent }: { draft: Draft; initial: Draft; sent: Draft }) {
   const preview = toPreview(draft)
   const allDay = draft.allDay !== ""
-  // The API has one message for a day and its time. It belongs to the one that is missing or wrong.
-  const startAtTime = !allDay && draft.start && !draft.startTime
-  const endAtTime = !allDay && !(draft.end && draft.endTime)
+  // They depend on each other: an end that was too early is right when the start is moved.
+  const isRight = !!preview && whenFields.some((name) => draft[name] !== sent[name])
   // Said at once, not only when it is saved. A year that is half typed, such as 0202, isn't too far away.
   const farStart = isTooFar(draft.start) && tooFar
   const farEnd = isTooFar(draft.end) && tooFar
@@ -172,10 +176,10 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
         Bara dag, ingen tid
       </label>
-      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart} errorOf={startAtTime ? "" : "start"} />
-      <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd} errorOf={endAtTime ? "" : "end"} />
-      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} errorOf={startAtTime ? "start" : ""} /></div>
-      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} errorOf={endAtTime ? "end" : ""} /></div>
+      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart} isRight={isRight} />
+      <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd} isRight={isRight} />
+      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} isRight={isRight} /></div>
+      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} isRight={isRight} /></div>
       <p className="activity-reads">{preview && !farStart && !farEnd && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
     </fieldset>
   )
