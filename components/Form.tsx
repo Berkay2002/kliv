@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useRef, useState, type ReactNode, type SubmitEvent } from "react"
+import { createContext, use, useRef, useState, type ReactNode, type SubmitEvent } from "react"
 import { flushSync } from "react-dom"
 import { formTexts } from "@/config/content"
 import { HONEYPOT } from "@/lib/honeypot"
@@ -8,6 +8,11 @@ import { sendForm, type Answer } from "@/lib/send-form"
 
 /** The server's message per field name. Field reads its own. */
 export const FormErrors = createContext<Record<string, string>>({})
+
+const SentTo = createContext("")
+
+/** Inside `done`: the address that the visitor wrote, so that a typing mistake is seen. It never leaves the browser that sent it. */
+export const SentAddress = () => <strong className="sent-address">{use(SentTo)}</strong>
 
 interface FormProps {
   /** One of our API routes. Also the address of the plain form when JavaScript is missing. */
@@ -61,6 +66,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
   const [slow, setSlow] = useState(false)
+  const [sentTo, setSentTo] = useState("")
   const busy = useRef(false)
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -71,7 +77,9 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     setSending(true)
     setAnswer(null)
     const timer = setTimeout(() => setSlow(true), SLOW_MS)
-    const result = await sendForm(action, values(new FormData(form)), method, timeout)
+    const data = new FormData(form)
+    setSentTo(String(data.get("email") ?? "").trim())
+    const result = await sendForm(action, values(data), method, timeout)
     clearTimeout(timer)
     busy.current = false
     // At once, so that the field to move to is marked and has its message when focus arrives.
@@ -94,7 +102,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   }
 
   const end = answer?.ok ? done : answer?.status === 404 ? gone : undefined
-  if (end) return <div ref={takeFocus} tabIndex={-1} className="form-done">{end}</div>
+  if (end) return <div ref={takeFocus} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
   const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""

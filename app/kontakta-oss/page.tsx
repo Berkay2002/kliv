@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Field } from "@/components/Field"
-import { Form } from "@/components/Form"
+import { Form, SentAddress } from "@/components/Form"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
@@ -32,6 +32,18 @@ const NameAndEmail = () => (
   </>
 )
 
+/** What every thank-you says. */
+function Thanks() {
+  const { title, to, when, wrongAddress } = contactPage.thanks
+  return (
+    <>
+      <h2 className="type-large">{title}</h2>
+      <p>{to} <SentAddress /> {when}</p>
+      <p>{wrongAddress} <a href={`mailto:${contact.email}`}>{contact.email}</a>.</p>
+    </>
+  )
+}
+
 function TrialForm() {
   const { button, thanks } = contactPage.trial
   return (
@@ -45,8 +57,8 @@ function TrialForm() {
       className="contact-trial"
       done={
         <>
-          <h2 className="type-large">{thanks.title}</h2>
-          <p>{thanks.text}<br />{thanks.wait}</p>
+          <Thanks />
+          <p>{thanks.wait}</p>
           <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="contact-week">
             <div className="contact-training">
               <h3>{thanks.training}</h3>
@@ -67,9 +79,8 @@ function TrialForm() {
 }
 
 function OtherForm() {
-  const { thanks } = contactPage
   return (
-    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
+    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep button={button} done={<Thanks />}>
       <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
         <option value="" disabled>Välj</option>
         {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}

@@ -327,7 +327,10 @@ export const contactPage = {
   // Visas där formuläret var, när meddelandet är skickat
   thanks: {
     title: "Tack! Vi har fått ditt meddelande.",
-    text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
+    // Mellan de två raderna står adressen som personen skrev
+    to: "Vi svarar till",
+    when: "inom 2–3 arbetsdagar.",
+    wrongAddress: "Är adressen fel? Mejla oss på",
   },
 
   // Visas i stället när någon har tryckt på "Prova judo gratis"
@@ -342,8 +345,6 @@ export const contactPage = {
     button: "Boka gratis träning",
     answer: "Vi svarar inom 2–3 arbetsdagar.",
     thanks: {
-      title: "Tack! Vi har fått ditt meddelande.",
-      text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
       wait: "Vänta på vårt svar innan ni kommer.",
       training: "Då tränar vi",
     },
