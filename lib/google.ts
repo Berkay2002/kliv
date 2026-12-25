@@ -1,4 +1,5 @@
 import { createHmac, createSign, randomUUID } from 'node:crypto'
+import { twoYearsAhead } from './activity-dates'
 import { siteUrl } from './site'
 
 /**
@@ -67,9 +68,6 @@ async function call<T>(url: string, init: RequestInit, timeout = TIMEOUT_MS): Pr
     throw new Error(`No answer from Google that can be read: ${error instanceof Error ? error.name : 'unknown error'}`)
   }
 }
-
-/** Without a last day, a weekly event that never ends would fill the whole list. */
-const twoYearsAhead = () => new Date(Date.now() + 730 * 86_400_000).toISOString().slice(0, 10)
 
 /** A page of the list holds 250 dates, which Next.js can still keep. shortcut: dates after the first 2500 are left out, raise it if the club ever gets there. */
 const MAX_PAGES = 10

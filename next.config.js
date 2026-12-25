@@ -31,6 +31,8 @@ module.exports = {
     qualities: [50, 75],
     // Pictures that the administrator uploads, and nobody else's. The same as isAllowedImage() in lib/activities.ts.
     remotePatterns: cloud ? [{ protocol: 'https', hostname: 'res.cloudinary.com', pathname: `/${cloud}/image/upload/**` }] : [],
+    // 31 days. A changed photo needs a new file name.
+    minimumCacheTTL: 31 * 24 * 60 * 60,
   },
   // Google's ids have only letters, digits and _. Next.js fails on other addresses, such as a broken %E0, before a page can answer.
   rewrites: async () => ({ beforeFiles: [{ source: '/aktivitet/:id([^/]*[^\\w/][^/]*)/:file*', destination: '/finns-inte' }] }),

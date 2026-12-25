@@ -8,7 +8,7 @@ import { holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
 import { daysAndHours, formatDays, getActivities, groupSeries, holidayNews, type Activity } from "@/lib/activities"
 import { factLine } from "@/lib/activity-facts"
-import { pageMetadata } from "@/lib/metadata"
+import { holidayImage, pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
 import "./holiday.css"
@@ -16,7 +16,7 @@ import "./holiday.css"
 const { search, title, upcoming, stations, about } = holidayPage
 const path = "/lovaktiviteter"
 
-export const metadata = pageMetadata({ ...search, path })
+export const metadata = pageMetadata({ ...search, path, image: holidayImage })
 // The calendar can change at any time.
 export const revalidate = 300
 

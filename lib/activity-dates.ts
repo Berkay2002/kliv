@@ -10,16 +10,27 @@ const format = (options: Intl.DateTimeFormatOptions, value: string) =>
 
 /**
  * A whole day (`2027-03-01`) or a day with a time (`2027-03-01T10:00:00`). A date field gives year 0002 while someone types
- * 2027, and the browser can't always show such a year in Swedish time.
+ * 2027, and the browser can't always show such a year in Swedish time. 30 February is no day, though JavaScript reads it as 2 March.
  */
-export const isWholeDate = (value: string, allDay: boolean) =>
-  (allDay ? /^[1-9]\d{3}-\d\d-\d\d$/ : /^[1-9]\d{3}-\d\d-\d\dT\d\d:\d\d:00$/).test(value) && !Number.isNaN(Date.parse(value))
+export function isWholeDate(value: string, allDay: boolean): boolean {
+  const day = value.slice(0, 10)
+  return (allDay ? /^[1-9]\d{3}-\d\d-\d\d$/ : /^[1-9]\d{3}-\d\d-\d\dT\d\d:\d\d:00$/).test(value)
+    && !Number.isNaN(Date.parse(value)) && shiftDay(day, 0) === day
+}
 
 /** The day in Sweden, as `2027-03-01`. */
 export const dayOf = (value: string) => format({ dateStyle: 'short' }, value)
 
 export const shiftDay = (date: string, days: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
+/**
+ * The calendar is read up to this day. Without a last day, a weekly event that never ends would fill the whole list.
+ * An activity from this day on would be saved and then never be seen.
+ */
+export const twoYearsAhead = () => new Date(Date.now() + 730 * 86_400_000).toISOString().slice(0, 10)
+export const isTooFar = (value: string) => value.slice(0, 10) >= twoYearsAhead()
+export const tooFar = 'Välj en dag inom två år från i dag.'
 
 /** The last moment that counts: something that ends at midnight is over the day before. */
 export const lastMoment = ({ start, end }: Pick<Activity, 'start' | 'end'>) =>

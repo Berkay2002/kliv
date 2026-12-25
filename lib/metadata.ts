@@ -1,7 +1,14 @@
 import type { Metadata } from 'next'
 
+interface ShareImage { url: string; alt: string; width?: number; height?: number }
+
+/** For the holiday activities, and for each one that has no picture of its own. Apps for chats keep it, so a new one needs a new name. */
+export const holidayImage: ShareImage = {
+  url: '/images/events/dela-lovaktiviteter.jpg', width: 1200, height: 630, alt: 'Kliv IF. Gratis på loven. Två pojkar och en ledare spelar fotboll.',
+}
+
 /** What every public page tells search engines and links in chats. `image` replaces the club's own share image. */
-export const pageMetadata = ({ title, description, path, image }: { title: string; description: string; path: string; image?: { url: string; alt: string } }): Metadata => ({
+export const pageMetadata = ({ title, description, path, image }: { title: string; description: string; path: string; image?: ShareImage }): Metadata => ({
   title: { absolute: `${title} | Kliv IF` }, // The template in the layout skips the start page.
   description,
   alternates: { canonical: path },

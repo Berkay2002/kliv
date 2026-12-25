@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Picture } from '@/app/admin/ActivityForm'
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
@@ -7,6 +7,7 @@ const createEvent = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/google', async original => ({ ...(await original<object>()), createEvent }))
 vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null }))
 vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
+vi.mock('next/server', async original => ({ ...(await original<object>()), after: (work: () => unknown) => { work() } }))
 
 const rest = { title: 'Schack', location: 'Hallen', age: '7-12', price: '0', signup: 'no', text: 'Kom.', image: '', linkText: '', link: '' }
 const activity = (start: string, end: string, allDay = false): Activity => ({ id: 'x', ...rest, start, end, allDay })
@@ -80,16 +81,26 @@ describe('the pictures', () => {
 })
 
 describe('saving an activity', () => {
-  beforeEach(() => createEvent.mockReset().mockResolvedValue({ id: 'ny1' }))
+  const fetch = vi.fn(async (url: string) => new Response(url))
+  beforeEach(() => {
+    createEvent.mockReset().mockResolvedValue({ id: 'ny1' })
+    vi.stubGlobal('fetch', fetch.mockClear())
+  })
+  afterAll(() => { vi.unstubAllGlobals() })
+  const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
   const save = async (fields: object) => {
     const { POST } = await import('@/app/api/admin/events/route')
-    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: '2099-03-01', ...fields }) }))
+    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: soon, ...fields }) }))
     const { errors = {} } = await response.json()
     expect(createEvent).toHaveBeenCalledTimes(response.ok ? 1 : 0)
     return errors
   }
 
   it('works without an end', async () => expect(await save({})).toEqual({}))
+  it('opens the pages that show it, so that nobody meets the old ones', async () => {
+    await save({})
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/', '/lovaktiviteter', '/aktivitet/ny1'].map(path => `https://example.com${path}`))
+  })
   it('asks only for the start when that is missing', async () => expect(Object.keys(await save({ start: '' }))).toEqual(['start']))
   it('refuses what has already been, which nobody would ever see', async () => {
     expect(Object.keys(await save({ start: '2020-03-01' }))).toEqual(['start'])
@@ -97,10 +108,20 @@ describe('saving an activity', () => {
     expect(Object.keys(await save({ allDay: false, start: '2020-03-01T10:00:00' }))).toEqual(['start'])
   })
   it('refuses a year that is only half typed', async () => {
-    expect(Object.keys(await save({ start: '0202-03-01', end: '2099-03-01' }))).toEqual(['start'])
-    expect(Object.keys(await save({ allDay: false, start: '0202-03-01T10:00:00', end: '2099-03-01T10:00:00' }))).toEqual(['start'])
+    expect(Object.keys(await save({ start: '0202-03-01', end: soon }))).toEqual(['start'])
+    expect(Object.keys(await save({ allDay: false, start: '0202-03-01T10:00:00', end: `${soon}T10:00:00` }))).toEqual(['start'])
   })
-  it('takes what has begun but is not over', async () => expect(await save({ start: '2020-03-01', end: '2099-03-04' })).toEqual({}))
+  it('refuses a day that the list never reaches, and a day that does not exist', async () => {
+    const [near, far] = [729, 730].map(days => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10))
+    expect(await save({ start: far })).toEqual({ start: 'Välj en dag inom två år från i dag.' })
+    expect(await save({ allDay: false, start: '9999-03-01T10:00:00' })).toEqual({ start: 'Välj en dag inom två år från i dag.' })
+    expect(await save({ start: near, end: '2072-03-01' })).toEqual({ end: 'Välj en dag inom två år från i dag.' })
+    const february = `${new Date().getUTCFullYear() + 1}-02-30`
+    expect(Object.keys(await save({ start: february }))).toEqual(['start'])
+    expect(Object.keys(await save({ allDay: false, start: `${february}T10:00:00` }))).toEqual(['start'])
+    expect(await save({ start: near })).toEqual({})
+  })
+  it('takes what has begun but is not over', async () => expect(await save({ start: '2020-03-01', end: soon })).toEqual({}))
   it('says which fact it can’t read, and saves the others', async () => {
     expect(Object.keys(await save({ age: 'från 7', price: '50 per dag', signup: '' }))).toEqual(['age', 'price'])
     expect(await save({ age: '7 – 12 år', price: '50 kr', signup: 'yes' })).toEqual({})

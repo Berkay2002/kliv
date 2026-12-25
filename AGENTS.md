@@ -12,13 +12,14 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 ## Where things are
 
 - `config/content.ts`: text and image paths that the club edits. Keep content there, not in components.
+  Photos are cached for 31 days, so **give a changed photo a new file name**, and change its path here.
 - `config/legal.ts`: the privacy policy and the terms. Price, bankgiro and the first free training stand there too: change both files.
   Change `updated` with the text, and the privacy policy whenever the site starts to save or send something new.
 - `config/holidays.ts`: the school holidays. **Add next school year's dates every summer.** The site mails the club monthly from three
   months before the list ends.
 - `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
 - `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `StepFallback` moves
-  the bars in browsers without scroll timelines. `VisitCounter` counts visits, without the unsubscribe token.
+  the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
 - `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
@@ -32,14 +33,14 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `app/api/setup-calendar-watch`: Google's watch ends after a week, so `vercel.json` renews it every third day. The same job reminds about
   the holidays. The club gets a mail when it fails.
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
-  `upload.ts` (pictures to Cloudinary).
+  `upload.ts` (pictures to Cloudinary), `layers.ts` (what Back closes: the form, the preview, a question).
   The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
   Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up: only what the club filled in, never guessed from the text),
   never `lib/activities.ts`, which brings Google's client.
 - `lib/subscribers.ts` (all of Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
   gets a welcome mail with a way out instead of a question to confirm, at most 30 mails an hour.
 - `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook, the renewal of its watch and
-  `refresh-pages`, which opens the pages just after midnight. `vercel.json` schedules the last two (UTC).
+  `refresh-pages`, which opens the pages just after midnight. A save on `/admin` does the same (`lib/open-pages.ts`). `vercel.json` schedules the last two (UTC).
   `lib/forms.ts` answers both fetch and forms without JavaScript.
 - `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
 - `.env.example`: every setting and what stops without it (`tests/settings.test.ts` empties each one). `GOOGLE_API_BASE` points the calendar at a local stand-in.

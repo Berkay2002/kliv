@@ -3,7 +3,7 @@ import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
 import { daysAndHours, getActivities, type Activity } from "@/lib/activities"
 import { factLine } from "@/lib/activity-facts"
-import { pageMetadata } from "@/lib/metadata"
+import { holidayImage, pageMetadata } from "@/lib/metadata"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
 import { ActivityArticle } from "./ActivityArticle"
 import { findActivity, type Props } from "./find"
@@ -28,7 +28,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description: description.length > 160 ? `${description.slice(0, 157).replace(/\s\S*$/, "")} …` : description,
     path: pathOf(activity),
     // Through our own image service, because an uploaded picture can be too heavy for the apps that show links.
-    image: image ? { url: `/_next/image?url=${encodeURIComponent(image)}&w=1200&q=75`, alt: title } : undefined,
+    image: image ? { url: `/_next/image?url=${encodeURIComponent(image)}&w=1200&q=75`, alt: title } : activity.price === "0" ? holidayImage : undefined, // That picture says "Gratis".
   })
 }
 

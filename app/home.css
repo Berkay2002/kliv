@@ -128,7 +128,7 @@
 .judo .day[data-active] .day-bar { height: calc(100% + 100cqw * var(--tan)); }
 .judo-facts { grid-column: 2 / -1; grid-row: 2; display: grid; gap: 1.75rem; padding: 1.5rem 0 2.5rem 0.75rem; }
 .judo h2 { font-size: min(13.8vw, 5rem); line-height: 0.95; letter-spacing: -0.05em; }
-.judo h2 span { display: block; white-space: nowrap; }
+.judo h2 span { display: block; }
 .judo .type-medium { text-wrap: balance; }
 .judo address p { text-wrap: balance; }
 /* Room for the frame around the link when someone reaches it with the keyboard. */
@@ -147,6 +147,10 @@
   .judo h2 { font-size: 7.6vw; }
   .judo h2 span { display: inline; }
   .judo dl { grid-template-columns: 1fr 1.4fr; gap: 1.5rem; }
+}
+/* Large text, or more space between letters: one thing under the other. */
+@container page (max-width: 47.99rem) {
+  .judo-facts { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- 3 and 4. The first time, and the trainer: whole photos at rest ---------- */

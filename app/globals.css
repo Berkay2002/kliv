@@ -32,6 +32,8 @@
 body { container: page / inline-size; }
 
 /* ---------- Reset ---------- */
+/* The font's space is narrow, and large text is set tight, so words ran together. On every element, because an inherited em keeps its size. */
+* { word-spacing: 0.06em; }
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
 html {
   -webkit-tap-highlight-color: transparent;
@@ -248,6 +250,13 @@ a.header-menu { display: none; }
   }
 }
 
+/* A phone on its side: smaller links, so that all of the menu shows at once. */
+@media (max-height: 26rem) {
+  .menu { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+  .menu-links a { padding-block: 0.45rem; font-size: clamp(1.5rem, 11svh, 3.25rem); }
+  .menu-trial { min-height: 3.5rem; }
+}
+
 /* ---------- Bars that are windows onto one photo (components/PhotoBars.tsx) ----------
  * The place that uses them sets --w (width of a bar), --l (its length) and --photo-w. */
 .bar { position: absolute; top: 0; left: calc(var(--i) * (var(--w) + var(--gap))); width: var(--w); }
@@ -295,23 +304,21 @@ a.header-menu { display: none; }
   background: var(--black);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 100cqw * var(--tan)));
 }
-.day-name { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 0.35rem; font-size: min(1rem, 40cqw); line-height: 1.1; font-weight: 700; }
+.day-name { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 min(0.35rem, 10cqw); font-size: min(1rem, 40cqw); line-height: 1.1; font-weight: 700; }
 .day[data-active] { grid-row: 1 / 3; }
 .day[data-active] .day-bar { height: 100%; min-height: var(--short); --from: calc(var(--short) - 100%); background: var(--red); }
 .day[data-along] { grid-row: 1 / 3; }
 .day[data-along] .day-bar { height: 100%; min-height: var(--short); }
-/* The facts stand to the right of a Monday. Any other day steps out above them, and they get the whole width below. */
+/* The facts stand to the right of a Monday. Any other day steps far out above them, and they get the whole width below.
+ * A place with something to say beside the bar sets --reach: auto and puts it in the second row. */
 .week:has(> :not(.day)):has(> .day[data-active]:not(:first-child)) {
-  grid-template-rows: auto 3.5rem;
+  grid-template-rows: auto var(--reach, clamp(7rem, 13vw, 13rem));
   > :not(.day) { grid-area: 3 / 1 / auto / -1; padding-left: 0; }
   > .day[data-active] .day-bar { height: 100%; }
 }
 /* Nothing planned: nobody has stepped forward, and the days rest in the colour of the mat. */
 .week:not(:has([data-active])) .day { color: var(--black); }
 .week:not(:has([data-active])) .day-bar { background: var(--sage); }
-@media (max-width: 359px) {
-  .day-name { padding-left: 0.2rem; }
-}
 @media (min-width: 768px) {
   .week { --gap: 0.875rem; }
   .day-bar { --short: calc(100cqw * var(--tan) + 3.5rem); }
@@ -405,7 +412,8 @@ a.header-menu { display: none; }
 /* The thickness is a shadow, so that nothing on the page moves. */
 .field [aria-invalid="true"] { border-color: var(--black); box-shadow: inset 0 0 0 3px var(--black); }
 .field :is(input, textarea, select):focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
-.form-answer:empty { display: none; }
+/* Empty it takes no room, but screen readers must know the place before the answer comes, or they say nothing. */
+.form-answer:empty { position: absolute; }
 .form-answer { font-weight: 600; scroll-margin-bottom: 2rem; }
 .form-answer a { text-decoration: underline; text-underline-offset: 0.25em; }
 .form-done:focus { outline: none; }
@@ -475,6 +483,28 @@ a.header-menu { display: none; }
   [data-step-js] [data-step] :is(.window, .still, .shadow, .day-bar, .footer-logo path, .moves) {
     animation: var(--move, none) 1s var(--ease-step) calc((var(--start) - var(--progress, 0)) / (var(--end) - var(--start)) * 1s) both paused;
   }
+}
+
+/* ---------- High contrast ----------
+ * The visitor has chosen their own colours, and the browser removes all backgrounds. The shapes that say something get the
+ * visitor's colours instead: red becomes the colour of links, black the colour of text. */
+@media (forced-colors: active) {
+  .btn, .day, .activity-date, .holiday-tab, .page-head-cut i, .stairs li::before, .stairs li::after {
+    --paper: Canvas;
+    --black: CanvasText;
+    --sage: CanvasText;
+    --grey: GrayText;
+    --red: LinkText;
+    --red-dark: LinkText;
+    forced-color-adjust: none;
+  }
+  .btn-black:hover { --btn-color: CanvasText; }
+  .menu .btn:focus-visible { outline-color: CanvasText; }
+  .week:not(:has([data-active])) .day { color: Canvas; }
+  .field select { appearance: auto; padding-right: 1rem; background-image: none; }
+  .field [aria-invalid="true"] { border-width: 4px; }
+  .field-error path { fill: CanvasText; }
+  .field-error path + path { stroke: Canvas; }
 }
 
 /* ---------- Print, for the legal texts ---------- */

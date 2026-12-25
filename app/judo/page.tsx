@@ -11,7 +11,7 @@ import { CopyButton } from "./CopyButton"
 import { HallMap } from "./HallMap"
 import "./judo.css"
 
-const { search, title, where, free, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
+const { search, title, where, free, then, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
 // A pin, not directions: Google doesn't know the lift at the metro and says 10 minutes instead of 3 (tried 2026-12-25).
 const { address, mapLink } = organizationInfo
 
@@ -29,19 +29,21 @@ export default function JudoPage() {
         <p className="lines">
           <strong>{judoFacts.days} {judoFacts.time}</strong>
           <span>{where}</span>
-          <span>{free}</span>
+          <span>{free} <span>{then}</span></span>
         </p>
         {trialButton}
       </PageHead>
 
-      <section className="training" data-step="">
+      <section className="training" data-step="" data-left={judoFacts.weekday > 3 || undefined} style={{ "--active": judoFacts.weekday } as CSSProperties}>
         <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
-          <div className="training-facts">
+          <div className="training-head">
             <h2 className="type-title">{training.title}</h2>
             <div className="training-age">
               <p>{training.age.text}</p>
               <Link href={trial.href} className="link">{training.age.link}</Link>
             </div>
+          </div>
+          <div className="training-facts">
             <p className="training-start"><strong className="type-huge">{judoFacts.start}</strong> {training.start}</p>
             <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> {training.end}</p>
             <address className="training-place">
@@ -68,7 +70,10 @@ export default function JudoPage() {
       </section>
 
       <section className="price">
-        <h2 className="type-title lines">{lines(price.titleLines)}</h2>
+        <h2 className="type-title lines">
+          <span>{price.title} </span>
+          <span>{price.before} <strong>{judoFacts.price}</strong> {price.after}</span>
+        </h2>
         <p>{price.text}</p>
         <a href="#betala" className="link">{price.payment}</a>
       </section>
@@ -79,7 +84,8 @@ export default function JudoPage() {
           {firstTime.steps.map((step, i) => (
             <li key={step.title} style={{ "--i": i } as CSSProperties}>
               <h3 className="type-medium">{step.href ? <Link href={step.href}>{step.title}</Link> : step.title}</h3>
-              <p>{step.text}</p>
+              {/* Never a new line inside "2–3". */}
+              <p>{step.text.replaceAll("–", "\u2060–\u2060")}</p>
             </li>
           ))}
         </ol>

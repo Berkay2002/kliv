@@ -169,9 +169,11 @@ export async function unsubscribe(token: string): Promise<boolean> {
 
 /** Remembers new events. A weekly series counts once. */
 export async function addPendingEvents(events: Pick<CalendarEvent, 'id' | 'summary'>[]): Promise<void> {
+  // Once per series: a weekly activity has a hundred dates, and a question to Redis for each one would take too long.
+  const waiting = new Map<string, string>()
+  for (const { id, summary = 'Aktivitet' } of events) if (!waiting.has(seriesId(id))) waiting.set(seriesId(id), summary)
   await withRedis(async redis => {
-    for (const { id, summary = 'Aktivitet' } of events) {
-      const series = seriesId(id)
+    for (const [series, summary] of waiting) {
       if ((await redis.hExists(PENDING, series)) || (await redis.sIsMember(DECIDED, series))) continue
       await redis.multi().hSetNX(PENDING, series, new Date().toISOString()).hSetNX(UNTOLD, series, summary).exec()
     }
