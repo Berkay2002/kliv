@@ -51,5 +51,5 @@ export async function POST(request: Request) {
   })
   const sent = await Promise.race([mail, new Promise<'unknown'>(resolve => setTimeout(resolve, MAIL_DEADLINE_MS, 'unknown'))])
   if (sent === 'unknown') return reply(504, formTexts.unknown)
-  return sent === 'sent' ? reply(200, messages.success) : reply(503, messages.error)
+  return sent === 'sent' ? reply(200, messages.success) : reply(503, formTexts.failed)
 }

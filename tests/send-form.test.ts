@@ -13,13 +13,15 @@ describe('sendForm', () => {
     expect(await sendForm('/api/admin/events', {}, 'PUT')).toMatchObject({ ok: false, message: 'Nej', errors: {} })
   })
 
-  it('always has something to say when the server is gone or answers nonsense', async () => {
-    for (const answer of [() => { throw new TypeError('offline') }, () => new Response('<html>', { status: 504 }), () => Response.json({}, { status: 500 })]) {
-      answerWith(answer)
-      const result = await sendForm('/api/contact', {})
-      expect(result.ok).toBe(false)
-      expect(result.message).not.toBe('')
-    }
+  it.each([
+    ['no network', () => { throw new TypeError('offline') }, 0, formTexts.noAnswer],
+    ['the sign-in page of a public network', () => new Response('<html>'), 0, formTexts.noAnswer],
+    ['an error page', () => new Response('<html>', { status: 500 }), 0, formTexts.failed],
+    ['an answer without a message', () => Response.json({}, { status: 500 }), 500, formTexts.failed],
+    ['the host giving up on a slow route', () => new Response('<html>', { status: 504 }), 0, formTexts.unknown],
+  ])('blames the right part: %s', async (_, answer, status, message) => {
+    answerWith(answer)
+    expect(await sendForm('/api/contact', {})).toMatchObject({ ok: false, status, message })
   })
 
   it('gives up after ten seconds', async () => {
