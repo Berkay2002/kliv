@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { formTexts } from '@/config/content'
 
 const sendMail = vi.hoisted(() => vi.fn())
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail }) } }))
 const { POST } = await import('@/app/api/contact/route')
 
 const valid = { name: 'Test Testsson', email: 'test@example.com', phone: '', subject: 'membership', message: 'Hej!' }

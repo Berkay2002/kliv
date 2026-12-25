@@ -11,7 +11,7 @@ vi.mock('redis', () => ({
       : (...args: unknown[]) => talkative(name, options, 'visitor@example.com', ...args),
   }),
 }))
-vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ sendMail: async (mail: object) => talkative(options, mail), close() {} }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ use() { return this }, sendMail: async (mail: object) => talkative(options, mail), close() {} }) } }))
 vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
 vi.mock('next/server', async original => ({
   ...(await original<typeof import('next/server')>()),

@@ -73,9 +73,10 @@ export async function POST(request: Request) {
     state = 'mine'
   }
   if (state === 'sent') return reply(200, messages.success)
+  if (state === 'unknown') return reply(504, formTexts.unknown)
 
   const mailed = sendEmail(mail).then(async result => {
-    await endForm(form, result === 'sent').catch(() => {}) // The mark also ends by itself.
+    await endForm(form, result).catch(() => {}) // The mark also ends by itself.
     return result
   })
   const sent = await Promise.race([mailed, deadline])
