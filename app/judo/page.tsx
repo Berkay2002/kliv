@@ -1,15 +1,134 @@
+import Image from "next/image"
 import Link from "next/link"
+import type { CSSProperties } from "react"
+import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
-import { judoPage, trial } from "@/config/content"
+import { Week } from "@/components/Week"
+import { judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
 import { pageMetadata } from "@/lib/metadata"
+import { breadcrumbData } from "@/lib/structured-data"
+import { CopyButton } from "./CopyButton"
+import { HallMap } from "./HallMap"
+import "./judo.css"
 
-export const metadata = pageMetadata({ ...judoPage.search, path: "/judo" })
+const { search, title, where, free, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
+const { address, mapLink } = organizationInfo
+const [startTime, endTime] = judoFacts.time.split(/\s*[–-]\s*/)
 
-// shortcut: only the top of the page, until the page itself is built.
+export const metadata = pageMetadata({ ...search, path: "/judo" })
+
+const lines = (texts: string[]) => texts.map((text) => <span key={text}>{text} </span>)
+const trialButton = <Link href={trial.href} className="btn btn-red"><span>{trial.label}</span></Link>
+
 export default function JudoPage() {
   return (
-    <PageHead title={judoPage.title} text={judoPage.text} photo={judoPage.photo}>
-      <Link href={trial.href} className="btn btn-red"><span>{trial.label}</span></Link>
-    </PageHead>
+    <div className="judo-page">
+      <JsonLd data={breadcrumbData(["Judo", "/judo"])} />
+
+      <PageHead title={title} photo={{ ...photo, focus: "var(--focus)" }}>
+        <p className="lines">
+          <strong>{judoFacts.days} {judoFacts.time}</strong>
+          <span>{where}</span>
+          <span>{free}</span>
+        </p>
+        {trialButton}
+      </PageHead>
+
+      <section className="training" data-step="">
+        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
+          <div className="training-facts">
+            <h2 className="type-title">{training.title}</h2>
+            <p className="training-start"><strong className="type-huge">{startTime}</strong> {training.start}</p>
+            <address className="training-place">
+              <p className="type-medium">{address.hall}</p>
+              <p>{address.street}, {address.city}</p>
+              <a href="#hitta" className="link">{training.findUs}</a>
+            </address>
+            <p className="training-end"><strong className="type-huge">{endTime}</strong> {training.end}</p>
+          </div>
+        </Week>
+      </section>
+
+      <section className="price">
+        <h2 className="type-title lines">{lines(price.titleLines)}</h2>
+        <p>{price.text}</p>
+        <a href="#betala" className="link">{price.payment}</a>
+        <p className="type-large lines price-freedom">{lines(price.freedom)}</p>
+      </section>
+
+      <section className="trying">
+        <h2 className="type-title">{firstTime.title}</h2>
+        <ol className="stairs">
+          {firstTime.steps.map((step, i) => (
+            <li key={step.title} style={{ "--i": i } as CSSProperties}>
+              <h3 className="type-medium">{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="payment" id="betala">
+        <div>
+          <h2 className="type-title">{payment.title}</h2>
+          <p>{payment.text}</p>
+        </div>
+        <dl className="slip">
+          <div>
+            <dt>{payment.bankgiro}</dt>
+            <dd className="slip-number"><strong>{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
+          </div>
+          <div>
+            <dt>{payment.amount}</dt>
+            <dd><strong>{judoFacts.price}</strong></dd>
+          </div>
+          <div>
+            <dt>{payment.message}</dt>
+            <dd><strong>{payment.example}</strong><p className="lines">{lines(payment.exampleText)}</p></dd>
+          </div>
+          <div>
+            <dt>{payment.deadline}</dt>
+            <dd><strong>{payment.deadlineText}</strong></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="coach">
+        <div className="coach-safety">
+          <h2 className="type-title">{safety.title}</h2>
+          <p>{safety.text}</p>
+        </div>
+        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
+        <div className="coach-text">
+          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
+          <p className="type-medium">{trainer.role}</p>
+          {trainer.text.map((line) => <p key={line}>{line}</p>)}
+        </div>
+      </section>
+
+      <section className="find" id="hitta">
+        <div className="find-text">
+          <h2 className="type-title">{findUs.title}</h2>
+          <address>
+            <p className="type-medium">{address.hall}</p>
+            <p>{address.street}</p>
+            <p>{address.postalCode} {address.city}</p>
+          </address>
+          <p>{findUs.walk}</p>
+          <p>{findUs.parking}</p>
+          <a href={mapLink} className="link">{findUs.map}</a>
+        </div>
+        <figure className="find-map">
+          <HallMap />
+          <figcaption><a href="https://www.openstreetmap.org/copyright">{findUs.drawing.source}</a></figcaption>
+        </figure>
+      </section>
+
+      <section className="ending">
+        <h2 className="type-title">{end.title}</h2>
+        <p>{end.text}</p>
+        {trialButton}
+      </section>
+    </div>
   )
 }
