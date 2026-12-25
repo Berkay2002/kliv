@@ -14,10 +14,13 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .page-head-text > .admin-first { margin-top: 1.25rem; }
 .page-head-text > .type-small { font-size: 1rem; }
 
-/* What just happened, on the colour of the mat. */
-.admin-notice { padding: 1rem var(--edge); background: var(--sage); font-weight: 700; }
+/* What just happened, on the colour of the mat. It stays in view, because the answer can come when the list is far down. */
+.admin-notice { position: sticky; z-index: 5; top: 0; padding: 1rem var(--edge); background: var(--sage); font-weight: 700; overflow-wrap: anywhere; }
+.admin-notice a { display: inline-block; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 .admin-notice:empty { display: none; }
 .admin-notice:focus { outline: none; }
+/* A field that gets the focus must not end up under it. */
+html:has(.admin-notice:not(:empty)) { scroll-padding-top: 8rem; }
 
 /* ---------- The list ---------- */
 .admin-work { padding-inline: var(--edge); }
@@ -84,6 +87,7 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .activity-pictures :focus-visible + .activity-picture { outline: 4px solid var(--black); outline-offset: 4px; }
 .activity-upload label { position: relative; cursor: pointer; }
 .activity-upload label:focus-within { outline: 3px solid var(--black); outline-offset: 2px; }
+.is-unsure .form-answer { display: none; }
 .activity-in-list { scroll-margin-bottom: 2rem; }
 .activity-show { justify-self: start; }
 

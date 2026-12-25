@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { revalidateTag } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
 import { readFacts } from '@/lib/activity-facts'
 import { isTooFar, isWholeDate, TIME_ZONE, tooFar } from '@/lib/activity-dates'
@@ -21,9 +21,12 @@ export interface AdminOverview {
 
 /** The administrator often looks at the site next, and must find the activity as it is now. */
 function showOnSite(request: Request, id: string) {
+  const page = `/aktivitet/${encodeURIComponent(id)}`
   revalidateTag('activities', 'max')
+  // Its own page at once, because the message after a save leads there. The others keep the old one until there is a new.
+  revalidatePath(page)
   // Not `siteUrl`: a save on someone's own computer must not call the live site.
-  after(() => openPages(new URL(request.url).origin, `/aktivitet/${encodeURIComponent(id)}`))
+  after(() => openPages(new URL(request.url).origin, page))
 }
 
 function failed(error: unknown) {
@@ -75,18 +78,30 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   }
 
   const errors: Record<string, string> = {}
-  const valid = (value: string) => isWholeDate(value, allDay)
+  /** The day and its time are two fields, so each gets its own message. */
+  const check = (name: 'start' | 'end', value: string) => {
+    if (isWholeDate(value, allDay)) return
+    const [day, time = ''] = allDay ? [value] : value.split('T')
+    const isDay = isWholeDate(day, true)
+    if (!isDay) errors[name] = 'Välj en dag.'
+    if (!allDay && (isDay || !/^\d\d:\d\d:00$/.test(time))) errors[`${name}Time`] = 'Välj en tid.'
+  }
+  const isRight = () => !['start', 'startTime', 'end', 'endTime'].some(name => errors[name])
   if (!activity.title) errors.title = 'Skriv ett namn på aktiviteten.'
-  if (!valid(activity.start)) errors.start = allDay ? 'Välj en dag.' : 'Välj en dag och en tid.'
-  else if (isTooFar(activity.start)) errors.start = tooFar
+  check('start', activity.start)
   // The end is optional: without one it is the same as the start.
-  if (text('end') && !valid(activity.end)) errors.end = allDay ? 'Välj sista dagen.' : 'Välj när aktiviteten slutar.'
-  else if (activity.end < activity.start) errors.end = 'Aktiviteten kan inte sluta innan den börjar.'
-  else if (!errors.start && isTooFar(activity.end)) errors.end = tooFar
+  if (text('end')) check('end', activity.end)
+  // Without a last day the form sends the first one, which can be missing.
+  if (errors.start && activity.end.startsWith('T')) delete errors.end
+  const [startDay, endDay] = [activity.start, activity.end].map(value => value.slice(0, 10))
+  if (isRight() && activity.end < activity.start) errors[endDay < startDay ? 'end' : 'endTime'] = 'Aktiviteten kan inte sluta innan den börjar.'
+  if (isRight() && isTooFar(startDay)) errors.start = tooFar
+  if (isRight() && isTooFar(endDay)) errors.end = tooFar
   // Such an activity would be saved and then never be seen, not even in the administrator's list.
   const now = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(' ', 'T')
-  if (!errors.start && !errors.end && activity.end < now.slice(0, activity.end.length)) {
-    errors[activity.end === activity.start ? 'start' : 'end'] = 'Den tiden har redan varit.'
+  if (isRight() && activity.end < now.slice(0, activity.end.length)) {
+    const name = endDay < now.slice(0, 10) ? (endDay === startDay ? 'start' : 'end') : activity.end === activity.start ? 'startTime' : 'endTime'
+    errors[name] = 'Den tiden har redan varit.'
   }
   if (!activity.location) errors.location = 'Skriv var aktiviteten är.'
   if (typed.age && !activity.age) errors.age = 'Skriv till exempel 7–12 eller alla barn.'
@@ -99,13 +114,13 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   return Object.keys(errors).length > 0 ? { errors } : { activity }
 }
 
-async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<{ id: string }>, needsId: boolean) {
+async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<{ id: string }>, isId: RegExp) {
   const denied = await requireAdminAuth()
   if (denied) return denied
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   const id = typeof body?.id === 'string' ? body.id : ''
-  if (!body || (needsId && !id)) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
+  if (!body || !isId.test(id)) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
 
   const result = readActivity(body)
   if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten som är markerade.', errors: result.errors }, { status: 400 })
@@ -118,8 +133,8 @@ async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id
   }
 }
 
-export const POST = (request: Request) => save(request, activity => createEvent(toCalendarEvent(activity)), false)
-export const PUT = (request: Request) => save(request, (activity, id) => updateEvent(id, toCalendarEvent(activity)), true)
+export const POST = (request: Request) => save(request, (activity, id) => createEvent({ id, ...toCalendarEvent(activity) }), /^[0-9a-f]{32}$/)
+export const PUT = (request: Request) => save(request, (activity, id) => updateEvent(id, toCalendarEvent(activity)), /./)
 
 export async function DELETE(request: Request) {
   const denied = await requireAdminAuth()

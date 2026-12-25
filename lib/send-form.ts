@@ -20,8 +20,6 @@ interface ServerAnswer extends Record<string, unknown> {
   errors?: Record<string, string>
 }
 
-export const noAnswer: Answer = { ok: false, status: 0, message: formTexts.noAnswer, errors: {}, data: {} }
-
 /** Sends values to one of our API routes. Never throws, and gives up after ten seconds unless told otherwise. */
 export async function sendForm(url: string, values?: object, method = 'POST', timeout = 10_000): Promise<Answer> {
   let errorStatus = 0
