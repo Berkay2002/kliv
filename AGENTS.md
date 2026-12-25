@@ -34,7 +34,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
   `upload.ts` (pictures to Cloudinary).
   The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
-  Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up, read from the text),
+  Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up: only what the club filled in, never guessed from the text),
   never `lib/activities.ts`, which brings Google's client.
 - `lib/subscribers.ts` (all of Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
   gets a welcome mail with a way out instead of a question to confirm, at most 30 mails an hour.
@@ -66,3 +66,21 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - Never log or return an email address or a key. `tests/no-secrets.test.ts` lets everything fail and reads the log.
 - `.env.local` holds placeholders. Never put real keys in the repo, which is public.
 - Pushing to `main` publishes the site. Push or deploy only when the owner asks.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

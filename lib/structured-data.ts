@@ -1,6 +1,6 @@
 import { organizationInfo } from '@/config/content'
 import type { Activity } from './activities'
-import { isFree, isOwnHall } from './activity-facts'
+import { isOwnHall } from './activity-facts'
 import { siteUrl } from './site'
 
 const { name, organizationNumber, foundedDate, address, contact, socialMedia } = organizationInfo
@@ -51,8 +51,9 @@ export const activityData = (activity: Activity) => ({
   endDate: activity.allDay || activity.end !== activity.start ? activity.end : undefined,
   eventStatus: 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  isAccessibleForFree: isFree(activity),
-  offers: isFree(activity) ? { '@type': 'Offer', price: 0, priceCurrency: 'SEK', availability: 'https://schema.org/InStock' } : undefined,
+  // Only when the club has filled in a price.
+  isAccessibleForFree: activity.price ? activity.price === '0' : undefined,
+  offers: activity.price ? { '@type': 'Offer', price: Number(activity.price), priceCurrency: 'SEK' } : undefined,
   url: `${siteUrl}/aktivitet/${encodeURIComponent(activity.id)}`,
   image: activity.image ? new URL(activity.image, siteUrl).href : undefined,
   location: {

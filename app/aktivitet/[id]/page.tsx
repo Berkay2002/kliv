@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
 import { daysAndHours, getActivities, type Activity } from "@/lib/activities"
-import { ageOf, isFree } from "@/lib/activity-facts"
+import { factLine } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
 import { ActivityArticle } from "./ActivityArticle"
@@ -21,7 +21,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const activity = await findActivity(props)
   if (!activity) return { title: activityPage.notFound.title, robots: { index: false } }
   const { title, location, text, image } = activity
-  const facts = [daysAndHours(activity).join(" "), ageOf(activity) || activityPage.who, location, isFree(activity) && activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
+  const facts = [daysAndHours(activity).join(" "), factLine(activity).replace(/\.$/, ""), location, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
   const description = facts[0].toUpperCase() + facts.slice(1)
   return pageMetadata({
     title,

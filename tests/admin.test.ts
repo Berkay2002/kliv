@@ -8,7 +8,7 @@ vi.mock('@/lib/google', async original => ({ ...(await original<object>()), crea
 vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null }))
 vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
 
-const rest = { title: 'Schack', location: 'Hallen', text: 'Kom.', image: '', linkText: '', link: '' }
+const rest = { title: 'Schack', location: 'Hallen', age: '7-12', price: '0', signup: 'no', text: 'Kom.', image: '', linkText: '', link: '' }
 const activity = (start: string, end: string, allDay = false): Activity => ({ id: 'x', ...rest, start, end, allDay })
 
 describe('the form of an activity', () => {
@@ -41,8 +41,8 @@ describe('the form of an activity', () => {
 
   it('knows what is already saved', () => {
     const saved = toDraft(activity('2027-06-14T09:00:00Z', '2027-06-14T13:30:00Z'))
-    expect(isSame({ ...saved, end: saved.start, text: ' Kom.\n' }, saved)).toBe(true)
-    for (const change of [{ title: 'Go' }, { start: '2027-06-13' }, { endTime: '' }, { allDay: 'on' }, { image: '/images/a.webp' }, { linkText: 'Mer' }]) {
+    expect(isSame({ ...saved, end: saved.start, text: ' Kom.\n', age: '7 – 12 år', price: 'gratis' }, saved)).toBe(true)
+    for (const change of [{ title: 'Go' }, { start: '2027-06-13' }, { endTime: '' }, { allDay: 'on' }, { image: '/images/a.webp' }, { age: '' }, { price: '50' }, { signup: '' }, { linkText: 'Mer' }]) {
       expect(isSame({ ...saved, ...change }, saved)).toBe(false)
     }
     expect(isSame({ ...emptyDraft }, emptyDraft)).toBe(true)
@@ -101,5 +101,10 @@ describe('saving an activity', () => {
     expect(Object.keys(await save({ allDay: false, start: '0202-03-01T10:00:00', end: '2099-03-01T10:00:00' }))).toEqual(['start'])
   })
   it('takes what has begun but is not over', async () => expect(await save({ start: '2020-03-01', end: '2099-03-04' })).toEqual({}))
+  it('says which fact it can’t read, and saves the others', async () => {
+    expect(Object.keys(await save({ age: 'från 7', price: '50 per dag', signup: '' }))).toEqual(['age', 'price'])
+    expect(await save({ age: '7 – 12 år', price: '50 kr', signup: 'yes' })).toEqual({})
+    expect(createEvent.mock.calls[0][0].description).toBe('age: 7-12\nprice: 50\nsignup: yes\ncontent: Kom.')
+  })
   it('refuses a button without a link, which would disappear', async () => expect(Object.keys(await save({ linkText: 'Anmäl dig' }))).toEqual(['link']))
 })

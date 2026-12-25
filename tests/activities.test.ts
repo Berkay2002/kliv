@@ -6,7 +6,7 @@ import { listEvents } from '@/lib/google'
 
 describe('the description of a calendar event', () => {
   it('survives being saved and read again, line breaks included', () => {
-    const fields = { text: 'Rad ett\nKl: 10.00\n\nRad två', image: '/images/events/hostlov.webp', linkText: 'Läs mer', link: '/judo' }
+    const fields = { age: '7-12', price: '0', signup: 'no', text: 'Rad ett\nKl: 10.00\n\nRad två', image: '/images/events/hostlov.webp', linkText: 'Läs mer', link: '/judo' }
     expect(parseDescription(formatDescription(fields))).toEqual(fields)
   })
 
@@ -16,13 +16,13 @@ describe('the description of a calendar event', () => {
   })
 
   it('keeps everything the administrator wrote, even words that look like fields or tags', () => {
-    const fields = { text: 'Barn <12 år är gratis. Barn >12 år betalar.\nMejla Kliv <kontakt@klivif.se> &lt; i dag\nimage: ta med en bild\ndescription: x', image: '', linkText: '', link: '' }
+    const fields = { age: '', price: '', signup: '', text: 'Barn <12 år är gratis. Barn >12 år betalar.\nMejla Kliv <kontakt@klivif.se> &lt; i dag\nimage: ta med en bild\nprice: 50\ndescription: x', image: '', linkText: '', link: '' }
     expect(parseDescription(formatDescription(fields))).toEqual(fields)
   })
 
   it('may have all fields on one line, as the first version of the site saved them', () => {
     expect(parseDescription('image: /images/a.webp ctaText: Läs mer ctaLink: /judo content: Kom och prova!'))
-      .toEqual({ image: '/images/a.webp', linkText: 'Läs mer', link: '/judo', text: 'Kom och prova!' })
+      .toEqual({ age: '', price: '', signup: '', image: '/images/a.webp', linkText: 'Läs mer', link: '/judo', text: 'Kom och prova!' })
   })
 
   it('never passes on a script link or a picture from an unknown place', () => {

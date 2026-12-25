@@ -1,4 +1,5 @@
 import { formatTime, shiftDay, TIME_ZONE } from './activity-dates'
+import { readFacts } from './activity-facts'
 import { CalendarError, listPublicEvents, seriesId, type CalendarEvent } from './google'
 import { isSafeLink } from './site'
 
@@ -15,6 +16,12 @@ export interface Activity {
   end: string
   allDay: boolean
   location: string
+  /** `7-12` or `alla barn`. This and the next two are empty when the club hasn't filled them in. */
+  age: string
+  /** Whole kronor. `0` is free. */
+  price: string
+  /** `yes` or `no`: whether they must sign up. */
+  signup: string
   text: string
   image: string
   linkText: string
@@ -42,19 +49,24 @@ const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
 export const isAllowedImage = (src: string) =>
   !/\s/.test(src) && (/^\/images\/./.test(src) || Boolean(cloud && src.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`)))
 
+type Described = Pick<Activity, 'age' | 'price' | 'signup' | 'text' | 'image' | 'linkText' | 'link'>
+const FIELDS = 'age|price|signup|image|ctaText|ctaLink|description'
+const HEAD = new RegExp(`^((?:\\s*(?:${FIELDS}):[\\s\\S]*?)?)(?:^|\\s)content:([\\s\\S]*)$`)
+
 /**
- * The calendar keeps the extra fields as `image: …`, `ctaText: …` and `ctaLink: …` before `content: …`, normally one
+ * The calendar keeps the extra fields as `age: …`, `image: …`, `ctaLink: …` and so on before `content: …`, normally one
  * per line. Everything after `content:` is the text. A description without these fields is used as it is.
  */
-export function parseDescription(description = ''): Pick<Activity, 'text' | 'image' | 'linkText' | 'link'> {
+export function parseDescription(description = ''): Described {
   const whole = plainText(description)
-  const [, head, content] = /^((?:\s*(?:image|ctaText|ctaLink|description):[\s\S]*?)?)(?:^|\s)content:([\s\S]*)$/.exec(whole) ?? []
-  if (content === undefined) return { text: whole, image: '', linkText: '', link: '' }
+  const [, head, content] = HEAD.exec(whole) ?? []
+  if (content === undefined) return { age: '', price: '', signup: '', text: whole, image: '', linkText: '', link: '' }
 
   const field = (name: string) =>
-    new RegExp(`(?:^|\\s)${name}:([\\s\\S]*?)(?=\\s(?:image|ctaText|ctaLink|description):|$)`).exec(head)?.[1].trim() ?? ''
+    new RegExp(`(?:^|\\s)${name}:([\\s\\S]*?)(?=\\s(?:${FIELDS}):|$)`).exec(head)?.[1].trim() ?? ''
   const [image, link] = [field('image'), field('ctaLink')]
   return {
+    ...readFacts({ age: field('age'), price: field('price'), signup: field('signup') }),
     text: content.trim() || field('description'),
     image: isAllowedImage(image) ? image : '',
     linkText: field('ctaText'),
@@ -62,8 +74,11 @@ export function parseDescription(description = ''): Pick<Activity, 'text' | 'ima
   }
 }
 
-export function formatDescription({ text, image, linkText, link }: Pick<Activity, 'text' | 'image' | 'linkText' | 'link'>): string {
-  return [image && `image: ${image}`, link && linkText && `ctaText: ${linkText}`, link && `ctaLink: ${link}`, `content: ${text}`]
+export function formatDescription({ age, price, signup, text, image, linkText, link }: Described): string {
+  return [
+    age && `age: ${age}`, price && `price: ${price}`, signup && `signup: ${signup}`,
+    image && `image: ${image}`, link && linkText && `ctaText: ${linkText}`, link && `ctaLink: ${link}`, `content: ${text}`,
+  ]
     .filter(Boolean)
     .join('\n')
     // Google reads the description as HTML.

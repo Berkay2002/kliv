@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { activityPage, contactPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { dayOf, daysAndHours, lastMoment } from "@/lib/activity-dates"
-import { ageOf, isFree, isOwnHall, needsNoSignup } from "@/lib/activity-facts"
+import { factLine, isOwnHall } from "@/lib/activity-facts"
 import { siteUrl } from "@/lib/site"
 import { shortDate } from "@/lib/week"
 import { Share } from "./Share"
@@ -69,7 +69,6 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
         <p className="activity-when">{days} <span>{hours}</span></p>
-        <p><strong>{ageOf(activity) || activityPage.who}</strong></p>
         {location && (
           <address>
             <p>{location}</p>
@@ -77,7 +76,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
             <a href={map} className="link">{activityPage.map}</a>
           </address>
         )}
-        <p>{isFree(activity) && <strong>{activityPage.free}.</strong>} {needsNoSignup(activity) && activityPage.noSignup}</p>
+        {factLine(activity) && <p><strong>{factLine(activity)}</strong></p>}
       </header>
 
       <div className="activity-actions">

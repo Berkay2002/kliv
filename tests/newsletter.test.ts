@@ -113,6 +113,21 @@ describe('a new event in the calendar', () => {
     expect(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address).sort()).toEqual(['a@example.com', 'b@example.com'])
   })
 
+  it('is told with the same facts as on the page, and only those that are filled in', async () => {
+    const mailAbout = async (description: string) => {
+      calendar.events = [{ ...event, description }]
+      await calendarChanged()
+      mocks.sendMail.mockClear()
+      await notify(post({ id: 'sportlov', send: true }))
+      return mocks.sendMail.mock.calls[0][0]
+    }
+    const paid = await mailAbout('age: 7-12\nprice: 50\ncontent: Kom!')
+    for (const body of [paid.text, paid.html]) expect(body).toContain('7–12\u00a0år. Kostar 50\u00a0kr.')
+    redis.reset()
+    await addSubscriber('a@example.com')
+    expect((await mailAbout('content: Kostar 50. Ledarna är 16-20 år.')).text).not.toMatch(/Gratis|Kostar 50\u00a0kr|–20/)
+  })
+
   it('keeps waiting when no mail could be sent', async () => {
     await calendarChanged()
     mocks.sendMail.mockRejectedValue(new Error('no server'))

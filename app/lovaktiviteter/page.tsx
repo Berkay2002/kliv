@@ -4,10 +4,10 @@ import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { SignupForm } from "@/components/SignupForm"
 import { Week } from "@/components/Week"
-import { activityPage, holidayPage } from "@/config/content"
+import { holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
 import { daysAndHours, formatDays, getActivities, groupSeries, holidayNews, type Activity } from "@/lib/activities"
-import { ageOf, isFree, needsNoSignup } from "@/lib/activity-facts"
+import { factLine } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
@@ -33,7 +33,7 @@ function Head({ next }: { next?: Activity }) {
             <span className="type-medium">{next.title}</span>
           </h2>
           <p><strong>{hours[0].toUpperCase() + hours.slice(1)}</strong>{next.location && `, ${next.location}`}</p>
-          <p><strong>{ageOf(next) || activityPage.who}.{isFree(next) && ` ${activityPage.free}.`}</strong> {needsNoSignup(next) && activityPage.noSignup}</p>
+          {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
         </section>
       </PageHead>
@@ -82,6 +82,7 @@ function Others({ activities }: { activities: Activity[] }) {
         {groupSeries(activities).map(([activity, ...later]) => {
           const [, day, month] = shortDate(activity.start)
           const [days, hours] = daysAndHours(activity)
+          const facts = factLine(activity)
           return (
             <li key={activity.id}>
               <Link href={pageOf(activity)}>
@@ -89,7 +90,8 @@ function Others({ activities }: { activities: Activity[] }) {
                 <h3 className="type-medium">{activity.title}</h3>
                 <p>{days} <span>{hours}</span></p>
                 {activity.location && <p>{activity.location}</p>}
-                {ageOf(activity) && <p>{ageOf(activity)}</p>}
+                {/* The page says that holiday activities are free, so a price must stand out. */}
+                {facts && <p>{Number(activity.price) > 0 ? <strong>{facts}</strong> : facts}</p>}
               </Link>
               {later.length > 0 && <LaterDays later={later} />}
             </li>

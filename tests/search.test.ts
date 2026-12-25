@@ -27,7 +27,7 @@ describe('search engines', () => {
 })
 
 describe('the data about an activity for search engines', () => {
-  const activity = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, location: 'Kärsbyhallen', text: '', image: '', linkText: '', link: '' }
+  const activity = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, location: 'Kärsbyhallen', age: '', price: '', signup: '', text: '', image: '', linkText: '', link: '' }
 
   it('has an end only when the end is known', () => {
     expect(activityData(activity).endDate).toBe('2099-01-01')
@@ -46,10 +46,14 @@ describe('the data about an activity for search engines', () => {
     for (const unknown of ['Hallunda Folkets hus', 'Kärsby idrottsplats', 'Sal 3']) expect(place(unknown).address, unknown).toBeUndefined()
   })
 
-  it('has the price 0 unless the club has written another price', () => {
-    const offers = (text: string) => activityData({ ...activity, text }).offers
-    for (const text of ['', 'Det kostar 0 kr.', 'Kom kl. 10. Krav finns inte.', 'Vi är 30 kristna och muslimer.']) expect(offers(text), text).toMatchObject({ price: 0 })
-    for (const text of ['Fika kostar 20 kr.', '1 000 kronor', 'Pris: 50:-']) expect(offers(text), text).toBeUndefined()
+  it('has a price only when the club has filled it in', () => {
+    const free = (price: string, text = '') => {
+      const { offers, isAccessibleForFree } = activityData({ ...activity, price, text })
+      return [offers?.price, isAccessibleForFree]
+    }
+    expect(free('0')).toEqual([0, true])
+    expect(free('50')).toEqual([50, false])
+    expect(free('', 'Gratis. Kostar 50.')).toEqual([undefined, undefined])
   })
 })
 
