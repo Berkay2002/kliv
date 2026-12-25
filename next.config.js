@@ -30,6 +30,8 @@ module.exports = {
     // Pictures that the administrator uploads.
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
   },
+  // Google's ids have only letters, digits and _. Next.js fails on other addresses, such as a broken %E0, before a page can answer.
+  rewrites: async () => ({ beforeFiles: [{ source: '/aktivitet/:id([^/]*[^\\w/][^/]*)/:file*', destination: '/finns-inte' }] }),
   // Addresses from before 2027, in bookmarks, search engines, shared links and phones.
   redirects: async () =>
     Object.entries({

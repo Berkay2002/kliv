@@ -271,6 +271,9 @@ export const holidayPage = {
     title: "Kommande aktiviteter",
     // Rubriken över alla utom den första
     others: "Fler lovaktiviteter",
+    // När samma aktivitet kommer flera gånger: "Även 8 mars, 15 mars och 9 gånger till"
+    also: "Även",
+    moreTimes: "gånger till",
     emptyTitle: "Just nu är inget planerat.",
     emptyText: "Skriv din e-post, så mejlar vi när nästa lovaktivitet är klar.",
     // Visas när kalendern inte svarar
@@ -287,7 +290,7 @@ export const holidayPage = {
       { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Barn hänger i romerska ringar bredvid en ledare." },
       { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "50% 80%", alt: "Två barn spelar innebandy." },
       { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En ledare och en pojke spelar schack på golvet." },
-      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00496.webp", focus: "50% 60%", alt: "En ledare bygger ett högt torn av klossar medan två flickor tittar på." },
+      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "50% 60%", alt: "En ledare rör vid en kloss i ett högt torn. Några barn är med." },
       { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "50% 60%", alt: "En pojke sparkar en gul fotboll mot en ledare." },
     ],
   },
@@ -301,6 +304,12 @@ export const holidayPage = {
 // Sidan för en enda aktivitet. Aktiviteten själv kommer från kalendern.
 export const activityPage = {
   free: "Gratis",
+  // Visas bara när texten om aktiviteten säger att man inte behöver anmäla sig
+  noSignup: "Du behöver inte anmäla dig.",
+  // Står vid dagen, när texten om aktiviteten inte säger någon ålder. Skriver ni till exempel "7–12 år" i texten visas det i stället.
+  who: "För barn",
+  // När aktiviteten inte har någon tid
+  allDay: "hela dagen",
   to: "till",
   map: "Visa på karta",
   // Knappen från kalendern, när den inte har fått någon egen text
@@ -310,6 +319,7 @@ export const activityPage = {
   share: "Dela",
   shared: "Länken är kopierad.",
   notShared: "Kopiera länken:",
+  ask: { text: "Undrar du något?", link: "Skriv till oss" },
   all: "Alla lovaktiviteter",
   notFound: { title: "Aktiviteten finns inte", text: "Den är kanske över. Se vad som händer härnäst." },
   unavailable: { title: "Aktiviteten kan inte visas just nu", text: "Vår kalender svarar inte. Försök igen om en stund." },
