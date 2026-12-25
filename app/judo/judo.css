@@ -105,7 +105,7 @@
   .slip dd { text-wrap: balance; }
   .slip p { margin-top: 0.35rem; }
   /* The number to pay to is as large as the times and the price, as far as one row allows. */
-  .slip-number strong { display: block; width: max-content; font-size: min(19.5vw, 14svh, (100vw - 2 * var(--edge)) / 4.6); line-height: 1; letter-spacing: -0.045em; user-select: all; -webkit-user-select: all; }
+  .slip-number strong { display: block; width: fit-content; font-size: min(19.5vw, 14svh, (100vw - 2 * var(--edge)) / 4.6); line-height: 1; letter-spacing: -0.045em; user-select: all; -webkit-user-select: all; }
 
   /* ---------- The trial button again, after the largest headline: as wide as the page ---------- */
   .ending { padding: 5rem var(--edge) 4.5rem; }
@@ -115,7 +115,9 @@
 }
 /* The short facts stand beside their labels, which saves a line each. */
 @container page (min-width: 23.4rem) and ((max-width: 767px) or (max-width: 41.9rem)) {
-  .judo-page :is(.training-start, .training-end) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 0.75rem; line-height: 1.2; }
+  /* With wider letters the label goes below the time, when its longest word no longer fits beside it. */
+  .judo-page :is(.training-start, .training-end) { display: flex; flex-wrap: wrap; align-items: end; column-gap: 0.75rem; line-height: 1.2; }
+  .judo-page :is(.training-start, .training-end) > span { flex: 1; }
   .judo-page .slip > .slip-short { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: baseline; }
 }
 /* Large text on a phone: the facts get the whole width below the bars. */
@@ -177,11 +179,13 @@
     .training[data-left] { --side-pad: 0 1.5rem 0 0; }
     .training-head { padding: 3.5rem 0 0 1.5rem; }
     .training .day[data-active]:not(:first-child) ~ .training-head.training-head { margin-top: 3.5rem; }
-    .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3rem 0 0 1.5rem; }
+    .training-facts { display: flex; flex-wrap: wrap; gap: 3rem 2rem; padding: 3rem 0 0 1.5rem; }
     .training-start, .training-end, .training-place, .training-freedom { margin: 0; }
-    .training-end { grid-row: 2; }
+    /* Two and two. With wider letters the place goes below the time. */
+    .training-start, .training-end { flex: 0 0 calc(50% - 1rem); }
+    .training-place, .training-freedom { flex: 1; min-width: 11rem; }
+    .training-end, .training-freedom { order: 1; }
     .training-age { max-width: 34rem; margin-top: 1.25rem; }
-    .training-place { grid-area: 1 / 2; }
     .training-freedom { max-width: 24rem; }
     /* The promise fills the space beside the trainer's photo, from its top. The trainer stands at its foot. */
     .coach { display: grid; grid-template: auto 1fr / 50vw minmax(0, 1fr); gap: 3rem 2rem; }
@@ -243,7 +247,7 @@
     .hall-map { width: 93.01%; max-width: none; margin: -16.64% 0 0 5.59%; overflow: visible; }
     .hall-map-street { font-size: 28px; }
     /* The button stands beside the last line. */
-    .ending { display: grid; grid-template: 1fr auto / auto minmax(0, 1fr); column-gap: 4rem; padding-block: 9rem; }
+    .ending { display: grid; grid-template: 1fr auto / auto 1fr; column-gap: 4rem; padding-block: 9rem; }
     .ending h2 { grid-row: 1 / 3; font-size: min(11vw, 20svh); }
     .ending p { align-self: end; margin: 0; }
     .ending .btn { justify-self: start; min-height: 4.25rem; margin: 1.25rem 0 0.12em; padding: 0 3rem 0 1.625rem; font-size: 1.375rem; }
