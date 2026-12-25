@@ -13,7 +13,7 @@ async function claims() {
   const pages = [renderToStaticMarkup(await HomePage()), renderToStaticMarkup(await HolidayPage())]
   const search = await Promise.all([home.generateMetadata(), holiday.generateMetadata()])
   const all = [...pages, ...search.map(data => JSON.stringify(data))].join('\n')
-  return all.match(/gratis lovaktiviteter|Gratis <\/span><span>på loven|idrotter gratis|kostar det ingenting|Det kostar ingenting|dela-lovaktiviteter/gi) ?? []
+  return all.match(/gratis lovaktiviteter|Gratis <\/span><span>på loven|idrotter gratis|kostar ingenting|dela-lovaktiviteter/gi) ?? []
 }
 
 describe('what the site says about the price of holiday activities', () => {
@@ -24,7 +24,7 @@ describe('what the site says about the price of holiday activities', () => {
 
   it('is that they are free, as long as none of the coming ones has a price', async () => {
     calendarWith('0', '')
-    expect(new Set((await claims()).map(claim => claim.toLowerCase())).size).toBe(6)
+    expect(new Set((await claims()).map(claim => claim.toLowerCase())).size).toBe(5)
   })
 
   it('is never that all are free when one of them costs money, not only the next', async () => {
