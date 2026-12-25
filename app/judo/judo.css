@@ -49,7 +49,7 @@
   .coach-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1.5rem var(--edge) 0; }
   .coach-text p { max-width: 30rem; }
 
-  /* ---------- Price ---------- */
+  /* ---------- Price. What it costs is as large as when it is. ---------- */
   .price { padding: 4rem var(--edge) 0; }
   .price h2 + p { margin-top: 1rem; text-wrap: balance; }
 
@@ -100,8 +100,8 @@
   .slip strong { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.02em; }
   .slip dd { text-wrap: balance; }
   .slip p { margin-top: 0.35rem; }
-  .slip-number { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 1rem; }
-  .slip-number strong { font-size: min(2.75rem, 14vw); white-space: nowrap; line-height: 1.1; letter-spacing: -0.04em; user-select: all; -webkit-user-select: all; }
+  /* The number to pay to is as large as the times and the price, as far as one row allows. */
+  .slip-number strong { display: block; width: max-content; font-size: min(19.5vw, 14svh, (100vw - 2 * var(--edge)) / 4.6); line-height: 1; letter-spacing: -0.045em; user-select: all; -webkit-user-select: all; }
 
   /* ---------- The trial button again ---------- */
   .ending { padding: 4rem var(--edge) 4.5rem; }
@@ -187,8 +187,8 @@
     .coach-text { grid-area: 2 / 2; align-content: end; padding: 0 var(--edge) 0 0; }
     .coach-text h2 { font-size: clamp(1.75rem, 3.3vw, 3.25rem); }
     .slip > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; padding-block: 1.25rem; }
-    .slip strong { font-size: 1.75rem; }
-    .slip-number strong { font-size: clamp(3rem, 5.4vw, 5.25rem); line-height: 1; }
+    .slip > div:first-child { display: block; }
+    .slip strong:not(.type-huge) { font-size: 1.75rem; }
   }
 }
 @container page (min-width: 17.01rem) and (max-width: 767px) {
@@ -199,9 +199,7 @@
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
     .training { padding-top: 7rem; }
-    /* What it costs is as large as when it is. */
     .price { padding-top: 6rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
-    .price strong { font-size: min(9.2vw, 17svh); line-height: 0.9; letter-spacing: -0.045em; }
     .price h2 + p { margin-top: 1.5rem; }
 
     .trying { display: grid; padding-top: 9rem; }
@@ -220,13 +218,12 @@
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
     .payment, .find { scroll-margin-top: -7rem; }
-    /* The number to pay to is as large as the times and the price, and has the row to itself. */
     .payment { gap: 3rem; padding-top: 9rem; }
     .slip { display: grid; grid-template-columns: 1fr 2.2fr 1.8fr; column-gap: 0.875rem; }
     .slip > div { display: block; padding-block: 1rem 0; }
     .slip > div:first-child { grid-column: 1 / -1; padding-bottom: 2.75rem; border-top-width: 0.875rem; }
-    .slip-number { justify-content: start; column-gap: 2.5rem; }
-    .slip .slip-number strong { font-size: min(9.2vw, 17svh); letter-spacing: -0.045em; }
+    .slip-number { display: flex; align-items: baseline; column-gap: 2.5rem; }
+    .slip-number strong { font-size: min(9.2vw, 17svh); }
     p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
 
     .coach { column-gap: 4rem; padding-top: 9rem; }

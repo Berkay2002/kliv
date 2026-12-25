@@ -72,7 +72,7 @@ export default function JudoPage() {
       <section className="price">
         <h2 className="type-title lines">
           <span>{price.title} </span>
-          <span>{price.before} <strong>{judoFacts.price}</strong> {price.after}</span>
+          <span>{price.before} <strong className="type-huge">{judoFacts.price}</strong> {price.after}</span>
         </h2>
         <p>{price.text}</p>
         <a href="#betala" className="link">{price.payment}</a>
@@ -119,7 +119,7 @@ export default function JudoPage() {
         <dl className="slip">
           <div>
             <dt>{payment.bankgiro}</dt>
-            <dd className="slip-number"><strong>{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
+            <dd className="slip-number"><strong className="type-huge">{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
           </div>
           <div className="slip-short">
             <dt>{payment.amount}</dt>
