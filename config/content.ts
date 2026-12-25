@@ -166,49 +166,88 @@ export const judoPage = {
     description: `Judo för barn 7–12 år på måndagar i Kärsbyhallen i Norsborg. Prova en träning gratis. Sedan kostar det ${judoFacts.price} per termin.`,
   },
 
-  title: "Judo",
-  text: "Judo för barn 7–12 år. Första träningen är gratis.",
+  // Det första man ser. Dag och tid hämtas från judoFacts.
+  title: "Judo för barn 7–12 år",
+  where: "Kärsbyhallen i Norsborg",
+  free: "Första träningen är gratis.",
   photo: {
     src: "/images/judo/judo2.webp",
     alt: "Barn i judodräkt sitter och står tillsammans på mattan.",
   },
 
   training: {
-    title: "När och var",
-    text: `Vi tränar varje måndag kl. ${judoFacts.time} i Kärsbyhallen.`,
+    title: "Varje måndag",
+    start: "Då börjar träningen.",
+    end: "Då slutar träningen.",
+    findUs: "Så hittar du hit",
+  },
+
+  price: {
+    titleLines: ["Prova gratis.", `Sedan ${judoFacts.price} per termin.`],
+    text: "Medlemskap ingår i priset. Ett år har två terminer.",
+    payment: "Så betalar du",
+    freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
   },
 
   firstTime: {
-    title: "Prova gratis",
-    text: "Ditt barn får prova en träning gratis. Skriv till oss innan ni kommer.",
+    title: "Så går det till att prova",
+    steps: [
+      { title: "Skriv till oss", text: "Berätta att ditt barn vill prova." },
+      { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
+      { title: "Kom till hallen", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
+      { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
+      { title: "Bestäm sedan", text: "Vill ni fortsätta? Då betalar ni för terminen." },
+    ],
   },
 
   payment: {
-    title: "Pris och betalning",
-    price: `Judo kostar ${judoFacts.price} per termin. Medlemskap ingår.`,
-    deadline: `Betala till bankgiro ${judoFacts.bankgiro}. Betala senast 2 månader efter att terminen har börjat.`,
+    title: "Så betalar du",
+    text: "Betala från din bank till vårt bankgiro. Skriv de här uppgifterna:",
+    bankgiro: "Bankgiro",
+    copy: "Kopiera",
+    copied: "Kopierat",
+    amount: "Belopp",
+    message: "Meddelande",
     // Byt till nästa termin ibland, så att exemplet inte ser gammalt ut
-    note: "Skriv barnets namn och termin när du betalar. Exempel: ”Förnamn Efternamn, VT 2027”.",
+    example: "Förnamn Efternamn, VT 2027",
+    exampleText: ["Skriv ditt barns namn och terminen.", "VT är vårterminen. HT är höstterminen."],
+    deadline: "Betala senast",
+    deadlineText: "2 månader efter att terminen har börjat",
   },
 
-  freedom: {
-    title: "Kom när ni kan",
-    text: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
+  safety: {
+    title: "I judo finns inga slag eller sparkar.",
+    text: "Barnen lär sig falla på ett säkert sätt.",
   },
 
   trainer: {
-    title: "Vår tränare",
-    name: "Raja Fernando",
-    text: "Raja har tävlat internationellt i judo. År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte.",
+    nameLines: ["Raja", "Fernando"],
+    role: "Tränare i judo",
+    text: [
+      "Raja har tävlat internationellt i judo.",
+      "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
+    ],
     image: "/images/judo/raja-klar.webp",
-    alt: "Raja Fernando i vit judodräkt med rött och vitt bälte.",
+    alt: "Raja Fernando ler och håller en blomma. Några barn i judodräkt står bakom.",
   },
 
   findUs: {
-    title: "Hitta till hallen",
+    title: "Så hittar du hit",
     walk: "Hallen ligger 3 minuters promenad från tunnelbanan i Norsborg.",
-    parking: "Parkera gratis i 5 timmar utanför hallen. Du behöver en p-skiva.",
+    parking: "Parkera gratis i 5 timmar utanför hallen. Du behöver en p‑skiva. Den visar när du parkerade.",
     map: "Visa på karta",
+    // Kartan är ritad efter OpenStreetMap. Flyttar ni till en annan hall måste den ritas om (app/judo/HallMap.tsx).
+    drawing: {
+      alt: "Karta. Vägen går från Norsborgs tunnelbana, över Hallundavägen, till Kärsbyhallen vid Tomtbergavägen.",
+      station: "Tunnelbanan",
+      walk: "3 minuter",
+      source: "Kartdata: OpenStreetMap",
+    },
+  },
+
+  end: {
+    title: "Vill ditt barn prova?",
+    text: "Skriv till oss. Fråga gärna om du undrar något.",
   },
 };
 
