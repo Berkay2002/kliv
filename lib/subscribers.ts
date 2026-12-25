@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
 import { seriesId } from './google'
 
@@ -104,6 +104,22 @@ const WELCOMES_PER_DAY = 100
 /** Stops the form from being used to flood strangers with mail, or to use up what the mail server allows in a day. */
 export async function mayWelcome(): Promise<boolean> {
   return (await countOne('welcomes:hour', HOUR)) <= WELCOMES_PER_HOUR && (await countOne('welcomes:day', 24 * HOUR)) <= WELCOMES_PER_DAY
+}
+
+/** For one network. A family or a school shares one, so this is far above what people do, and still far below Gmail's 500 a day. */
+const FORMS_PER_HOUR = { contact: 10, signup: 20 }
+
+/** False when so many forms come from one network that it must be a robot. */
+export async function maySend(form: keyof typeof FORMS_PER_HOUR, request: Request): Promise<boolean> {
+  // Vercel writes this header itself and drops what the visitor put there: vercel.com/docs/headers/request-headers.
+  const address = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
+  if (!address) return true
+  // With IPv6 one visitor has endless addresses, which all begin with the same four groups.
+  const network = address.split(':').slice(0, 4).join(':')
+  // Never the address itself: a code that only this server can make, and that is gone after an hour.
+  const key = `${process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY}${process.env.REDIS_URL}`
+  const code = createHmac('sha256', key).update(network).digest('base64url')
+  return (await countOne(`form:${form}:${code}`, HOUR)) <= FORMS_PER_HOUR[form]
 }
 
 export async function countSubscribers(): Promise<number> {

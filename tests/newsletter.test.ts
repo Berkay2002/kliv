@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { formTexts } from '@/config/content'
 import { createFakeRedis } from './fake-redis'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
@@ -36,6 +37,7 @@ vi.stubGlobal('fetch', vi.fn(async (url: string | URL) =>
 const { POST: notify } = await import('@/app/api/admin/notify/route')
 const { GET: overview } = await import('@/app/api/admin/events/route')
 const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
+const { POST: contact } = await import('@/app/api/contact/route')
 const { POST: signUp } = await import('@/app/api/subscribers/route')
 const { GET: openLink, POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
 const { calendarWebhookToken } = await import('@/lib/google')
@@ -210,6 +212,60 @@ describe('a robot that signs up many strangers', () => {
     await Promise.all(mocks.after.splice(0))
     expect(mocks.sendMail).toHaveBeenCalledTimes(101)
     vi.useRealTimers()
+  })
+})
+
+describe('one network that sends many forms', () => {
+  const message = { name: 'A', email: 'a@example.com', subject: 'membership', message: 'Hej!' }
+  const from = (address: string) => ({ 'x-forwarded-for': address })
+  const statuses = async (count: number, send: (n: number) => Promise<Response>) => {
+    const all = []
+    for (let n = 0; n < count; n++) all.push((await send(n)).status)
+    await Promise.all(mocks.after.splice(0))
+    return all.map(status => (status === 200 ? '+' : status === 429 ? '-' : '?')).join('')
+  }
+
+  it('is stopped for an hour, while everyone else gets through', async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] })
+    const send = (address: string) => contact(post(message, from(address)))
+    expect(await statuses(12, () => send('203.0.113.7'))).toBe('++++++++++--')
+    expect(mocks.sendMail).toHaveBeenCalledTimes(10)
+    expect((await send('203.0.113.8')).status).toBe(200)
+    // What a stranger puts in the header stands before what the server adds.
+    expect((await send('198.51.100.1, 203.0.113.7')).status).toBe(429)
+    expect(await (await send('203.0.113.7')).json()).toEqual({ message: formTexts.tooMany })
+    vi.advanceTimersByTime(3_600_000)
+    expect((await send('203.0.113.7')).status).toBe(200)
+    vi.useRealTimers()
+  })
+
+  it('counts a whole IPv6 network as one, and the two forms separately', async () => {
+    expect(await statuses(22, n => signUp(post({ email: `n${n}@example.com` }, from(`2001:db8:1:2::${n}`))))).toBe('+'.repeat(20) + '--')
+    expect(await countSubscribers()).toBe(22)
+    expect((await contact(post(message, from('2001:db8:1:2::1')))).status).toBe(200)
+  })
+
+  it('gets an answer without JavaScript, and may correct its mistakes as often as it needs', async () => {
+    const plain = (fields: object) => contact(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams({ ...message, ...fields }), headers: from('203.0.113.7') }))
+    for (let n = 0; n < 15; n++) expect((await plain({ email: 'wrong' })).headers.get('location')).toContain('svar=400')
+    for (let n = 0; n < 10; n++) expect((await plain({})).headers.get('location')).toContain('/tack')
+    expect((await plain({})).headers.get('location')).toBe('/skickades-inte?svar=429&amne=membership')
+  })
+
+  it('leaves no address in Redis', async () => {
+    const set = vi.spyOn(Map.prototype, 'set')
+    await contact(post(message, from('203.0.113.7')))
+    const saved = set.mock.calls.flat().filter(value => typeof value === 'string')
+    set.mockRestore()
+    expect(saved.filter(value => value.startsWith('form:contact:'))).not.toEqual([])
+    expect(saved.join()).not.toContain('203.0.113')
+  })
+
+  it('still reaches the club when Redis is down', async () => {
+    const multi = vi.spyOn(redis, 'multi').mockImplementation(() => { throw new Error('down') })
+    expect((await contact(post(message, from('203.0.113.7')))).status).toBe(200)
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+    multi.mockRestore()
   })
 })
 
