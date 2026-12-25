@@ -203,7 +203,7 @@ a, button { touch-action: manipulation; }
   width: calc(var(--w) + var(--g) + 1px);
   height: var(--l);
   overflow: hidden;
-  background: linear-gradient(var(--papper) calc(100% - 7rem), transparent calc(100% - 2rem));
+  background: linear-gradient(var(--papper) calc(100% - 2.25rem), transparent calc(100% - 1rem));
   clip-path: polygon(0 0, 100% 0, 100% 100%, var(--w) 100%, 0 calc(100% - var(--snedd)));
 }
 /* The bars stand in front of the paper. The shadow is a blurred copy of the foot that takes the same steps. */
