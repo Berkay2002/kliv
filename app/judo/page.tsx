@@ -84,7 +84,8 @@ export default function JudoPage() {
           {firstTime.steps.map((step, i) => (
             <li key={step.title} style={{ "--i": i } as CSSProperties}>
               <h3 className="type-medium">{step.href ? <Link href={step.href}>{step.title}</Link> : step.title}</h3>
-              <p>{step.text}</p>
+              {/* Never a new line inside "2–3". */}
+              <p>{step.text.replaceAll("–", "\u2060–\u2060")}</p>
             </li>
           ))}
         </ol>
