@@ -86,6 +86,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
         <Share title={title} />
       </div>
       {text && <p className="activity-description">{text}</p>}
+      <p className="activity-ask">{activityPage.ask.text} <Link href="/kontakta-oss" className="link">{activityPage.ask.link}</Link></p>
       {image && (
         <div className="activity-photo">
           <Image src={image} alt="" width={1200} height={800} loading="eager" sizes="(max-width: 1023px) 100vw, 42vw" />

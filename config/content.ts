@@ -315,6 +315,7 @@ export const activityPage = {
   share: "Dela",
   shared: "Länken är kopierad.",
   notShared: "Kopiera länken:",
+  ask: { text: "Undrar du något?", link: "Skriv till oss" },
   all: "Alla lovaktiviteter",
   notFound: { title: "Aktiviteten finns inte", text: "Den är kanske över. Se vad som händer härnäst." },
   unavailable: { title: "Aktiviteten kan inte visas just nu", text: "Vår kalender svarar inte. Försök igen om en stund." },
