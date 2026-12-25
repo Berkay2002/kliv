@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireAdminOrCron } from '@/lib/admin-auth';
 import { setupGoogleCalendarWatch } from '@/lib/google-calendar-watch';
 
-export async function POST(request: Request) {
+/** Run by the schedule in vercel.json, which sends CRON_SECRET with a GET request, or by the administrator. */
+export async function GET(request: Request) {
   const authError = await requireAdminOrCron(request);
   if (authError) return authError;
 

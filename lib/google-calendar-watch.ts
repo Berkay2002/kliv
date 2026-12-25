@@ -43,7 +43,7 @@ export async function setupGoogleCalendarWatch(): Promise<WatchResponse | null> 
       address: webhookUrl,
       token: calendarWebhookToken(),
       params: {
-        ttl: '3600', // 1 hour TTL
+        ttl: String(7 * 24 * 60 * 60), // a week, the longest Google allows. vercel.json renews it.
       },
     };
 
