@@ -117,7 +117,7 @@ export const homePage = {
 
   judo: {
     walk: "3 minuters promenad från Norsborgs tunnelbana.",
-    parking: "Gratis parkering i 5 timmar med p‑skiva.",
+    parking: "Gratis parkering i 5 timmar med p‑skiva.",
     map: "Visa på karta",
     prices: [
       { amount: "0 kr", text: "Den första träningen." },
