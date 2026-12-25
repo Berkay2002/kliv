@@ -9,8 +9,10 @@ type FieldProps = {
   label: string
   /** A short explanation under the label. */
   hint?: string
-  /** Only for fields outside Form. Inside, the server's message is found by name. */
-  error?: string
+  /** What is wrong right now, whatever the server has said. Inside Form the server's message is found by name. */
+  error?: string | false
+  /** The name of the server's message, when it isn't the field's own. */
+  errorOf?: string
 } & (
   | ({ as?: "input" } & ComponentProps<"input">)
   | ({ as: "textarea" } & ComponentProps<"textarea">)
@@ -18,10 +20,10 @@ type FieldProps = {
 )
 
 /** Label, hint, error and an input, textarea or select (with <option> children). Fields without `required` are marked optional. */
-export function Field({ as: Control = "input", label, hint, error, ...props }: FieldProps) {
+export function Field({ as: Control = "input", label, hint, error, errorOf, ...props }: FieldProps) {
   const id = useId()
   const errors = use(FormErrors)
-  const message = error ?? errors[props.name]
+  const message = error || errors[errorOf ?? props.name]
   // Once the visitor has begun to correct the field it no longer looks wrong. The text stays as help, so nothing on the page moves.
   const [correctedAfter, setCorrectedAfter] = useState<object>()
   const isWrong = !!message && (!!error || correctedAfter !== errors)

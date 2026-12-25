@@ -5,6 +5,7 @@ import { flushSync } from "react-dom"
 import { formTexts } from "@/config/content"
 import { HONEYPOT } from "@/lib/honeypot"
 import { sendForm, type Answer } from "@/lib/send-form"
+import { goTo } from "./go-to"
 import { withLinks } from "./with-links"
 
 /** The server's message per field name. Field reads its own. */
@@ -44,8 +45,6 @@ interface FormProps {
 
 /** When to say that it still goes on. */
 const SLOW_MS = 4000
-
-const takeFocus = (element: HTMLElement | null) => element?.focus()
 
 /** What was typed in the forms with `keep`, by field name. Only in memory: it is gone when the tab closes or the form is sent. */
 const typed = new Map<string, string>()
@@ -99,7 +98,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
       onDone?.(result)
     } else {
       const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
-      if (wrong) wrong.focus()
+      if (wrong) goTo(wrong)
       // The message stands under the button, which can be the last thing on a small screen.
       else form.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
       onFail?.(result)
@@ -107,7 +106,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   }
 
   const end = answer?.ok ? done : answer?.status === 404 ? gone : undefined
-  if (end) return <div ref={takeFocus} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
+  if (end) return <div ref={goTo} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
   const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""

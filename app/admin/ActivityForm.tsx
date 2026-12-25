@@ -1,16 +1,18 @@
 "use client"
 
 import Image from "next/image"
-import { use, useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react"
 import { flushSync } from "react-dom"
 import { ActivityArticle } from "@/app/aktivitet/[id]/ActivityArticle"
 import { Field } from "@/components/Field"
-import { Form, FormErrors } from "@/components/Form"
+import { Form } from "@/components/Form"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
-import type { Answer } from "@/lib/send-form"
+import { isTooFar, shiftDay, tooFar, twoYearsAhead } from "@/lib/activity-dates"
+import { noAnswer, type Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
+import { openLayer } from "./layers"
 import { canUpload, uploadPicture } from "./upload"
 
 /** Where the tab keeps what is typed. */
@@ -26,6 +28,9 @@ export function keptDraft(activity?: Activity): Draft | undefined {
   return isSame(draft, savedDraft(activity)) ? undefined : draft
 }
 
+/** How a save goes when it has no yes yet: no answer, we look in the list, it isn't there, or the list can't be read. */
+export type SaveState = "saving" | "looking" | "missing" | "unknown"
+
 /** For a new activity, and for a change. */
 const listTexts = {
   looking: ["Vänta lite. Vi tittar om aktiviteten sparades ändå.", "Vänta lite. Vi tittar om ändringen sparades ändå."],
@@ -38,16 +43,16 @@ const showOnScreen = (element: HTMLElement | null) => element?.scrollIntoView({ 
 interface ActivityFormProps {
   /** Leave out for a new one. */
   activity?: Activity
-  /** `wasLost`: no yes came, but the activity is in the list. */
-  onSaved: (saved: Activity, wasLost: boolean) => void
-  /** Fetches the list again and gives it, or nothing when that fails. */
-  loadList: () => Promise<Activity[] | undefined>
+  /** The page keeps it, because a save goes on when the form is closed. */
+  save?: SaveState
+  onSave: () => void
+  onAnswer: (answer: Answer, sent: Draft) => void
   /** Wants to throw away what is written. The parent asks first, and then shows a fresh form. */
   onRestart: () => void
 }
 
 /** What is typed is also kept in the tab's own storage: a phone can throw the page away while someone signs in elsewhere. */
-export function ActivityForm({ activity, onSaved, loadList, onRestart }: ActivityFormProps) {
+export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: ActivityFormProps) {
   const key = storageKey(activity)
   const [{ initial, isRestored }] = useState(() => {
     const kept = keptDraft(activity)
@@ -56,50 +61,25 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
   const [draft, setDraft] = useState(initial)
   const [failed, setFailed] = useState<Answer>()
   const [uploading, setUploading] = useState(false)
-  /** What the list says after a save without a yes: we are looking, it isn't there, or the list can't be read. */
-  const [inList, setInList] = useState<"looking" | "missing" | "unknown">()
 
   useEffect(() => {
     if (draft !== initial) sessionStorage.setItem(key, JSON.stringify(draft))
   }, [draft, initial, key])
 
   const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
-  function saved(item: Activity, wasLost: boolean) {
-    const typed = sessionStorage.getItem(key)
-    sessionStorage.removeItem(key)
-    // What was typed after the save becomes a change that waits.
-    if (typed && !isSame(JSON.parse(typed), toDraft(item))) sessionStorage.setItem(storageKey(item), typed)
-    onSaved(item, wasLost)
-  }
-
-  /** A save can have worked although no yes came. Then a second save would give two of the same. */
-  async function lookInList(answer: Answer) {
-    setFailed(answer)
-    if ([400, 401, 403].includes(answer.status)) return setInList(undefined)
-    setInList("looking")
-    // Twice, because the calendar can still be busy with it the first time.
-    for (const wait of [0, 5000]) {
-      await new Promise((done) => setTimeout(done, wait))
-      const list = await loadList()
-      if (!list) return setInList("unknown")
-      const found = list.find((item) => (!activity || item.id === activity.id) && isSame(draft, toDraft(item)))
-      if (found) return saved(found, true)
-    }
-    setInList("missing")
-  }
 
   /** What the main button does before it can save. */
   function holdBack(event: SyntheticEvent) {
-    const mustLook = !activity && inList === "unknown"
-    if (!uploading && inList !== "looking" && !mustLook) return
+    const mustLook = !activity && save === "unknown"
+    if (save === "saving") return // Form itself sends only once.
+    if (!uploading && save !== "looking" && !mustLook) return onSave()
     event.preventDefault()
     event.stopPropagation()
-    if (mustLook) lookInList(failed!)
+    if (mustLook) onAnswer(failed ?? noAnswer, draft)
   }
 
-  const button = uploading ? "Laddar upp bilden" : inList === "looking" ? "Tittar i listan"
-    : !activity && inList === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
-
+  const button = uploading ? "Laddar upp bilden" : save === "looking" ? "Tittar i listan"
+    : !activity && save === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
 
   return (
     <div
@@ -121,8 +101,8 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
         button={button}
         values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
         timeout={20_000}
-        onDone={({ data }) => saved({ ...toPreview(draft)!, id: data.id as string }, false)}
-        onFail={lookInList}
+        onDone={(answer) => onAnswer(answer, draft)}
+        onFail={(answer) => { setFailed(answer); onAnswer(answer, draft) }}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
         <When draft={draft} initial={initial} />
@@ -139,19 +119,21 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
       </Form>
       {failed && isSignedOut(failed) && <SignIn then="Kom sedan tillbaka hit och spara igen." />}
       <div role="status">
-        {inList && <p key={inList} ref={showOnScreen} className="activity-in-list">{listTexts[inList][activity ? 1 : 0]}</p>}
+        {save && save !== "saving" && <p key={save} ref={showOnScreen} className="activity-in-list">{listTexts[save][activity ? 1 : 0]}</p>}
       </div>
     </div>
   )
 }
 
 function When({ draft, initial }: { draft: Draft; initial: Draft }) {
-  const errors = use(FormErrors)
   const preview = toPreview(draft)
   const allDay = draft.allDay !== ""
   // The API has one message for a day and its time. It belongs to the one that is missing or wrong.
   const startAtTime = !allDay && draft.start && !draft.startTime
   const endAtTime = !allDay && !(draft.end && draft.endTime)
+  // Said at once, not only when it is saved. A year that is half typed, such as 0202, isn't too far away.
+  const farStart = isTooFar(draft.start) && tooFar
+  const farEnd = isTooFar(draft.end) && tooFar
 
   return (
     <fieldset className="activity-part form-when">
@@ -160,11 +142,11 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
         Hela dagen
       </label>
-      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} error={startAtTime ? "" : errors.start} />
-      <Field name="end" label="Sista dag" type="date" min={draft.start} defaultValue={initial.end} error={endAtTime ? "" : errors.end} />
-      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} error={startAtTime ? errors.start : ""} /></div>
-      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} error={endAtTime ? errors.end : ""} /></div>
-      <p className="activity-reads">{preview && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
+      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart} errorOf={startAtTime ? "" : "start"} />
+      <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd} errorOf={endAtTime ? "" : "end"} />
+      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} errorOf={startAtTime ? "start" : ""} /></div>
+      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} errorOf={endAtTime ? "end" : ""} /></div>
+      <p className="activity-reads">{preview && !farStart && !farEnd && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
     </fieldset>
   )
 }
@@ -248,24 +230,18 @@ function Preview({ draft }: { draft: Draft }) {
   const [message, setMessage] = useState("")
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
+  const close = useRef<() => void>(undefined)
   const activity = toPreview(draft)
 
-  // A step of its own in the history, so that the phone's back button closes the preview and not the form under it.
-  useEffect(() => {
-    if (!isOpen) return
-    dialog.current?.showModal()
-    const back = () => {
-      flushSync(() => setOpen(false))
-      opener.current?.focus()
-    }
-    addEventListener("popstate", back)
-    return () => removeEventListener("popstate", back)
-  }, [isOpen])
+  useEffect(() => { if (isOpen) dialog.current?.showModal() }, [isOpen])
 
   function show() {
     setMessage(activity ? "" : "Fyll i rätt dag och tid först. Sedan kan du se sidan.")
     if (!activity) return
-    history.pushState({ form: history.state?.form }, "")
+    close.current = openLayer(() => {
+      flushSync(() => setOpen(false))
+      opener.current?.focus()
+    })
     setOpen(true)
   }
 
@@ -284,10 +260,10 @@ function Preview({ draft }: { draft: Draft }) {
       <button type="button" ref={opener} className="link activity-show" onClick={show}>Visa hur sidan blir</button>
       <p role="status">{!isOpen && !activity && message}</p>
       {isOpen && activity && (
-        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => history.back()}>
+        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => close.current?.()}>
           <div className="preview-top">
             <p role="status">{message || "Så blir sidan"}</p>
-            <button type="button" className="link" onClick={() => dialog.current?.close()}>Stäng</button>
+            <button type="button" className="link" onClick={() => close.current?.()}>Stäng</button>
           </div>
           <div onClickCapture={press}>
             <ActivityArticle activity={activity} path="" />
