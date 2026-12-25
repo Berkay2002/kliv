@@ -107,7 +107,8 @@ export default async function Home() {
       <section className="judo" id="judo" data-step="">
         <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
           <div className="judo-facts">
-            <h2>{judoFacts.days} <span>{judoFacts.time}</span></h2>
+            {/* The time may break at its dash here, or wider letters would break it inside a number. */}
+            <h2>{judoFacts.days} <span>{judoFacts.time.replaceAll("\u2060", "")}</span></h2>
             <address>
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>
