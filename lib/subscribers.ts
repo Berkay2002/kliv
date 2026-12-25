@@ -76,9 +76,10 @@ export async function storePendingEvent(event: calendar_v3.Schema$Event): Promis
       status: 'pending'
     };
     
-    await withRedis(redis => redis.hSet(PENDING_EVENTS_KEY, event.id || '', JSON.stringify(pendingEvent)));
+    // hSet answers 0 when the event already waited. Two watches overlap, and the administrator wants one mail.
+    const added = await withRedis(redis => redis.hSet(PENDING_EVENTS_KEY, event.id || '', JSON.stringify(pendingEvent)));
     console.log(`Pending event stored: ${event.summary} (${event.id})`);
-    return true;
+    return added > 0;
   } catch (error) {
     console.error('Error storing pending event:', error);
     return false;
