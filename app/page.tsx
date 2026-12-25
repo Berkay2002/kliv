@@ -1,213 +1,212 @@
-'use client';
+import Image, { getImageProps } from "next/image"
+import Link from "next/link"
+import type { CSSProperties } from "react"
+import { homePage } from "@/config/content"
+import { KlivFallback } from "@/components/klivet/KlivFallback"
+import { MejlForm } from "@/components/klivet/MejlForm"
+import { Vecka } from "@/components/klivet/Vecka"
 
-import React from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { Button } from "@/components/ui/button";
-import { OptimizedImageSlider } from '@/components/OptimizedImageSlider';
-import Head from 'next/head';
-import MobileOptimizedTeamSection from '@/components/MobileOptimizedTeamSection';
-import { SubscriptionForm } from '@/components/SubscriptionForm';
-import { KlivBentoGrid } from '@/components/KlivBentoGrid';
-import { organizationInfo, homePage, teamMembers, getTeamMemberAvatar } from '@/config/content';
+const { hero, safety, judo, trainer, firstTime, holiday } = homePage
 
-// Structured data for the organization
-const organizationSchema = {
-  "@context": "https://schema.org",
-  "@type": "SportsOrganization",
-  "name": organizationInfo.name,
-  "description": organizationInfo.description,
-  "url": "https://www.kliv-if.se",
-  "logo": "https://www.kliv-if.se/logo/logo-black.png",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": organizationInfo.address.street,
-    "addressLocality": organizationInfo.address.city,
-    "postalCode": organizationInfo.address.postalCode,
-    "addressCountry": "SE"
-  },
-  "contactPoint": {
-    "@type": "ContactPoint",
-    "telephone": organizationInfo.contact.phone,
-    "contactType": "customer service",
-    "email": organizationInfo.contact.email
-  },
-  "sameAs": [
-    organizationInfo.socialMedia.facebook,
-    organizationInfo.socialMedia.instagram,
-  ]
-};
+const i = (index: number) => ({ "--i": index }) as CSSProperties
 
-// Import icons
-import {
-  ArrowRight as ArrowRightIcon,
-} from 'lucide-react';
-
-// Type definitions
-interface Member {
-  id: number;
-  name: string;
-  role: string;
-  email: string;
-  image: string;
-  description?: string;
+/** SAMPLE DATA for the design only. The real activity comes from Google Calendar. */
+const SAMPLE_ACTIVITY = {
+  title: "Idrottsdag",
+  weekday: 2,
+  date: "Onsdag 3 mars",
+  time: "10.00–15.00",
+  place: "Kärsbyhallen, Norsborg",
 }
 
+function HeroPhoto() {
+  const wide = getImageProps({ src: hero.image, alt: "", fill: true, sizes: "max(100vw, 134svh)", quality: 75 }).props
+  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, sizes: "100vw", quality: 75 }).props
+  return (
+    <picture>
+      <source media="(max-width: 1023px)" srcSet={tall.srcSet} sizes={tall.sizes} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="async" />
+    </picture>
+  )
+}
 
-// FeatureCard component - Now uses theme variables with red accents
-
-// Team members from content config
-const members: Member[] = teamMembers.map((member, index) => ({
-  id: index + 1,
-  name: member.name,
-  role: member.role,
-  email: member.email,
-  image: getTeamMemberAvatar(member),
-}));
-
-function HomePage() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ tomt?: string }> }) {
+  const activity = (await searchParams).tomt === "1" ? null : SAMPLE_ACTIVITY
 
   return (
-    <>
-      <Head>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
-      </Head>
-      <div className="min-h-screen bg-background">
-        
-        {/* Hero Section with Optimized Image Slider */}
-        <section className="h-screen flex items-center justify-center text-center overflow-hidden -mt-24 pt-24">
-          <OptimizedImageSlider
-            images={homePage.hero.images.landscape}
-            mobileImages={homePage.hero.images.portrait}
-            className="absolute inset-0 w-full h-screen"
-            overlayClassName="bg-black/40 dark:bg-black/60"
-            autoplay={true}
-            interval={5000}
-          >
-            {/* Content */}
-            <div className="flex items-center justify-center h-full">
-              <div className="container mx-auto px-4 py-16">
-                <div className="flex flex-col items-center justify-center max-w-4xl mx-auto">
-                  {/* Logo */}
-                  <div className="mb-8">
-                    <Image
-                      src="/logo/transparant-text-vit.svg"
-                      alt="Kliv Idrottsförening Logo"
-                      width={600}
-                      height={200}
-                      className="w-80 h-auto md:w-96 lg:w-[20rem] xl:w-[24rem] drop-shadow-2xl"
-                      priority
-                    />
-                  </div>
-                  
-                  {/* Buttons */}
-                  <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm mx-auto">
-                    <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground text-lg w-full shadow-xl" aria-label="Kontakta oss">
-                      <Link href="/kontakta-oss" className="flex items-center justify-center">
-                          Kontakta oss <ArrowRightIcon className="ml-2 h-5 w-5" aria-hidden="true" />
-                      </Link>
-                    </Button>
-                    <Button asChild variant="outline" size="lg" className="w-full sm:w-auto bg-white/10 backdrop-blur-sm border-white/20 text-white hover:bg-white/20 shadow-xl text-lg" aria-label="Se våra lovaktiviteter">
-                      <Link
-                        href="/lovaktiviteter"
-                        className="flex items-center justify-center"
-                      >
-                        Våra Lovaktiviteter
-                      </Link>
-                    </Button>
-                  </div>
+    <div className="klivet">
+      <KlivFallback />
+
+      <section className="hero" data-kliv="">
+        <div className="hero-scen" role="img" aria-label={hero.imageAlt}>
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <div key={n} className="stolpe" style={i(n)}>
+              <div className="fonster">
+                <div className="motvikt">
+                  <HeroPhoto />
                 </div>
               </div>
             </div>
-          </OptimizedImageSlider>
-        </section>
-
-        {/* Gradient from Hero to About Sections where it transitions from the background color of the Hero section to the background color of the About section. */}
-        <div className="w-full h-16 md:h-24 bg-linear-to-b from-transparent to-muted"></div>
-
-        {/* About Section - Uses 'bg-muted' */}
-        <section className="py-16 md:py-24 bg-muted">
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto text-center">
-              <div className="mb-8">
-                <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">{homePage.whoWeAre.title}</h2>
-                {/* Red accent line under title */}
-                <div className="w-24 h-1 bg-linear-to-r from-transparent via-kliv-red to-transparent mx-auto"></div>
-              </div>
-              <p className="text-lg md:text-xl text-muted-foreground leading-relaxed mb-8">
-                {homePage.whoWeAre.description}
-              </p>
-            </div>
+          ))}
+        </div>
+        <div className="hero-text">
+          <h1>
+            {hero.titleLines.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
+          </h1>
+          <p className="hero-fakta">
+            <strong>{hero.when}</strong>
+            <span>{hero.where}</span>
+            <span>{hero.free}</span>
+          </p>
+          <div className="hero-knappar">
+            <Link href={hero.primary.href} className="knapp knapp-rod">
+              <span>{hero.primary.label}</span>
+            </Link>
+            <Link href={hero.secondary.href} className="knapp knapp-linje">
+              <span>{hero.secondary.label}</span>
+            </Link>
           </div>
-        </section>
+        </div>
+        <div className="hero-trygg">
+          <p className="stor">{safety.title}</p>
+          <p>{safety.text}</p>
+        </div>
+      </section>
 
-        {/* Gradient from About to Bento Grid Sections */}
-        <div className="w-full h-16 md:h-24 bg-linear-to-b from-muted to-background"></div>
-
-        {/* Bento Grid Section - Replaces Features */}
-        <KlivBentoGrid />
-
-        {/* Gradient from Bento Grid to Mission Sections */}
-        <div className="w-full h-16 md:h-24 bg-linear-to-b from-background to-muted"></div>
-
-        {/* Mission Section - Uses 'bg-muted' */}
-        <section className="py-16 md:py-24 bg-muted">
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl mx-auto text-center">
-              <div className="mb-8">
-                <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">{homePage.mission.title}</h2>
-                {/* Red accent line under title */}
-                <div className="w-24 h-1 bg-linear-to-r from-transparent via-kliv-red to-transparent mx-auto"></div>
-              </div>
-              <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
-                {homePage.mission.description}
-              </p>
-            </div>
+      <section className="judo" id="judo" data-kliv="">
+        <Vecka days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="judo-vecka">
+          <div className="judo-fakta">
+            <h2>
+              {judo.day} <span>{judo.time}</span>
+            </h2>
+            <address className="judo-plats">
+              <p className="mellan">{judo.venue}</p>
+              <p>{judo.address}</p>
+              <p>{judo.walk}</p>
+              <a href={judo.map.href} className="lank">{judo.map.label}</a>
+            </address>
+            <dl className="judo-pris">
+              {judo.prices.map((price) => (
+                <div key={price.amount}>
+                  <dt>{price.amount}</dt>
+                  <dd>{price.text}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </section>
+        </Vecka>
+        <p className="stor judo-fritt">
+          {judo.freedom.map((line) => (
+            <span key={line}>{line} </span>
+          ))}
+        </p>
+      </section>
 
-        {/* Gradient from Mission to Team Sections where it transitions from the background color of the Mission section to the background color of the Team section. */}
-        <div className="w-full h-16 md:h-24 bg-linear-to-b from-muted to-background"></div>
+      <section className="tranare" data-kliv="">
+        <div className="tranare-bild" role="img" aria-label={trainer.imageAlt}>
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="stolpe" style={i(n)}>
+              <div className="fonster">
+                <div className="motvikt">
+                  <Image src={trainer.image} alt="" fill sizes="(max-width: 767px) 110vw, 60vw" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="tranare-text">
+          <h2 className="rubrik">{trainer.name}</h2>
+          <p className="mellan">{trainer.role}</p>
+          {trainer.text.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      </section>
 
-        {/* Team Section - Uses 'bg-background' */}
-        <MobileOptimizedTeamSection members={members} />
+      <section className="forsta" data-kliv="">
+        <h2 className="rubrik">{firstTime.title}</h2>
+        <ol className="forsta-steg">
+          {firstTime.steps.map((step, n) => (
+            <li key={step.title} style={i(n)}>
+              <span className="forsta-stolpe" aria-hidden="true">
+                <span>{n + 1}</span>
+              </span>
+              <div>
+                <h3 className="mellan">{step.title}</h3>
+                <p>{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <Link href={hero.primary.href} className="knapp knapp-rod forsta-knapp">
+          <span>{hero.primary.label}</span>
+        </Link>
+      </section>
 
-        {/* Gradient from Team to Newsletter Sections */}
-        <div className="w-full h-16 md:h-24 bg-linear-to-b from-background to-muted"></div>
+      <section className="lov" id="lov" data-kliv="">
+        <div className="lov-scen">
+          <ul className="lov-stolpar">
+            {holiday.sports.map((sport, n) => (
+              <li key={sport.name} className="lov-stolpe" style={{ ...i(n), "--k": n % 3 } as CSSProperties}>
+                <div className="fonster">
+                  <div className="motvikt">
+                    <Image
+                      src={sport.image}
+                      alt={sport.alt}
+                      fill
+                      sizes={sport.image.includes("Landscape") ? "(max-width: 1023px) 160vw, 75vw" : "(max-width: 1023px) 70vw, 35vw"}
+                      style={{ objectPosition: sport.focus }}
+                    />
+                  </div>
+                </div>
+                <span className="lov-namn">{sport.name}</span>
+              </li>
+            ))}
+          </ul>
+          <h2 className="jatte lov-rubrik">
+            {holiday.titleLines.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
+          </h2>
+        </div>
+      </section>
 
-        {/* Newsletter Section - Uses 'bg-muted' */}
-        <section className="py-16 md:py-24 bg-muted relative">
-          {/* Red accent gradient backgrounds */}
-          <div className="absolute top-0 left-0 w-32 h-32 bg-linear-to-br from-kliv-red/10 to-transparent blur-3xl"></div>
-          <div className="absolute bottom-0 right-0 w-40 h-40 bg-linear-to-tl from-kliv-red/10 to-transparent blur-3xl"></div>
-          
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="max-w-2xl mx-auto text-center">
-              <div className="mb-8">
-                <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">{homePage.newsletter.title}</h2>
-                {/* Red accent line under title */}
-                <div className="w-24 h-1 bg-linear-to-r from-transparent via-kliv-red to-transparent mx-auto mb-6"></div>
-                <p className="text-lg text-muted-foreground leading-relaxed mb-8">
-                  {homePage.newsletter.description}
+      <section className="nasta" data-kliv="">
+        <div className="nasta-om">
+          <p className="stor">{holiday.text}</p>
+          <p>{holiday.noDemands}</p>
+        </div>
+        <div className="nasta-aktivitet">
+          <Vecka days={["mån 1", "tis 2", "ons 3", "tor 4", "fre 5"]} active={activity?.weekday} className="nasta-vecka" />
+          <div className="nasta-text">
+            {activity ? (
+              <>
+                <h3>{holiday.nextTitle}</h3>
+                <p className="rubrik">{activity.date}</p>
+                <p className="mellan">
+                  {activity.title}, {activity.time}
                 </p>
-              </div>
-              <div className="bg-card/50 backdrop-blur-sm border border-kliv-red/20 rounded-lg p-6 shadow-lg">
-                <SubscriptionForm />
-              </div>
-            </div>
+                <p>{activity.place}</p>
+                <p className="exempel">Exempel. Inte en riktig aktivitet.</p>
+              </>
+            ) : (
+              <>
+                <h3 className="rubrik">{holiday.emptyTitle}</h3>
+                <p className="mellan">
+                  Nästa lov är {holiday.nextBreak.name}, {holiday.nextBreak.dates}.
+                </p>
+              </>
+            )}
+            <Link href={holiday.all.href} className="lank">
+              {holiday.all.label}
+            </Link>
           </div>
-        </section>
-
-        {/* Gradient from Newsletter to Footer Sections */}
-        <div className="w-full h-16 md:h-24 bg-linear-to-b from-muted to-gray-50 dark:to-gray-850"></div>
-        
-      </div>
-    </>
-  );
-}
-
-export default function Home() {
-  return (
-    <HomePage />
-  );
+          <MejlForm />
+        </div>
+      </section>
+    </div>
+  )
 }
