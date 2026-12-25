@@ -41,6 +41,11 @@
     border: 0 solid var(--black);
   }
   .stairs a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+  /* The whole step can be tapped, and gets the frame. It stays clear of the thick lines and of the next step. */
+  .stairs a::after { content: ""; position: absolute; inset: -0.25rem 0 1rem calc(var(--thick) + 0.5rem); }
+  .stairs li:last-child a::after { bottom: -0.25rem; }
+  .stairs a:focus-visible { outline: none; }
+  .stairs a:focus-visible::after { outline: 3px solid var(--black); }
   .stairs li:last-child { padding-bottom: 0; }
   .stairs li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--thick); background: var(--black); }
   .stairs li:not(:last-child)::after {
@@ -83,6 +88,7 @@
   .ending p { margin-top: 1rem; }
   .ending .btn { margin-top: 1.75rem; }
 }
+@media (hover: hover) and (pointer: fine) { .stairs a:hover { text-decoration-thickness: 4px; } }
 @media (scripting: none) { .copy { display: none; } }
 
 .hall-map { width: 100%; background: var(--sage); }
@@ -142,9 +148,12 @@
     .trying { display: grid; padding-top: 11rem; }
     .trying > * { grid-area: 1 / 1; }
     .trying h2 { max-width: 9em; }
-    .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
+    .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; margin: 0; }
     .stairs li { margin: calc((4 - var(--i)) * var(--rise)) 0 0; padding: calc(var(--thick) + 1.25rem) 0 0 calc(var(--thick) + 0.75rem); }
     .stairs li:first-child { padding-left: 0; }
+    .stairs li a::after, .stairs li:last-child a::after { inset: calc(var(--thick) + 0.75rem) 0 -0.75rem calc(var(--thick) + 0.25rem); }
+    .stairs li:first-child a::after { left: -0.5rem; }
+    .stairs a:focus-visible::after { outline-offset: -3px; }
     .stairs li::before { inset: 0 0 auto; width: auto; height: var(--thick); }
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
