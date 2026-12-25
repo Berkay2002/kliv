@@ -111,7 +111,8 @@
   .hero {
     --bars: 6;
     --gap: 0.5rem;
-    --size: min(9.2vw, 16.5svh);
+    /* The headline ends before the first bar beside it, also when the text around it is made larger. */
+    --size: min(9.2vw, 16.5svh, (33.5vw - var(--edge)) / 3.32);
     --text-h: calc(var(--line) * 3 + 17rem);
   }
   /* From the first child in the row to the last, and from just above the heads. Two bars have no room for a child above
@@ -122,8 +123,13 @@
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
   .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0; }
   .hero .bar:nth-child(4), .hero .bar:nth-child(6) { --ahead: -0.38; }
-  .hero-facts { font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
+  .hero-facts { max-width: 58vw; font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
   .hero-actions { column-gap: 1.75rem; margin-top: 1.75rem; }
+  /* Text twice as large needs all of the left half. */
+  @container page (max-width: 39.99rem) {
+    .hero .bar:nth-child(3) { --rest: -3rem; }
+    .hero-facts { max-width: 45vw; }
+  }
   /* Here the text waits on the paper below the feet. */
   .safety { margin-top: 0; padding-block: calc(var(--foot) - var(--stage) + 3rem) 6rem; }
 }
@@ -133,7 +139,7 @@
 /* Monday steps all the way down to the floor. A foot in the air would leave a loose triangle under the header. */
 .judo .day[data-active] .day-bar { height: calc(100% + 100cqw * var(--tan)); }
 .judo-facts { grid-column: 2 / -1; grid-row: 2; display: grid; gap: 1.75rem; padding: 1.5rem 0 2.5rem 0.75rem; }
-.judo h2 { font-size: min(13.8vw, 5rem); line-height: 0.95; letter-spacing: -0.05em; }
+.judo h2 { font-size: min(13.8vw, 5rem, (100vw - 2 * var(--edge)) * 0.149); line-height: 0.95; letter-spacing: -0.05em; }
 .judo h2 span { display: block; }
 .judo .type-medium { text-wrap: balance; }
 .judo address p { text-wrap: balance; }
@@ -149,7 +155,7 @@
   .judo-facts { grid-template-columns: 1fr 1fr; gap: 2.5rem 2rem; padding: 2.5rem 0 3.5rem 1rem; }
   .judo-facts > :is(h2, .type-medium) { grid-column: 1 / -1; }
 }
-@media (min-width: 1024px) {
+@container page (min-width: 60rem) {
   .judo-facts { grid-template-columns: 1.25fr 1.35fr 1.1fr; gap: 3.5rem 3rem; padding-bottom: 5rem; }
   .judo-facts > .type-medium { grid-column: auto; }
   .judo h2 { font-size: 7.6vw; }
@@ -159,6 +165,14 @@
 /* Large text, or more space between letters: one thing under the other. */
 @container page (max-width: 47.99rem) {
   .judo-facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The narrowest phones with the largest text: Monday steps back, and the facts get the whole width. */
+@container page (max-width: 11.99rem) {
+  .judo-facts { grid-area: 2 / 1 / auto / -1; padding-left: 0; }
+  .judo .day[data-active] { grid-row: 1; }
+  .judo .day[data-active] .day-bar { height: var(--short); }
+  .first li { font-size: 1.125rem; }
 }
 
 /* ---------- 3. The first time: a wide photo, and then the steps ---------- */
