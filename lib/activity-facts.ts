@@ -8,6 +8,8 @@ type Facts = Pick<Activity, 'age' | 'price' | 'signup'>
 
 function readAge(typed: string): string {
   if (/^alla( barn)?$/i.test(typed)) return 'alla barn'
+  const [, youngest] = /^från\s*(\d{1,2})(?:\s*år)?$/i.exec(typed) ?? []
+  if (youngest) return `från ${Number(youngest)}`
   const [, from, to] = /^(\d{1,2})\s*(?:[-–—]|till)\s*(\d{1,2})(?:\s*år)?$/i.exec(typed) ?? []
   return Number(from) < Number(to) ? `${Number(from)}-${Number(to)}` : ''
 }
@@ -28,11 +30,11 @@ export const readFacts = ({ age, price, signup }: Facts): Facts => ({
 /** One such activity, and the pages can't say that all of them are free. */
 export const costsMoney = ({ price }: Pick<Facts, 'price'>) => Number(price) > 0
 
-/** `7–12 år. Gratis. Anmälan behövs inte.` No line ends inside "7–12 år". Empty when the club has filled in nothing. */
+/** `7–12 år. Gratis. Anmälan behövs inte.` or `Från 7 år.` No line ends inside "7–12 år". Empty when the club has filled in nothing. */
 export function factLine({ age, price, signup }: Facts): string {
   const texts = activityPage.facts
   return [
-    age === 'alla barn' ? texts.allAges : age && `${age.replace(/[-–]/, '\u2060–\u2060')} ${texts.years}`,
+    age === 'alla barn' ? texts.allAges : age && `${age.replace(/[-–]/, '\u2060–\u2060').replace('från', texts.from)} ${texts.years}`,
     price === '0' ? texts.free : price && `${texts.costs} ${Number(price).toLocaleString('sv-SE')} kr`,
     signup && (signup === 'no' ? texts.noSignup : texts.signup),
   ].filter(Boolean).map(fact => `${fact}.`).join(' ').replace(/(\d) (?=år|kr)/g, '$1\u00a0')

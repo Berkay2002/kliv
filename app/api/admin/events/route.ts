@@ -104,7 +104,7 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
     errors[name] = 'Den tiden har redan varit.'
   }
   if (!activity.location) errors.location = 'Skriv var aktiviteten är.'
-  if (typed.age && !activity.age) errors.age = 'Skriv till exempel 7–12 eller alla barn.'
+  if (typed.age && !activity.age) errors.age = 'Skriv till exempel 7–12, från 7 eller alla barn.'
   if (typed.price && !activity.price) errors.price = 'Skriv bara hela kronor. Skriv 0 om det är gratis.'
   if (!activity.text) errors.text = 'Skriv vad som händer.'
   if (activity.image && !isAllowedImage(activity.image)) errors.image = 'Bilden måste laddas upp här eller finnas på webbplatsen.'

@@ -15,6 +15,7 @@ describe('what parents ask about an activity', () => {
     expect(factLine({ age: '7-12', price: '0', signup: 'no' })).toBe('7\u2060–\u206012\u00a0år. Gratis. Anmälan behövs inte.')
     expect(factLine({ age: 'alla barn', price: '1500', signup: 'yes' })).toBe('Alla barn. Kostar 1\u00a0500\u00a0kr. Anmälan behövs.')
     expect(factLine({ ...empty, price: '50' })).toBe('Kostar 50\u00a0kr.')
+    expect(factLine({ ...empty, age: 'från 7' })).toBe('Från 7\u00a0år.')
     expect(factLine(empty)).toBe('')
   })
 
@@ -22,7 +23,8 @@ describe('what parents ask about an activity', () => {
     const read = (name: 'age' | 'price', typed: string) => readFacts({ ...empty, [name]: typed })[name]
     for (const age of ['7-12', '7–12', ' 7 – 12 år ', '7 till 12', '07-12']) expect(read('age', age), age).toBe('7-12')
     for (const age of ['alla', 'Alla barn']) expect(read('age', age), age).toBe('alla barn')
-    for (const age of ['', '7', '12-7', 'ledare 16-20', '7-12 och 13-15', 'från 7 år']) expect(read('age', age), age).toBe('')
+    for (const age of ['från 7', 'Från 7 år', 'från 07']) expect(read('age', age), age).toBe('från 7')
+    for (const age of ['', '7', '12-7', 'ledare 16-20', '7-12 och 13-15', 'från 7 till', 'från sju']) expect(read('age', age), age).toBe('')
     for (const [typed, price] of [['0', '0'], ['gratis', '0'], ['50', '50'], ['50 kr', '50'], ['050', '50'], ['50:-', '50']]) expect(read('price', typed), typed).toBe(price)
     for (const price of ['', '-50', '50-100', '49,50', 'gratis fika', '1e3']) expect(read('price', price), price).toBe('')
     expect(readFacts({ ...empty, signup: 'maybe' })).toEqual(empty)

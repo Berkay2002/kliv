@@ -136,7 +136,7 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
         <fieldset className="activity-part">
           <legend>Ålder, pris och anmälan</legend>
           <p>Det du lämnar tomt visas inte på sidan.</p>
-          <Field name="age" label="Ålder" hint="Till exempel 7–12 eller alla barn" defaultValue={initial.age} autoComplete="off" />
+          <Field name="age" label="Ålder" hint="Till exempel 7–12, från 7 eller alla barn" defaultValue={initial.age} autoComplete="off" />
           <Field name="price" label="Pris i kronor" hint="Skriv 0 om det är gratis" inputMode="numeric" defaultValue={initial.price} autoComplete="off" />
           <Field as="select" name="signup" label="Anmälan" defaultValue={initial.signup}>
             <option value="">Inte ifyllt</option>
