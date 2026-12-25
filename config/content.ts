@@ -182,6 +182,7 @@ export const judoPage = {
     age: { text: "Judon är för barn 7–12 år. Är barnet yngre eller äldre?", link: "Skriv ändå, så svarar vi." },
     start: "Då börjar träningen.",
     end: "Då slutar träningen.",
+    freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
     findUs: "Så hittar du hit",
   },
 
@@ -189,7 +190,6 @@ export const judoPage = {
     titleLines: ["Prova gratis.", `Sedan ${judoFacts.price} per termin.`],
     text: "Medlemskap ingår i priset. Ett år har två terminer.",
     payment: "Så betalar du",
-    freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
   },
 
   firstTime: {

@@ -50,6 +50,7 @@ export default function JudoPage() {
               <p>{address.street}, {address.city}</p>
               <a href="#hitta" className="link">{training.findUs}</a>
             </address>
+            <p className="type-medium training-freedom">{training.freedom}</p>
           </div>
         </Week>
       </section>
@@ -71,7 +72,6 @@ export default function JudoPage() {
         <h2 className="type-title lines">{lines(price.titleLines)}</h2>
         <p>{price.text}</p>
         <a href="#betala" className="link">{price.payment}</a>
-        <p className="type-large lines price-freedom">{lines(price.freedom)}</p>
       </section>
 
       <section className="trying">

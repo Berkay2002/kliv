@@ -26,6 +26,7 @@
   .training-start { margin-top: 1.5rem; }
   .training-end { margin-top: 1rem; }
   .training-place { margin-top: 2rem; }
+  .training-freedom { margin-top: 1.5rem; }
 
   /* ---------- Safe, and with whom ---------- */
   .coach { padding-top: 8rem; }
@@ -38,8 +39,6 @@
   /* ---------- Price ---------- */
   .price { padding: 6rem var(--edge) 0; }
   .price h2 + p { margin-top: 1rem; text-wrap: balance; }
-  .price-freedom { margin-top: 4rem; }
-  .price-freedom span + span { margin-top: 0.4em; }
 
   /* ---------- The first time, as a staircase. On phones it leads down, on computers up. ---------- */
   .trying { padding: 6rem var(--edge) 0; }
@@ -135,10 +134,11 @@
   .judo-page {
     .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
     .training h2, .training-age { grid-column: 1 / -1; }
-    .training-start, .training-end, .training-place { margin: 0; }
+    .training-start, .training-end, .training-place, .training-freedom { margin: 0; }
     .training-end { grid-row: 4; }
     .training-age { max-width: 34rem; margin-top: -1.75rem; }
-    .training-place { grid-area: 3 / 2 / 5; }
+    .training-place { grid-area: 3 / 2; }
+    .training-freedom { max-width: 24rem; }
     /* The promise fills the space beside the trainer's photo, from its top. The trainer stands at its foot. */
     .coach { display: grid; grid-template: auto 1fr / 50vw minmax(0, 1fr); gap: 3rem 2rem; }
     .coach-photo { grid-area: 1 / 1 / 3; height: 100%; object-fit: cover; object-position: 50% 0; }
@@ -158,7 +158,6 @@
 
     .training { padding-top: 7rem; }
     .price { padding-top: 11rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
-    .price-freedom { margin-top: 7rem; }
 
     .trying { display: grid; padding-top: 11rem; }
     .trying > * { grid-area: 1 / 1; }
