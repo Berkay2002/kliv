@@ -126,8 +126,10 @@ export function Form({ action, button, buttonColor = "black", children, classNam
       onDone?.(result)
     } else {
       const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
-      if (wrong) wrong.focus()
-      else {
+      if (wrong) {
+        wrong.focus()
+        wrong.scrollIntoView({ block: "center" }) // Safari only moves the focus.
+      } else {
         // The message stands under the button, which can be the last thing on a small screen.
         const message = form.querySelector<HTMLElement>(".form-answer")!
         message.scrollIntoView({ block: "nearest" })
