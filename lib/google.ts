@@ -1,4 +1,5 @@
 import { createHmac, createSign, randomUUID } from 'node:crypto'
+import { siteUrl } from './site'
 
 /**
  * The few Google Calendar calls the site needs, over plain fetch.
@@ -131,7 +132,8 @@ export function calendarWebhookToken(): string | undefined {
 
 /** Asks Google to call our webhook when the calendar changes. A watch lives for a week at most. */
 export async function watchCalendar(): Promise<{ expiration: string }> {
-  const address = process.env.GOOGLE_WEBHOOK_URL ?? `${setting('NEXT_PUBLIC_SITE_URL')}/api/google-calendar-webhook`
+  // An empty line in the settings, as in .env.example, counts as missing.
+  const address = process.env.GOOGLE_WEBHOOK_URL || `${siteUrl}/api/google-calendar-webhook`
   return asServiceAccount('POST', eventsUrl('/watch'), {
     id: randomUUID(),
     type: 'web_hook',

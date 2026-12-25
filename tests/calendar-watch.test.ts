@@ -1,0 +1,39 @@
+import { generateKeyPairSync } from 'node:crypto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+const google = vi.fn()
+
+const renew = async () => {
+  vi.resetModules() // The settings are read when the modules load.
+  const { GET } = await import('@/app/api/setup-calendar-watch/route')
+  return GET(new Request('https://example.com/api/setup-calendar-watch', { headers: { authorization: 'Bearer cron-secret' } }))
+}
+/** What Google was asked to call. */
+const watch = () => JSON.parse(google.mock.calls.find(([url]) => String(url).endsWith('/watch'))![1].body)
+
+beforeEach(() => {
+  vi.unstubAllEnvs()
+  for (const [name, value] of Object.entries({
+    CRON_SECRET: 'cron-secret', GOOGLE_CALENDAR_ID: 'calendar', GOOGLE_SERVICE_ACCOUNT_EMAIL: 'robot@example.com',
+    GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: privateKey, GOOGLE_WEBHOOK_URL: '', NEXT_PUBLIC_SITE_URL: 'https://www.klivif.se',
+  })) vi.stubEnv(name, value)
+  google.mockReset().mockImplementation(async (url: string) => Response.json(url.includes('token') ? { access_token: 'x' } : { expiration: '1' }))
+  vi.stubGlobal('fetch', google)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+describe('the calendar watch', () => {
+  it.each([
+    ['our own address when no other is set', '', 'https://www.klivif.se', 'https://www.klivif.se/api/google-calendar-webhook'],
+    // Google doesn't follow the redirect that a double slash gives.
+    ['one slash when the site is set with a slash at the end', '', 'https://www.klivif.se/', 'https://www.klivif.se/api/google-calendar-webhook'],
+    ['the live site when no address is set', '', '', 'https://www.klivif.se/api/google-calendar-webhook'],
+    ['the other address when there is one', 'https://test.example/hook', 'https://www.klivif.se', 'https://test.example/hook'],
+  ])('calls %s', async (_, webhook, site, address) => {
+    vi.stubEnv('GOOGLE_WEBHOOK_URL', webhook)
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', site)
+    expect((await renew()).status).toBe(200)
+    expect(watch()).toMatchObject({ address, type: 'web_hook', token: expect.stringMatching(/^[0-9a-f]{64}$/) })
+  })
+})

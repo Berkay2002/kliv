@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer'
 
-const port = Number(process.env.EMAIL_PORT ?? 587)
+const port = Number(process.env.EMAIL_PORT || 587)
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
@@ -49,7 +49,7 @@ export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeU
   const address = (value: string) => ({ name: '', address: value }) // an object is never parsed as a list
   try {
     await transporter.sendMail({
-      from: { name: 'Kliv IF', address: process.env.EMAIL_USER ?? 'kontakt@klivif.se' },
+      from: { name: 'Kliv IF', address: process.env.EMAIL_USER || 'kontakt@klivif.se' },
       to: address(to),
       subject,
       text,
