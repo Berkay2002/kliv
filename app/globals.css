@@ -447,6 +447,28 @@ a.header-menu { display: none; }
   }
 }
 
+/* ---------- High contrast ----------
+ * The visitor has chosen their own colours, and the browser removes all backgrounds. The shapes that say something get the
+ * visitor's colours instead: red becomes the colour of links, black the colour of text. */
+@media (forced-colors: active) {
+  .btn, .day, .activity-date, .holiday-tab, .page-head-cut i, .stairs li::before, .stairs li::after {
+    --paper: Canvas;
+    --black: CanvasText;
+    --sage: CanvasText;
+    --grey: GrayText;
+    --red: LinkText;
+    --red-dark: LinkText;
+    forced-color-adjust: none;
+  }
+  .btn-black:hover { --btn-color: CanvasText; }
+  .menu .btn:focus-visible { outline-color: CanvasText; }
+  .week:not(:has([data-active])) .day { color: Canvas; }
+  .field select { appearance: auto; padding-right: 1rem; background-image: none; }
+  .field [aria-invalid="true"] { border-width: 4px; }
+  .field-error path { fill: CanvasText; }
+  .field-error path + path { stroke: Canvas; }
+}
+
 /* ---------- Print, for the legal texts ---------- */
 @media print {
   .header, .footer, .page-head-cut, .text-contents, .skip { display: none; }
