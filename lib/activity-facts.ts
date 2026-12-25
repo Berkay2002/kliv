@@ -16,8 +16,8 @@ function readAge(typed: string): string {
 
 function readPrice(typed: string): string {
   if (/^gratis$/i.test(typed)) return '0'
-  const [, kronor] = /^(\d{1,5})(?:\s*(?:kr|kronor|:-))?$/i.exec(typed) ?? []
-  return kronor ? String(Number(kronor)) : ''
+  const [, kronor] = /^(\d{1,5}|\d{1,2}\s\d{3})(?:\s*(?:kr|kronor|:-))?$/i.exec(typed) ?? []
+  return kronor ? String(Number(kronor.replace(/\s/, ''))) : ''
 }
 
 /** The three facts in the form that the calendar keeps. One that isn't filled in, or can't be read, is empty. */

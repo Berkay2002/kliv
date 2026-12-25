@@ -25,8 +25,8 @@ describe('what parents ask about an activity', () => {
     for (const age of ['alla', 'Alla barn']) expect(read('age', age), age).toBe('alla barn')
     for (const age of ['från 7', 'Från 7 år', 'från 07']) expect(read('age', age), age).toBe('från 7')
     for (const age of ['', '7', '12-7', 'ledare 16-20', '7-12 och 13-15', 'från 7 till', 'från sju']) expect(read('age', age), age).toBe('')
-    for (const [typed, price] of [['0', '0'], ['gratis', '0'], ['50', '50'], ['50 kr', '50'], ['050', '50'], ['50:-', '50']]) expect(read('price', typed), typed).toBe(price)
-    for (const price of ['', '-50', '50-100', '49,50', 'gratis fika', '1e3']) expect(read('price', price), price).toBe('')
+    for (const [typed, price] of [['0', '0'], ['gratis', '0'], ['50', '50'], ['50 kr', '50'], ['050', '50'], ['50:-', '50'], ['1 000', '1000'], ['1\u00a0500 kr', '1500'], ['1\u202f500', '1500'], ['12\u2009000:-', '12000']]) expect(read('price', typed), typed).toBe(price)
+    for (const price of ['', '-50', '50-100', '49,50', 'gratis fika', '1e3', '1 00', '1 0000', '100 200 300']) expect(read('price', price), price).toBe('')
     expect(readFacts({ ...empty, signup: 'maybe' })).toEqual(empty)
   })
 
