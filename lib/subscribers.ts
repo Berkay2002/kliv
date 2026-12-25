@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
 import { seriesId } from './google'
 
+type Redis = ReturnType<typeof newClient>
 const newClient = () =>
   createClient({
     url: process.env.REDIS_URL,
@@ -10,7 +11,7 @@ const newClient = () =>
     disableOfflineQueue: true,
   })
 
-let sharedClient: ReturnType<typeof newClient> | undefined
+let sharedClient: Redis | undefined
 
 function getClient() {
   if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
@@ -31,7 +32,7 @@ const REDIS_DEADLINE_MS = 4000
 let connecting: Promise<unknown> | null = null
 
 /** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
-async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promise<T>): Promise<T> {
+async function withRedis<T>(work: (redis: Redis) => Promise<T>): Promise<T> {
   const client = getClient()
   let timer: NodeJS.Timeout | undefined
   const deadline = new Promise<never>((_, reject) => {
@@ -62,6 +63,8 @@ async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promi
 const SUBSCRIBERS = 'email_subscribers'
 /** Hash from address to the random token in that person's unsubscribe links. */
 const TOKENS = 'subscriber_tokens'
+/** Hash from token to address, the other way round, so that one person is found without reading everyone. */
+const OWNERS = 'token_owners'
 /** Hash whose keys are the calendar events (or weekly series) that wait for the administrator's decision about a mail. */
 const PENDING = 'pending_events'
 /** Set of events that have been decided, so that one activity is never mailed twice. */
@@ -79,7 +82,8 @@ const newToken = () => randomBytes(24).toString('base64url')
 export async function addSubscriber(email: string): Promise<string | null> {
   return withRedis(async redis => {
     // All or nothing, and an address that already has a token keeps it.
-    const [added, , token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
+    const [added, isNew, token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
+    if (isNew && token) await redis.hSet(OWNERS, token, email)
     return added > 0 ? token : null
   })
 }
@@ -118,12 +122,27 @@ export async function getSubscribers(): Promise<{ email: string; token: string }
   })
 }
 
+/** Fills in the owners of tokens that lack one: from before OWNERS, and if the server stopped between two steps. */
+async function findOwners(redis: Redis) {
+  const owners = Object.entries(await redis.hGetAll(TOKENS)).map(([email, token]) => [token, email] as const)
+  if (owners.length > 0) await redis.hSet(OWNERS, Object.fromEntries(owners))
+  // Whoever left in the meantime must not come back.
+  const still = await redis.hGetAll(TOKENS)
+  const gone = owners.filter(([, email]) => !still[email]).map(([token]) => token)
+  if (gone.length > 0) await redis.hDel(OWNERS, gone)
+}
+let findingOwners: Promise<void> | null = null
+
 /** Removes the person who owns the token. False when nobody does, for example because they already left. */
 export async function unsubscribe(token: string): Promise<boolean> {
   return withRedis(async redis => {
-    const owner = Object.entries(await redis.hGetAll(TOKENS)).find(([, value]) => value === token)?.[0]
+    let owner = await redis.hGet(OWNERS, token)
+    if (!owner && (await redis.hLen(OWNERS)) < (await redis.hLen(TOKENS))) {
+      await (findingOwners ??= findOwners(redis).finally(() => { findingOwners = null }))
+      owner = await redis.hGet(OWNERS, token)
+    }
     if (!owner) return false
-    await redis.multi().sRem(SUBSCRIBERS, owner).hDel(TOKENS, owner).exec()
+    await redis.multi().sRem(SUBSCRIBERS, owner).hDel(TOKENS, owner).hDel(OWNERS, token).exec()
     return true
   })
 }

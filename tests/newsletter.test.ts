@@ -239,6 +239,26 @@ describe('every mail to a subscriber', () => {
     expect(first).toEqual(second)
   })
 
+  it('has a link that works for people from before, and leaves nothing of them behind', async () => {
+    redis.reset()
+    // The first version of the site saved only the addresses. A later one saved a token for each, but not whose it was.
+    await redis.sAdd('email_subscribers', ['first@example.com', 'later@example.com', 'last@example.com'])
+    await redis.hSet('subscriber_tokens', { 'later@example.com': 'old-token', 'last@example.com': 'other-token' })
+    expect(await unsubscribeToken('wrong')).toBe(false)
+    expect(await Promise.all([unsubscribeToken('old-token'), unsubscribeToken('other-token')])).toEqual([true, true])
+    const [{ email, token }, ...others] = await getSubscribers()
+    expect([email, others]).toEqual(['first@example.com', []])
+    expect(await unsubscribeToken(token)).toBe(true)
+    expect([await redis.sCard('email_subscribers'), await redis.hLen('subscriber_tokens'), await redis.hLen('token_owners')]).toEqual([0, 0, 0])
+  })
+
+  it('never reads the whole list for a made-up token', async () => {
+    const readAll = vi.spyOn(redis, 'hGetAll')
+    for (let n = 0; n < 5; n++) expect(await unsubscribeToken(`wrong${n}`)).toBe(false)
+    expect(readAll).not.toHaveBeenCalled()
+    readAll.mockRestore()
+  })
+
   it('shows the form, and ends nothing, when the address is only opened', async () => {
     const [{ token }] = await getSubscribers()
     const response = openLink(new Request(`https://example.com/api/subscribers/unsubscribe?token=${token}`))

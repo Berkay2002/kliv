@@ -28,7 +28,8 @@ export function createFakeRedis() {
     hGet: async (key: string, field: string) => hash(key).get(field) ?? null,
     hExists: async (key: string, field: string) => Number(hash(key).has(field)),
     hKeys: async (key: string) => [...hash(key).keys()],
-    hDel: async (key: string, field: string) => Number(hash(key).delete(field)),
+    hLen: async (key: string) => hash(key).size,
+    hDel: async (key: string, field: string | string[]) => [field].flat().filter(name => hash(key).delete(name)).length,
     hSetNX: async (key: string, field: string, value: string) => Number(!hash(key).has(field) && !!hash(key).set(field, value)),
     hSet: async (key: string, field: string | Record<string, string>, value = '') => {
       for (const [name, text] of Object.entries(typeof field === 'string' ? { [field]: value } : field)) hash(key).set(name, text)
