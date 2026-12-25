@@ -383,9 +383,9 @@ export const adminPage = {
 export const sentPage = {
   title: "Tack!",
   text: "Vi har fått det du skickade.",
-  contact: "Har du skrivit till oss? Då svarar vi inom 2–3 arbetsdagar.",
-  trial: "Ska ditt barn prova judo? Vänta på vårt svar innan ni kommer.",
-  signup: "Vill du få mejl om lovaktiviteter? Då mejlar vi när nästa är klar.",
+  // En av de här två, beroende på formuläret
+  contact: "Vi svarar inom 2–3 arbetsdagar.",
+  signup: "Vi mejlar dig när det finns en ny lovaktivitet.",
   link: "Till startsidan",
 };
 

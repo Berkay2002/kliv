@@ -78,7 +78,7 @@ describe('POST /api/contact', () => {
 
   it('answers a form without JavaScript with a page', async () => {
     const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams(valid) }))
-    expect([response.status, response.headers.get('location')]).toEqual([303, '/tack'])
+    expect([response.status, response.headers.get('location')]).toEqual([303, '/tack?svar=200&amne=membership'])
   })
 
   it('tells the page for a form without JavaScript what was wrong and in which form, not what was written', async () => {
