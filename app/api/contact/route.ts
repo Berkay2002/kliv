@@ -1,7 +1,12 @@
-import { contactForm, organizationInfo } from '@/config/content'
-import { isEmailAddress, sendEmail } from '@/lib/email'
+import { contactForm, formTexts, organizationInfo } from '@/config/content'
+import { emailFault, sendEmail } from '@/lib/email'
 import { readForm } from '@/lib/forms'
 import { HONEYPOT } from '@/lib/honeypot'
+
+/** Longer than MAIL_DEADLINE_MS. */
+export const maxDuration = 30
+/** Some mail servers take the mail and confirm it many seconds later. The form in the browser waits 25 seconds. */
+const MAIL_DEADLINE_MS = 20_000
 
 const LIMITS = { name: 100, email: 254, phone: 40, message: 5000 }
 
@@ -17,8 +22,8 @@ export async function POST(request: Request) {
 
   const errors: Record<string, string> = {}
   if (!input.name) errors.name = fields.name.required
-  if (!input.email) errors.email = fields.email.required
-  else if (!isEmailAddress(input.email)) errors.email = fields.email.invalid
+  const fault = input.email ? emailFault(input.email) : fields.email.required
+  if (fault) errors.email = fault
   if (!subject) errors.subject = fields.subject.required
   // The trial has its own short form: the child's age instead of a message.
   const isTrial = subject?.value === 'prova-judo'
@@ -26,23 +31,28 @@ export async function POST(request: Request) {
   if (isTrial && !/^[1-9]\d?$/.test(age)) errors.age = fields.age.required
   if (!isTrial && !input.message) errors.message = fields.message.required
   for (const [name, limit] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
-    if (input[name].length > limit) errors[name] = `Skriv högst ${limit} tecken.`
+    const over = input[name].length - limit
+    if (over > 0) errors[name] = `Skriv högst ${limit} tecken. Ta bort ${over}.`
   }
   if (!subject || Object.keys(errors).length > 0) return reply(400, messages.invalid, errors)
 
-  const sent = await sendEmail({
+  const mail = sendEmail({
     to: organizationInfo.contact.email,
     replyTo: input.email,
-    subject: `${subject.label}: ${input.name}`,
+    subject: `${subject.label}${isTrial ? `, ${age} år` : ''}: ${input.name}`,
     text: [
-      `Ämne: ${subject.label}`,
-      `Namn: ${input.name}`,
-      `E-post: ${input.email}`,
-      input.phone && `Telefon: ${input.phone}`,
-      isTrial && `Barnets ålder: ${age} år`,
-      input.message ? `\n${input.message}\n` : '\n',
+      [
+        `Ämne: ${subject.label}`,
+        `Namn: ${input.name}`,
+        `E-post: ${input.email}`,
+        input.phone && `Telefon: ${input.phone}`,
+        isTrial && `Barnets ålder: ${age} år`,
+      ].filter(Boolean).join('\n'),
+      input.message,
       'Skickat från formuläret på webbplatsen. Svara på mejlet för att svara personen.',
-    ].filter(Boolean).join('\n'),
+    ].filter(Boolean).join('\n\n'),
   })
-  return sent === 'sent' ? reply(200, messages.success) : reply(503, messages.error)
+  const sent = await Promise.race([mail, new Promise<'unknown'>(resolve => setTimeout(resolve, MAIL_DEADLINE_MS, 'unknown'))])
+  if (sent === 'unknown') return reply(504, formTexts.unknown)
+  return sent === 'sent' ? reply(200, messages.success) : reply(503, formTexts.failed)
 }

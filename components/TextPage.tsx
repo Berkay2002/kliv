@@ -1,12 +1,9 @@
 import type { ReactNode } from "react"
 import type { LegalPage } from "@/config/legal"
 import { PageHead } from "./PageHead"
+import { withLinks } from "./with-links"
 
 const date = new Intl.DateTimeFormat("sv-SE", { dateStyle: "long", timeZone: "UTC" })
-
-/** An e-mail address in the text becomes a link. The capture group puts the addresses at the odd places. */
-const withLinks = (text: string) =>
-  text.split(/([\w.-]+@[\w-]+\.\w+)/).map((part, i) => (i % 2 ? <a key={i} href={`mailto:${part}`}>{part}</a> : part))
 
 /** Lines that start with "– " become one list. */
 function Text({ lines }: { lines: string[] }) {

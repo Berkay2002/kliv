@@ -179,7 +179,7 @@ export const judoPage = {
   training: {
     title: "Varje måndag",
     // Länken går till formuläret för att prova. Samma mening står där, vid barnets ålder.
-    age: { text: "Judon är för barn 7–12 år. Är barnet yngre eller äldre?", link: "Skriv ändå, så svarar vi." },
+    age: { text: "Judon är för barn 7–12 år. Yngre eller äldre?", link: "Skriv ändå." },
     start: "Då börjar träningen.",
     end: "Då slutar träningen.",
     freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
@@ -331,7 +331,10 @@ export const contactPage = {
   // Visas där formuläret var, när meddelandet är skickat
   thanks: {
     title: "Tack! Vi har fått ditt meddelande.",
-    text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
+    // Mellan de två raderna står adressen som personen skrev
+    to: "Vi svarar till",
+    when: "inom 2–3 arbetsdagar.",
+    wrongAddress: "Är adressen fel? Mejla oss på",
   },
 
   // Visas i stället när någon har tryckt på "Prova judo gratis"
@@ -341,14 +344,14 @@ export const contactPage = {
       description: `Boka en gratis träning i judo för barn 7–12 år. ${judoFacts.days} ${judoFacts.time} i Kärsbyhallen i Norsborg.`,
     },
     title: "Prova judo gratis",
+    after: `Sedan ${judoFacts.price} per termin.`,
     when: `${judoFacts.days} ${judoFacts.time}`,
     where: "Kärsbyhallen i Norsborg",
     button: "Boka gratis träning",
+    // Står med stor text både före och efter att formuläret är skickat
+    wait: "Vänta på vårt svar innan ni kommer.",
     answer: "Vi svarar inom 2–3 arbetsdagar.",
     thanks: {
-      title: "Tack! Vi har fått ditt meddelande.",
-      text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
-      wait: "Vänta på vårt svar innan ni kommer.",
       training: "Då tränar vi",
     },
   },
@@ -384,16 +387,31 @@ export const adminPage = {
 export const sentPage = {
   title: "Tack!",
   text: "Vi har fått det du skickade.",
-  contact: "Har du skrivit till oss? Då svarar vi inom 2–3 arbetsdagar.",
-  trial: "Ska ditt barn prova judo? Vänta på vårt svar innan ni kommer.",
-  signup: "Vill du få mejl om lovaktiviteter? Då mejlar vi när nästa är klar.",
+  // En av de här två, beroende på formuläret
+  contact: "Vi svarar inom 2–3 arbetsdagar.",
+  signup: "Vi mejlar dig när det finns en ny lovaktivitet.",
   link: "Till startsidan",
 };
 
 export const notSentPage = {
   title: "Det gick inte att skicka",
-  text: "Gå tillbaka till formuläret i din webbläsare. Titta på fälten och försök igen.",
+  // När något i formuläret var fel. Sedan kommer en lista med det som ska ändras.
+  text: "Något behöver ändras:",
+  causes: {
+    name: "Skriv ditt namn.",
+    email: "Skriv hela din e-postadress, till exempel namn@exempel.se.",
+    subject: "Välj vad det gäller.",
+    age: "Skriv barnets ålder med siffror, till exempel 8.",
+    message: "Skriv ett meddelande på högst 5000 tecken.",
+    phone: "Skriv ett telefonnummer på högst 40 tecken.",
+  },
+  back: "Gå bakåt i din webbläsare. Då finns det du skrev kvar.",
+  // När felet är hos oss
+  failed: "Felet är hos oss. Vänta en stund och försök igen.",
   email: "Går det inte ändå? Mejla oss.",
+  // När ingen vet om det kom fram
+  unknown: { title: "Vi vet inte om det kom fram", text: "Det tog för lång tid. Skicka inte igen. Mejla oss och fråga." },
+  links: { trial: "Till formuläret för att prova judo", contact: "Till kontaktformuläret", signup: "Till lovaktiviteter" },
 };
 
 export const unsubscribePage = {
@@ -428,7 +446,6 @@ export const contactForm = {
     email: {
       label: "Din e-post",
       required: "Skriv din e-post, så att vi kan svara.",
-      invalid: "Skriv en e-postadress, till exempel namn@exempel.se.",
     },
     phone: { label: "Ditt telefonnummer" },
     // Bara när ett barn ska prova judo
@@ -452,27 +469,44 @@ export const contactForm = {
         { value: "other", label: "Något annat" },
       ],
     },
-    message: { label: "Meddelande", required: "Skriv ett meddelande.", trialHint: "Vill fler barn prova? Skriv deras ålder här." },
+    message: { label: "Meddelande", required: "Skriv ett meddelande.", trialOpen: "Fler barn eller en fråga?", trialHint: "Vill fler barn prova? Skriv deras ålder här." },
   },
   button: "Skicka",
   messages: {
     success: "Tack! Vi har fått ditt meddelande och svarar inom 2–3 arbetsdagar.",
-    invalid: "Något saknas. Titta på fälten som är markerade.",
-    error: "Det gick inte att skicka just nu. Mejla oss på kontakt@klivif.se i stället.",
+    invalid: "Något behöver ändras. Titta på fälten som är markerade.",
   },
+};
+
+// När en e-postadress inte är rätt skriven. Gäller alla formulär.
+export const emailFaults = {
+  noAt: "Tecknet @ saknas. Skriv till exempel namn@exempel.se.",
+  space: "Ta bort mellanrummet i adressen.",
+  end: "Ta bort tecknet sist i adressen.",
+  letters: "Vi kan inte mejla adresser med å, ä eller ö före @. Kontrollera din adress.",
+  comma: "Byt kommatecknet mot en punkt.",
+  noEnding: "Slutet saknas, till exempel .se eller .com.",
+  other: "Skriv en hel e-postadress, till exempel namn@exempel.se.",
 };
 
 export const signupForm = {
   title: "Få ett mejl när vi har en ny lovaktivitet",
   label: "Din e-post",
   button: "Mejla mig",
+  // Adressen som personen skrev står mellan de två delarna
+  done: ["Tack! Vi mejlar", "när det finns en ny aktivitet."],
 };
 
 // Gäller alla formulär
 export const formTexts = {
   sending: "Skickar",
+  stillSending: "Vi skickar fortfarande. Stäng inte sidan.",
   optional: "(valfritt)",
   noAnswer: "Vi fick inget svar. Kontrollera ditt internet och försök igen.",
+  // Visas när felet är hos oss
+  failed: `Det gick inte att skicka just nu. Mejla oss på ${organizationInfo.contact.email} i stället.`,
+  // Visas när svaret dröjer så länge att ingen vet om det kom fram
+  unknown: `Det tog för lång tid. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
 };
 
 // =============================================================================
