@@ -406,6 +406,7 @@ export const contactPage = {
     answer: `Vi svarar inom ${replyTime}.`,
     thanks: {
       training: "Då tränar vi",
+      moreChildren: "Kommer fler barn? Skriv deras ålder när du svarar på vårt mejl.",
     },
   },
 

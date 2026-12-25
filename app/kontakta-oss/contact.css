@@ -34,6 +34,7 @@
 .contact-privacy .type-medium { margin-bottom: 0.35rem; text-wrap: balance; }
 /* No answer may ever come, so nobody is told to wait for one. */
 .contact-form:has([data-not-sent]) .contact-privacy p { display: none; }
+.contact:has([data-not-sent]) .page-head-text > p:first-of-type:not(.contact-facts) { visibility: hidden; }
 /* This page is the trial, so the button in the header would lead nowhere. */
 body:has(.contact-facts) .header-trial { visibility: hidden; }
 
