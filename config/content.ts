@@ -11,7 +11,7 @@
  *
  * Bra att veta:
  * - Skriv kort. Högst en tanke i varje mening.
- * - Bilder ligger i mappen "public". Skriv sökvägen utan "public": "/images/judo/judo2.webp".
+ * - Bilder ligger i mappen "public". Skriv sökvägen utan "public": "/images/judo/judo1.webp".
  * - `alt` beskriver en bild för den som inte ser den. Skriv vad som händer, men inga namn på barn.
  * - Skolloven finns i config/holidays.ts. Integritetspolicy och villkor finns i config/legal.ts.
  * - Lovaktiviteter läggs in på webbplatsens sida /admin, inte här.
@@ -170,8 +170,8 @@ export const judoPage = {
   where: "Kärsbyhallen i Norsborg",
   free: "Första träningen är gratis.",
   photo: {
-    src: "/images/judo/judo2.webp",
-    alt: "Barn i judodräkt sitter och står tillsammans på mattan.",
+    src: "/images/judo/judo-diplom.webp",
+    alt: "Barn i judodräkt visar sina diplom. Två av dem ler.",
   },
 
   training: {

@@ -1,10 +1,10 @@
 /* Only the page about judo. The shared pieces are in globals.css. */
 .judo-page {
-  /* Moves the photo so that no face in the front row lands in a gap between the bars. */
-  --focus: 35% 50%;
+  /* The heads are at the top of the photo and the floor at the bottom, where the bars are cut. */
+  --focus: 50% 0;
 
-  /* On tablets the photo is taller, or the cut would run through the children's faces. */
-  .page-head-photo { height: max(17rem, 36svh, 66vw); }
+  /* Almost square, like the photo. Lower, and the cut would run through the children's faces. */
+  .page-head-photo { height: max(17rem, min(84vw, 39svh)); }
 
   .lines > * { display: block; }
   p:not([class]) { text-wrap: pretty; }
@@ -89,6 +89,7 @@
 .hall-map-label { font-size: 56px; }
 .hall-map-street { font-size: 44px; font-weight: 500 !important; }
 
+@media (min-width: 600px) { .judo-page .page-head-photo { height: 84vw; } }
 @media (min-width: 768px) {
   .judo-page {
     .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
@@ -102,7 +103,7 @@
 }
 @media (min-width: 1024px) {
   .judo-page {
-    --focus: 38% 50%;
+    .page-head { min-height: max(min(40rem, 78svh), min(44vw, 100svh - var(--head))); }
     .page-head-photo { height: auto; }
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
@@ -136,4 +137,3 @@
     .ending { padding-block: 10rem; }
   }
 }
-@media (min-width: 1800px) { .judo-page { --focus: 72% 50%; } }
