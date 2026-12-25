@@ -66,7 +66,7 @@ export const privacyPolicy: LegalPage = {
       title: 'Dina rättigheter',
       text: [
         'Du kan be att få se, rätta, ta bort eller flytta dina uppgifter. Du kan också säga nej till hur vi använder dem, eller be oss pausa. Mejla oss.',
-        'Är du inte nöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.',
+        'Är du inte nöjd kan du klaga hos Integritetsskydds\u00admyndigheten, imy.se.',
       ],
     },
   ],
