@@ -18,7 +18,7 @@ const sideEffects = vi.hoisted(() => ({ redis: vi.fn(), mail: vi.fn(), google: v
 
 vi.mock('@clerk/nextjs/server', () => ({ ...clerk, clerkMiddleware: () => undefined, createRouteMatcher: () => undefined }))
 vi.mock('redis', () => ({ createClient: () => ({ on() {}, connect: sideEffects.redis }) }))
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: sideEffects.mail }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: sideEffects.mail }) } }))
 
 type Handler = typeof fetch
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const

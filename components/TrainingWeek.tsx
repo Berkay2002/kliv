@@ -9,7 +9,7 @@ export const TrainingWeek = () => (
     <div>
       <h2 className="type-medium">{contactPage.trial.thanks.training}</h2>
       <p className="type-large">{judoFacts.days} {judoFacts.time}</p>
-      <p>{address.hall}, {address.street}</p>
+      <p>{address.hall}, <span>{address.street}</span></p>
       <a href={mapLink} className="link">{contactPage.visit.map}</a>
     </div>
   </Week>

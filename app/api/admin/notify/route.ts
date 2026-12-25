@@ -25,14 +25,19 @@ export async function POST(request: Request) {
     if (!event) return NextResponse.json({ error: 'Aktiviteten finns inte längre i kalendern.' }, { status: 404 })
     if (!(await startSending(id))) return done()
     try {
-      const { sent, total, left } = await mailSubscribers(toActivity(event))
+      const { sent, unsure, total, left } = await mailSubscribers(toActivity(event))
+      const lost = `Mejlservern svarade inte om ${unsure} mejl. Vi skickar dem inte igen, så att ingen får två.`
       if (left > 0) {
-        const error = sent === 0
+        const error = unsure > 0
+          ? `${sent} fick mejlet nu. ${lost} ${left} är kvar. Vänta en stund innan du skickar till resten.`
+          : sent === 0
           ? 'Inget mejl kunde skickas. Försök igen senare, eller välj att inte skicka fler.'
           : `${sent} fick mejlet nu. ${left} är kvar. Tryck igen för att skicka till resten, eller välj att inte skicka fler.`
         return NextResponse.json({ error, mailed: total - left, total }, { status: 502 })
       }
       await decideEvent(id)
+      // 409 is the status that the administrator's page doesn't offer to try again.
+      if (unsure > 0) return NextResponse.json({ error: `${sent} fick mejlet. ${lost}` }, { status: 409 })
       return NextResponse.json({ sent, total })
     } finally {
       await stopSending(id).catch(() => {}) // The mark also ends by itself.

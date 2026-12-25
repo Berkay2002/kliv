@@ -1,6 +1,8 @@
 /* The pages that answer a form without JavaScript: /tack and /skickades-inte. */
 .answer .first-training { margin: 0 var(--edge) 4rem; }
 .answer-mark { display: none; }
+/* "Don't send again" must not stand beside a button that does. */
+body:has(.answer[data-unknown]) .header-trial { visibility: hidden; }
 .answer .link { overflow-wrap: anywhere; }
 @container page (min-width: 64rem) {
   /* Like the page that is missing: the bars hang from the header in full size, and the words stand at their foot. */

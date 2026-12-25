@@ -8,7 +8,7 @@ const used: Record<string, string> = import.meta.glob(['/app/**/*.{ts,tsx}', '/l
 
 const mail = vi.hoisted(() => vi.fn())
 const clerk = vi.hoisted(() => ({ userId: null as string | null }))
-vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ sendMail: async (message: object) => { mail(options, message) } }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ use() { return this }, sendMail: async (message: object) => { mail(options, message) } }) } }))
 vi.mock('redis', () => ({ createClient: ({ url }: { url: string }) => ({ on() {}, isReady: true, sCard: async () => url }) }))
 vi.mock('next/font/google', () => ({ Familjen_Grotesk: () => ({}) }))
 vi.mock('@clerk/nextjs/server', () => ({
