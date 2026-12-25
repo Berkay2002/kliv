@@ -9,7 +9,9 @@ export async function POST(request: Request) {
   const { fields, messages } = contactForm
   if (field(HONEYPOT)) return reply(200, messages.success)
 
-  const input = { name: field('name'), email: field('email'), phone: field('phone'), message: field('message') }
+  // One line each, so that nobody can make up more lines in the mail to the club.
+  const line = (name: string) => field(name).replace(/\s+/g, ' ')
+  const input = { name: line('name'), email: field('email'), phone: line('phone'), message: field('message') }
   const subject = fields.subject.options.find(option => option.value === field('subject'))
 
   const errors: Record<string, string> = {}
@@ -26,8 +28,7 @@ export async function POST(request: Request) {
   const sent = await sendEmail({
     to: organizationInfo.contact.email,
     replyTo: input.email,
-    // A line break in a subject could add headers to the mail.
-    subject: `${subject.label}: ${input.name}`.replace(/\s+/g, ' '),
+    subject: `${subject.label}: ${input.name}`,
     text: [
       `Ämne: ${subject.label}`,
       `Namn: ${input.name}`,
@@ -37,5 +38,5 @@ export async function POST(request: Request) {
       'Skickat från formuläret på webbplatsen. Svara på mejlet för att svara personen.',
     ].filter(Boolean).join('\n'),
   })
-  return sent ? reply(200, messages.success) : reply(503, messages.error)
+  return sent === 'sent' ? reply(200, messages.success) : reply(503, messages.error)
 }

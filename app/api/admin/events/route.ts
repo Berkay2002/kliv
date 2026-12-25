@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
 import { requireAdminAuth } from '@/lib/admin-auth'
-import { CalendarError, createEvent, deleteEvent, listEvents, updateEvent } from '@/lib/google'
+import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
 import { countSubscribers, getPendingEventIds } from '@/lib/subscribers'
 
 /** What GET answers. `subscribers` is null when the subscriber storage can't be reached. */
@@ -30,7 +30,8 @@ export async function GET() {
     ])
     const [pending, subscribers] = storage ?? [new Set<string>(), null]
     return NextResponse.json({
-      activities: events.map(event => ({ ...toActivity(event), pending: pending.has(event.id) })),
+      // delete() is true only for the first day of a series, so one weekly activity asks one question.
+      activities: events.map(event => ({ ...toActivity(event), pending: pending.delete(seriesId(event.id)) })),
       subscribers,
     } satisfies AdminOverview)
   } catch (error) {

@@ -2,10 +2,12 @@ import { organizationInfo } from '@/config/content'
 import { formatDays, formatTime, type Activity } from './activities'
 import { escapeHtml, sendEmail } from './email'
 import { siteUrl } from './site'
-import { getSubscribers } from './subscribers'
+import { addMailed, getMailed, getSubscribers } from './subscribers'
 
 /** Mail servers dislike many connections at once, and the function has a time limit. */
 const AT_ONCE = 5
+/** Leaves room for one slow group before the 60 seconds of app/api/admin/notify are over. */
+const TIME_LIMIT_MS = 35_000
 
 function activityMail(activity: Activity, unsubscribePage: string) {
   const url = `${siteUrl}/aktivitet/${encodeURIComponent(activity.id)}`
@@ -37,13 +39,20 @@ function activityMail(activity: Activity, unsubscribePage: string) {
   }
 }
 
-/** Tells every subscriber about an activity. */
-export async function mailSubscribers(activity: Activity): Promise<{ sent: number; total: number }> {
-  const subscribers = await getSubscribers()
-  let sent = 0
-  for (let i = 0; i < subscribers.length; i += AT_ONCE) {
+/**
+ * Tells every subscriber about an activity, and skips those who already know. `left` is how many still wait, because
+ * the mail server had trouble or the time ran out. Call it again to go on with them.
+ */
+export async function mailSubscribers(activity: Activity): Promise<{ sent: number; total: number; left: number }> {
+  const [subscribers, mailed] = await Promise.all([getSubscribers(), getMailed(activity.id)])
+  const waiting = subscribers.filter(({ email }) => !mailed.has(email))
+  const stopAt = Date.now() + TIME_LIMIT_MS
+  let [sent, refused] = [0, 0]
+
+  for (let i = 0; i < waiting.length && Date.now() < stopAt; i += AT_ONCE) {
+    const group = waiting.slice(i, i + AT_ONCE)
     const results = await Promise.all(
-      subscribers.slice(i, i + AT_ONCE).map(({ email, token }) =>
+      group.map(({ email, token }) =>
         sendEmail({
           to: email,
           unsubscribeUrl: `${siteUrl}/api/subscribers/unsubscribe?token=${token}`,
@@ -51,7 +60,10 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
         }),
       ),
     )
-    sent += results.filter(Boolean).length
+    await addMailed(activity.id, group.filter((_, n) => results[n] !== 'failed').map(({ email }) => email))
+    sent += results.filter(result => result === 'sent').length
+    refused += results.filter(result => result === 'refused').length
+    if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
   }
-  return { sent, total: subscribers.length }
+  return { sent, total: subscribers.length, left: waiting.length - sent - refused }
 }

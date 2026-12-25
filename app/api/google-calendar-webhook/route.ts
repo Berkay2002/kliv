@@ -7,11 +7,12 @@ import { calendarWebhookToken, listEvents } from '@/lib/google'
 import { siteUrl } from '@/lib/site'
 import { addPendingEvents } from '@/lib/subscribers'
 
-const HOUR = 60 * 60 * 1000
+/** Looks a whole day back, so that a call we missed is made up for by the next one. */
+const DAY = 24 * 60 * 60 * 1000
 
 /** New events wait for the administrator, who decides on /admin if subscribers get a mail. */
 async function queueNewEvents() {
-  const since = new Date(Date.now() - HOUR)
+  const since = new Date(Date.now() - DAY)
   const created = (await listEvents({ updatedMin: since })).filter(
     ({ created, status }) => status !== 'cancelled' && created && new Date(created) > since,
   )
@@ -19,11 +20,13 @@ async function queueNewEvents() {
   if (added.length === 0) return
 
   const titles = created.filter(({ id }) => added.includes(id)).map(({ summary }) => `– ${summary ?? 'Aktivitet'}`)
-  await sendEmail({
+  const mail = {
     to: organizationInfo.contact.email,
     subject: added.length === 1 ? 'En ny aktivitet väntar på dig' : `${added.length} nya aktiviteter väntar på dig`,
     text: `${titles.join('\n')}\n\nVälj om prenumeranterna ska få ett mejl:\n${siteUrl}/admin`,
-  })
+  }
+  // The events are safe in the queue, so Google doesn't have to wait for this.
+  after(() => sendEmail(mail))
 }
 
 /** Google calls this when the calendar changes. */
@@ -35,8 +38,12 @@ export async function POST(request: Request) {
 
   if (request.headers.get('X-Goog-Resource-State') === 'exists') {
     revalidateTag('activities', { expire: 0 })
-    // Google wants a quick answer.
-    after(() => queueNewEvents().catch(error => console.error('Webhook:', error instanceof Error ? error.message : 'unknown error')))
+    try {
+      await queueNewEvents()
+    } catch (error) {
+      console.error('Webhook:', error instanceof Error ? error.message : 'unknown error')
+      return NextResponse.json({ error: 'Try again' }, { status: 503 }) // Google then calls again.
+    }
   }
   return NextResponse.json({ ok: true })
 }

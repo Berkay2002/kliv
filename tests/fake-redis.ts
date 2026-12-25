@@ -1,17 +1,23 @@
 /** The few Redis commands that lib/subscribers.ts uses, in memory. */
 export function createFakeRedis() {
+  const values = new Map<string, string>()
   const sets = new Map<string, Set<string>>()
   const hashes = new Map<string, Map<string, string>>()
   const set = (key: string) => sets.get(key) ?? sets.set(key, new Set()).get(key)!
   const hash = (key: string) => hashes.get(key) ?? hashes.set(key, new Map()).get(key)!
 
   const commands = {
-    sAdd: async (key: string, value: string) => Number(!set(key).has(value) && !!set(key).add(value)),
+    // Real values have no expiry here: the tests never wait that long.
+    set: async (key: string, value: string) => (values.has(key) ? null : (values.set(key, value), 'OK')),
+    expire: async () => 1,
+    del: async (key: string) => Number([values, sets, hashes].filter(map => map.delete(key)).length),
+    sAdd: async (key: string, value: string | string[]) => [value].flat().filter(item => !set(key).has(item) && set(key).add(item)).length,
     sRem: async (key: string, value: string) => Number(set(key).delete(value)),
     sCard: async (key: string) => set(key).size,
     sMembers: async (key: string) => [...set(key)],
     sIsMember: async (key: string, value: string) => Number(set(key).has(value)),
     hGetAll: async (key: string) => Object.fromEntries(hash(key)),
+    hExists: async (key: string, field: string) => Number(hash(key).has(field)),
     hKeys: async (key: string) => [...hash(key).keys()],
     hDel: async (key: string, field: string) => Number(hash(key).delete(field)),
     hSetNX: async (key: string, field: string, value: string) => Number(!hash(key).has(field) && !!hash(key).set(field, value)),
@@ -30,5 +36,5 @@ export function createFakeRedis() {
     }
     return chain
   }
-  return { ...commands, multi, on() {}, isReady: true, isOpen: true, destroy() {}, connect: async () => {}, reset: () => { sets.clear(); hashes.clear() } }
+  return { ...commands, multi, on() {}, isReady: true, isOpen: true, destroy() {}, connect: async () => {}, reset: () => { values.clear(); sets.clear(); hashes.clear() } }
 }

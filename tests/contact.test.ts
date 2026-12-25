@@ -28,9 +28,11 @@ describe('POST /api/contact', () => {
     expect(sendMail).not.toHaveBeenCalled()
   })
 
-  it('keeps line breaks out of the subject', async () => {
-    await send({ ...valid, name: 'A\r\nBcc: victim@example.com' })
-    expect(sendMail.mock.calls[0][0].subject).not.toMatch(/[\r\n]/)
+  it('keeps line breaks out of the subject and the lines about the sender', async () => {
+    await send({ ...valid, name: 'A\r\nE-post: victim@example.com' })
+    const { subject, text } = sendMail.mock.calls[0][0]
+    expect(subject).not.toMatch(/[\r\n]/)
+    expect(text.match(/^E-post:/gm)).toHaveLength(1)
   })
 
   it('never says that a mail was sent when it was not', async () => {
@@ -47,6 +49,6 @@ describe('POST /api/contact', () => {
 
   it('answers a form without JavaScript with a page', async () => {
     const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams(valid) }))
-    expect([response.status, response.headers.get('location')]).toEqual([303, 'https://example.com/tack'])
+    expect([response.status, response.headers.get('location')]).toEqual([303, '/tack'])
   })
 })

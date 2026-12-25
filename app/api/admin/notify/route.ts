@@ -3,7 +3,7 @@ import { toActivity } from '@/lib/activities'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { listEvents } from '@/lib/google'
 import { mailSubscribers } from '@/lib/newsletter'
-import { decideEvent, reopenEvent } from '@/lib/subscribers'
+import { decideEvent, startSending, stopSending } from '@/lib/subscribers'
 
 export const maxDuration = 60
 
@@ -17,18 +17,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
   }
 
+  const done = () => NextResponse.json({ error: 'Det här är redan klart, eller så skickas mejlen just nu.' }, { status: 409 })
   try {
-    const event = send ? (await listEvents()).find(item => item.id === id) : undefined
-    if (send && !event) return NextResponse.json({ error: 'Aktiviteten finns inte längre i kalendern.' }, { status: 404 })
-    if (!(await decideEvent(id))) return NextResponse.json({ error: 'Det här är redan klart.' }, { status: 409 })
-    if (!event) return NextResponse.json({ sent: 0, total: 0 })
+    if (!send) return (await decideEvent(id)) ? NextResponse.json({ sent: 0, total: 0 }) : done()
 
-    const result = await mailSubscribers(toActivity(event)).catch(() => null)
-    if (!result || (result.total > 0 && result.sent === 0)) {
-      await reopenEvent(id)
-      return NextResponse.json({ error: 'Inget mejl kunde skickas. Försök igen senare.' }, { status: 502 })
+    const event = (await listEvents()).find(item => item.id === id)
+    if (!event) return NextResponse.json({ error: 'Aktiviteten finns inte längre i kalendern.' }, { status: 404 })
+    if (!(await startSending(id))) return done()
+    try {
+      const { sent, total, left } = await mailSubscribers(toActivity(event))
+      if (left > 0) {
+        const error = sent === 0
+          ? 'Inget mejl kunde skickas. Försök igen senare.'
+          : `${sent} fick mejlet nu. ${left} är kvar. Tryck igen för att skicka till dem.`
+        return NextResponse.json({ error }, { status: 502 })
+      }
+      await decideEvent(id)
+      return NextResponse.json({ sent, total })
+    } finally {
+      await stopSending(id).catch(() => {}) // The mark also ends by itself.
     }
-    return NextResponse.json(result)
   } catch (error) {
     console.error('Notify:', error instanceof Error ? error.message : 'unknown error')
     return NextResponse.json({ error: 'Det gick inte. Försök igen om en stund.' }, { status: 502 })

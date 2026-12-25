@@ -20,6 +20,9 @@ export interface CalendarEvent {
   end?: { date?: string; dateTime?: string; timeZone?: string }
 }
 
+/** Each day of a weekly event has its own id, `<series>_20270301T163000Z`. This gives the id they share. */
+export const seriesId = (id: string) => id.replace(/_\d{8}(T\d{6}Z)?$/, '')
+
 /** `status` is the HTTP status from Google, or 500 when our own settings are missing. */
 export class CalendarError extends Error {
   constructor(public readonly status: number, message: string) {

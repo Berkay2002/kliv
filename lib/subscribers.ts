@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
+import { seriesId } from './google'
 
 const client = createClient({
   url: process.env.REDIS_URL,
@@ -46,10 +47,16 @@ async function withRedis<T>(work: (redis: typeof client) => Promise<T>): Promise
 const SUBSCRIBERS = 'email_subscribers'
 /** Hash from address to the random token in that person's unsubscribe links. */
 const TOKENS = 'subscriber_tokens'
-/** Hash whose keys are the calendar events that wait for the administrator's decision about a mail. */
+/** Hash whose keys are the calendar events (or weekly series) that wait for the administrator's decision about a mail. */
 const PENDING = 'pending_events'
 /** Set of events that have been decided, so that one activity is never mailed twice. */
 const DECIDED = 'decided_events'
+/** Exists while the mails about an event are being sent. Longer than the function may run. */
+const sendingKey = (id: string) => `sending:${seriesId(id)}`
+const SENDING_SECONDS = 90
+/** Set of the addresses that already have the mail about an event, until everyone has it. */
+const mailedKey = (id: string) => `mailed:${seriesId(id)}`
+const MAILED_SECONDS = 7 * 24 * 60 * 60
 
 export async function addSubscriber(email: string): Promise<void> {
   await withRedis(redis => redis.sAdd(SUBSCRIBERS, email))
@@ -62,10 +69,12 @@ export async function countSubscribers(): Promise<number> {
 /** Every subscriber with the token for their unsubscribe link. Tokens are made the first time they are needed. */
 export async function getSubscribers(): Promise<{ email: string; token: string }[]> {
   return withRedis(async redis => {
-    const [emails, tokens] = await Promise.all([redis.sMembers(SUBSCRIBERS), redis.hGetAll(TOKENS)])
-    const missing = Object.fromEntries(emails.filter(email => !tokens[email]).map(email => [email, randomBytes(24).toString('base64url')]))
-    if (Object.keys(missing).length > 0) await redis.hSet(TOKENS, missing)
-    return emails.map(email => ({ email, token: tokens[email] ?? missing[email] }))
+    const [emails, known] = await Promise.all([redis.sMembers(SUBSCRIBERS), redis.hGetAll(TOKENS)])
+    const missing = emails.filter(email => !known[email])
+    // Someone else may make the same token right now: only the first one counts, so read them again.
+    await Promise.all(missing.map(email => redis.hSetNX(TOKENS, email, randomBytes(24).toString('base64url'))))
+    const tokens = missing.length > 0 ? await redis.hGetAll(TOKENS) : known
+    return emails.map(email => ({ email, token: tokens[email] }))
   })
 }
 
@@ -79,31 +88,54 @@ export async function unsubscribe(token: string): Promise<boolean> {
   })
 }
 
-/** Remembers new events and returns the ids that were not known before. */
+/** Remembers new events and returns the ids that were not known before. A weekly series counts once. */
 export async function addPendingEvents(ids: string[]): Promise<string[]> {
   return withRedis(async redis => {
     const added: string[] = []
     for (const id of ids) {
-      if (await redis.sIsMember(DECIDED, id)) continue
-      if (await redis.hSetNX(PENDING, id, new Date().toISOString())) added.push(id)
+      if (await redis.sIsMember(DECIDED, seriesId(id))) continue
+      if (await redis.hSetNX(PENDING, seriesId(id), new Date().toISOString())) added.push(id)
     }
     return added
   })
 }
 
+/** The events that wait. For a series it is the id of the series: compare with seriesId(). */
 export async function getPendingEventIds(): Promise<Set<string>> {
   return withRedis(async redis => new Set(await redis.hKeys(PENDING)))
 }
 
-/** Takes the decision about an event. Only one caller gets true, so a double click never sends two mails. */
+/** Closes an event for good. False when it was not waiting. */
 export async function decideEvent(id: string): Promise<boolean> {
   return withRedis(async redis => {
-    const [removed] = await redis.multi().hDel(PENDING, id).sAdd(DECIDED, id).execTyped()
+    if (!(await redis.hExists(PENDING, seriesId(id)))) return false
+    const [removed] = await redis.multi().hDel(PENDING, seriesId(id)).sAdd(DECIDED, seriesId(id)).del(mailedKey(id)).execTyped()
     return removed > 0
   })
 }
 
-/** Puts an event back in the queue when no mail could be sent. */
-export async function reopenEvent(id: string): Promise<void> {
-  await withRedis(redis => redis.multi().sRem(DECIDED, id).hSet(PENDING, id, new Date().toISOString()).exec())
+/**
+ * Only one caller at a time may mail about an event, so a double click never sends two mails. The event keeps
+ * waiting until decideEvent(), so nothing is lost if the server stops half-way.
+ */
+export async function startSending(id: string): Promise<boolean> {
+  return withRedis(async redis => {
+    if (!(await redis.set(sendingKey(id), '1', { condition: 'NX', expiration: { type: 'EX', value: SENDING_SECONDS } }))) return false
+    if (await redis.hExists(PENDING, seriesId(id))) return true
+    await redis.del(sendingKey(id))
+    return false
+  })
+}
+
+export async function stopSending(id: string): Promise<void> {
+  await withRedis(redis => redis.del(sendingKey(id)))
+}
+
+export async function getMailed(id: string): Promise<Set<string>> {
+  return withRedis(async redis => new Set(await redis.sMembers(mailedKey(id))))
+}
+
+export async function addMailed(id: string, emails: string[]): Promise<void> {
+  if (emails.length === 0) return
+  await withRedis(redis => redis.multi().sAdd(mailedKey(id), emails).expire(mailedKey(id), MAILED_SECONDS).exec())
 }

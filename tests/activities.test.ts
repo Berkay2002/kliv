@@ -12,10 +12,20 @@ describe('the description of a calendar event', () => {
     expect(parseDescription('image: /images/a.webp<br>content: Hej &amp; välkommen<br>Rad två')).toMatchObject({ image: '/images/a.webp', text: 'Hej & välkommen\nRad två' })
   })
 
+  it('keeps everything the administrator wrote, even words that look like fields or tags', () => {
+    const fields = { text: 'Barn <12 år är gratis. Barn >12 år betalar.\nimage: ta med en bild\ndescription: x', image: '', linkText: '', link: '' }
+    expect(parseDescription(formatDescription(fields))).toEqual(fields)
+  })
+
+  it('may have all fields on one line, as the first version of the site saved them', () => {
+    expect(parseDescription('image: /images/a.webp ctaText: Läs mer ctaLink: /judo content: Kom och prova!'))
+      .toEqual({ image: '/images/a.webp', linkText: 'Läs mer', link: '/judo', text: 'Kom och prova!' })
+  })
+
   it('never passes on a script link or a picture from an unknown place', () => {
     const { link, image } = parseDescription('image: https://evil.example/x.png\nctaLink: javascript:alert(1)\ncontent: x')
     expect([link, image]).toEqual(['', ''])
-    expect(parseDescription('ctaLink: //evil.example\ncontent: x').link).toBe('')
+    expect(['//evil.example', '/\\evil.example'].map(url => parseDescription(`ctaLink: ${url}\ncontent: x`).link)).toEqual(['', ''])
   })
 })
 
@@ -30,6 +40,7 @@ describe('dates', () => {
   it('are written in Swedish local time', () => {
     const evening = { start: '2027-03-01T17:30:00Z', end: '2027-03-01T19:30:00Z', allDay: false }
     expect([formatDays(evening), formatTime(evening)]).toEqual(['måndag 1 mars', '18.30–20.30'])
+    expect(formatDays({ start: '2027-03-01T17:00:00+01:00', end: '2027-03-02T00:00:00+01:00' })).toBe('måndag 1 mars')
     expect(formatDays({ start: '2027-03-30', end: '2027-04-02' })).toBe('30 mars – 2 april')
   })
 })
@@ -44,6 +55,11 @@ describe('upcoming activities', () => {
 
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    expect(await getActivities()).toBeNull()
+    // On the live site the error goes on to Next.js, which keeps the last page that worked.
+    vi.stubEnv('NODE_ENV', 'production')
+    await expect(getActivities()).rejects.toThrow('offline')
+    vi.stubEnv('GOOGLE_CALENDAR_ID', '')
     expect(await getActivities()).toBeNull()
   })
 })

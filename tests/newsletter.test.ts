@@ -29,7 +29,9 @@ const event = {
   id: 'sportlov', summary: 'Prova <b>judo</b>', created: new Date().toISOString(), location: 'Kärsbyhallen',
   description: 'content: Ta med vattenflaska.', start: { date: '2099-03-01' }, end: { date: '2099-03-06' },
 }
-vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => Response.json(String(url).includes('token') ? { access_token: 'x' } : { items: [event] })))
+const calendar = { events: [event], works: true }
+vi.stubGlobal('fetch', vi.fn(async (url: string | URL) =>
+  !calendar.works ? new Response('', { status: 500 }) : Response.json(String(url).includes('token') ? { access_token: 'x' } : { items: calendar.events })))
 
 const { POST: notify } = await import('@/app/api/admin/notify/route')
 const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
@@ -47,6 +49,7 @@ const calendarChanged = async () => {
 
 beforeEach(async () => {
   redis.reset()
+  Object.assign(calendar, { events: [event], works: true })
   mocks.sendMail.mockReset().mockResolvedValue({})
   vi.spyOn(console, 'error').mockImplementation(() => {})
   await addSubscriber('a@example.com')
@@ -72,11 +75,44 @@ describe('a new event in the calendar', () => {
     expect(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address).sort()).toEqual(['a@example.com', 'b@example.com'])
   })
 
-  it('goes back in the queue when no mail could be sent', async () => {
+  it('keeps waiting when no mail could be sent', async () => {
     await calendarChanged()
     mocks.sendMail.mockRejectedValue(new Error('no server'))
     expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
     expect((await getPendingEventIds()).has('sportlov')).toBe(true)
+  })
+
+  it('reaches those who are left on the next try, and nobody twice', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(async ({ to }) => { if (to.address.startsWith('b')) throw new Error('timeout') })
+    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
+    mocks.sendMail.mockReset().mockResolvedValue({})
+    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(200)
+    expect(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address)).toEqual(['b@example.com'])
+  })
+
+  it('is not held back by an address that the mail server refuses', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(async ({ to }) => {
+      if (to.address.startsWith('b')) throw Object.assign(new Error('no such user'), { command: 'RCPT TO', responseCode: 550 })
+    })
+    expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 1, total: 2 })
+  })
+
+  it('is asked for again when our calendar call fails', async () => {
+    calendar.works = false
+    expect((await calendarChanged()).status).toBe(503)
+    calendar.works = true
+    expect((await calendarChanged()).status).toBe(200)
+    expect((await getPendingEventIds()).has('sportlov')).toBe(true)
+  })
+
+  it('is one question for a whole weekly series', async () => {
+    calendar.events = ['20990301', '20990308'].map(day => ({ ...event, id: `serie_${day}` }))
+    await calendarChanged()
+    expect([...(await getPendingEventIds())]).toEqual(['serie'])
+    expect((await notify(post({ id: 'serie_20990301', send: false }))).status).toBe(200)
+    expect(await getPendingEventIds()).toEqual(new Set())
   })
 })
 
@@ -95,9 +131,23 @@ describe('every mail to a subscriber', () => {
 
   it('can be ended with its own token and no other', async () => {
     const [{ token, email }] = await getSubscribers()
-    expect((await unsubscribe(post({ token: 'guess' }))).status).toBe(200)
+    expect((await unsubscribe(post({ token: 'guess' }))).status).toBe(404)
     expect(await countSubscribers()).toBe(2)
     expect((await unsubscribe(post({ token }))).status).toBe(200)
     expect((await getSubscribers()).map(subscriber => subscriber.email)).not.toContain(email)
+  })
+
+  it('has a link that works, also when two mails are made at once', async () => {
+    const [first, second] = await Promise.all([getSubscribers(), getSubscribers()])
+    expect(first).toEqual(second)
+  })
+
+  it('can be ended by the button of a mail program, which gets a plain answer', async () => {
+    const [{ token }] = await getSubscribers()
+    const oneClick = await unsubscribe(new Request(`https://example.com/api/subscribers/unsubscribe?token=${token}`, {
+      method: 'POST', body: new URLSearchParams({ 'List-Unsubscribe': 'One-Click' }),
+    }))
+    expect(oneClick.status).toBe(200)
+    expect(await countSubscribers()).toBe(1)
   })
 })

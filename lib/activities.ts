@@ -1,4 +1,4 @@
-import { listPublicEvents, type CalendarEvent } from './google'
+import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */
 export interface Activity {
@@ -17,15 +17,13 @@ export interface Activity {
 }
 
 const TIME_ZONE = 'Europe/Stockholm'
-const FIELDS = ['image', 'ctaText', 'ctaLink', 'content', 'description'] as const
-type Field = (typeof FIELDS)[number]
 
 /** Google's editor saves HTML. Turn it back into plain text with line breaks. */
 function plainText(html: string): string {
   return html
     .replace(/<br\s*\/?>|<\/(p|div|li|ul|ol)>/gi, '\n')
     .replace(/<li[^>]*>/gi, '– ')
-    .replace(/<[^>]+>/g, '')
+    .replace(/<\/?[a-z][^>]*>/gi, '') // Only tags: "barn <12 år" is text.
     .replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -36,39 +34,26 @@ function plainText(html: string): string {
     .trim()
 }
 
-/** Links and pictures come from the calendar, so only our own paths and https addresses are let through. */
-export const isSafeLink = (href: string) => /^\/(?!\/)/.test(href) || /^https:\/\/[^\s]+$/.test(href)
+/** Links and pictures come from the calendar, so only our own paths and ordinary web and mail addresses are let through. */
+export const isSafeLink = (href: string) => /^\/(?![/\\])[^\s]*$/.test(href) || /^(https?:\/\/|mailto:)[^\s]+$/.test(href)
 export const isAllowedImage = (src: string) => /^\/images\/[^\s]+$/.test(src) || /^https:\/\/res\.cloudinary\.com\/[^\s]+$/.test(src)
 
 /**
- * The calendar keeps the extra fields as `image: …`, `ctaText: …`, `ctaLink: …` and `content: …` lines in the
- * description. A description without them is used as it is.
+ * The calendar keeps the extra fields as `image: …`, `ctaText: …` and `ctaLink: …` before `content: …`, normally one
+ * per line. Everything after `content:` is the text. A description without these fields is used as it is.
  */
 export function parseDescription(description = ''): Pick<Activity, 'text' | 'image' | 'linkText' | 'link'> {
-  const text = plainText(description)
-  const found: Partial<Record<Field, string>> = {}
+  const whole = plainText(description)
+  const [, head, content] = /^((?:\s*(?:image|ctaText|ctaLink|description):[\s\S]*?)?)(?:^|\s)content:([\s\S]*)$/.exec(whole) ?? []
+  if (content === undefined) return { text: whole, image: '', linkText: '', link: '' }
 
-  if (/(^|\n)\s*content:/.test(text)) {
-    let current: Field | undefined
-    for (const line of text.split('\n')) {
-      const field = FIELDS.find(name => line.trimStart().startsWith(`${name}:`))
-      if (field) {
-        current = field
-        found[field] = line.trimStart().slice(field.length + 1).trim()
-      } else if (current) {
-        found[current] += `\n${line}`
-      }
-    }
-  } else {
-    found.content = text
-  }
-
-  const image = found.image?.trim() ?? ''
-  const link = found.ctaLink?.trim() ?? ''
+  const field = (name: string) =>
+    new RegExp(`(?:^|\\s)${name}:([\\s\\S]*?)(?=\\s(?:image|ctaText|ctaLink|description):|$)`).exec(head)?.[1].trim() ?? ''
+  const [image, link] = [field('image'), field('ctaLink')]
   return {
-    text: (found.content || found.description || '').trim(),
+    text: content.trim() || field('description'),
     image: isAllowedImage(image) ? image : '',
-    linkText: found.ctaText?.trim() ?? '',
+    linkText: field('ctaText'),
     link: isSafeLink(link) ? link : '',
   }
 }
@@ -117,12 +102,17 @@ export function toCalendarEvent(activity: Omit<Activity, 'id'>): Omit<CalendarEv
 const isOver = ({ end, allDay }: Activity, now: Date) =>
   allDay ? end < now.toLocaleDateString('sv-SE', { timeZone: TIME_ZONE }) : Date.parse(end) < now.getTime()
 
-/** Upcoming activities in order, or null when the calendar can't be read. */
+/**
+ * Upcoming activities in order. Null when the site has no calendar settings, or when Google fails during a build.
+ * On the live site a failure is thrown instead: Next.js then keeps showing the last page that worked.
+ */
 export async function getActivities(now = new Date()): Promise<Activity[] | null> {
   try {
     return (await listPublicEvents()).filter(event => event.status !== 'cancelled').map(toActivity).filter(activity => !isOver(activity, now))
   } catch (error) {
     console.error('The calendar could not be read:', error instanceof Error ? error.message : 'unknown error')
+    const isLive = process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build'
+    if (isLive && !(error instanceof CalendarError && error.status === 500)) throw error
     return null
   }
 }
@@ -133,7 +123,9 @@ const format = (options: Intl.DateTimeFormatOptions, value: string) =>
 const dayOf = (value: string) => format({ dateStyle: 'short' }, value)
 
 /** `måndag 1 mars`, or `1–5 mars` and `30 mars – 2 april` for several days. */
-export function formatDays({ start, end }: Pick<Activity, 'start' | 'end'>): string {
+export function formatDays({ start, end: endsAt }: Pick<Activity, 'start' | 'end'>): string {
+  // Something that ends at midnight is over the day before.
+  const end = endsAt.length > 10 && Date.parse(endsAt) > Date.parse(start) ? new Date(Date.parse(endsAt) - 1).toISOString() : endsAt
   if (dayOf(start) === dayOf(end)) return format({ weekday: 'long', day: 'numeric', month: 'long' }, start)
   const [first, last] = [start, end].map(value => format({ day: 'numeric', month: 'long' }, value))
   const sameMonth = dayOf(start).slice(0, 7) === dayOf(end).slice(0, 7)

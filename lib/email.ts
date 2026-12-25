@@ -36,11 +36,14 @@ export interface Mail {
   unsubscribeUrl?: string
 }
 
-/** True when the mail server took the mail. The address is never logged. */
-export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<boolean> {
+/**
+ * `sent` when the mail server took the mail, `refused` when it says that this address doesn't work, `failed` when
+ * it is worth trying again. The address is never logged.
+ */
+export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<'sent' | 'refused' | 'failed'> {
   if (!process.env.EMAIL_HOST) {
     console.error('EMAIL_HOST is not configured')
-    return false
+    return 'failed'
   }
   const address = (value: string) => ({ name: '', address: value }) // an object is never parsed as a list
   try {
@@ -55,9 +58,10 @@ export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeU
         ? { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
         : undefined,
     })
-    return true
+    return 'sent'
   } catch (error) {
-    console.error('A mail could not be sent:', error instanceof Error && 'code' in error ? error.code : 'unknown error')
-    return false
+    const { code, command, responseCode } = error as { code?: string; command?: string; responseCode?: number }
+    console.error('A mail could not be sent:', code ?? 'unknown error')
+    return command === 'RCPT TO' && responseCode && responseCode >= 500 ? 'refused' : 'failed'
   }
 }

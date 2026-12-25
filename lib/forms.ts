@@ -14,7 +14,8 @@ export async function readForm(request: Request) {
     field: (name: string) => (typeof values[name] === 'string' ? values[name].trim() : ''),
     reply(status: number, message: string, errors?: Record<string, string>) {
       if (!isPlainForm) return NextResponse.json({ message, errors }, { status })
-      return NextResponse.redirect(new URL(status < 400 ? '/tack' : '/skickades-inte', request.url), 303)
+      // A relative address: behind a proxy the server doesn't always know its own name.
+      return new NextResponse(null, { status: 303, headers: { Location: status < 400 ? '/tack' : '/skickades-inte' } })
     },
   }
 }
