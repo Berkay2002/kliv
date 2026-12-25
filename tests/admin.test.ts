@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview } from '@/app/admin/draft'
+import type { Activity } from '@/lib/activities'
+
+const createEvent = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/google', async original => ({ ...(await original<object>()), createEvent }))
+vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null }))
+vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
+
+const rest = { title: 'Schack', location: 'Hallen', text: 'Kom.', image: '', linkText: '', link: '' }
+const activity = (start: string, end: string, allDay = false): Activity => ({ id: 'x', ...rest, start, end, allDay })
+
+describe('the form of an activity', () => {
+  it.each([
+    ['one whole day', activity('2027-03-01', '2027-03-01', true), { start: '2027-03-01', end: '', startTime: '' }, ['2027-03-01', '2027-03-01']],
+    ['several whole days', activity('2027-03-01', '2027-03-05', true), { start: '2027-03-01', end: '2027-03-05' }, ['2027-03-01', '2027-03-05']],
+    ['times, given in another time zone', activity('2027-06-14T09:00:00Z', '2027-06-14T13:30:00Z'), { start: '2027-06-14', startTime: '11:00', end: '', endTime: '15:30' }, ['2027-06-14T11:00:00', '2027-06-14T15:30:00']],
+    ['winter time', activity('2027-01-14T11:00:00+01:00', '2027-01-15T12:00:00+01:00'), { startTime: '11:00', end: '2027-01-15', endTime: '12:00' }, ['2027-01-14T11:00:00', '2027-01-15T12:00:00']],
+    ['no end', activity('2027-06-14T11:00:00+02:00', '2027-06-14T11:00:00+02:00'), { startTime: '11:00', end: '', endTime: '' }, ['2027-06-14T11:00:00', '']],
+  ])('shows and gives back %s', (_, given, fields, [start, end]) => {
+    const draft = toDraft(given)
+    expect(draft).toMatchObject({ ...rest, ...fields })
+    expect(fromDraft(draft)).toEqual({ ...rest, allDay: given.allDay, start, end })
+    // What the preview says is what the calendar will say.
+    expect(formatWhen(toPreview(draft)!)).toBe(formatWhen(given))
+  })
+
+  it('has no preview until the days and times make sense', () => {
+    const day = { ...emptyDraft, start: '2027-03-01' }
+    expect(toPreview(emptyDraft)).toBeNull()
+    expect(toPreview(day)).toBeNull()
+    expect(toPreview({ ...day, startTime: '10:00', endTime: '09:00' })).toBeNull()
+    expect(toPreview({ ...day, startTime: '10:00', end: '2027-03-02' })).toBeNull()
+    expect(toPreview({ ...day, allDay: 'on' })).toMatchObject({ start: '2027-03-01', end: '2027-03-01' })
+  })
+
+  it('names the year only when it is another one', () => {
+    const one = activity('2027-03-01T10:00:00+01:00', '2027-03-01T15:00:00+01:00')
+    expect(formatWhen(one, new Date('2026-12-25'))).toBe('måndag 1 mars 2027, 10.00–15.00')
+    expect(formatWhen(one, new Date('2027-02-01'))).toBe('måndag 1 mars, 10.00–15.00')
+  })
+})
+
+describe('saving an activity', () => {
+  beforeEach(() => createEvent.mockReset())
+  const save = async (fields: object) => {
+    const { POST } = await import('@/app/api/admin/events/route')
+    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: '2099-03-01', ...fields }) }))
+    const { errors = {} } = await response.json()
+    expect(createEvent).toHaveBeenCalledTimes(response.ok ? 1 : 0)
+    return errors
+  }
+
+  it('works without an end', async () => expect(await save({})).toEqual({}))
+  it('asks only for the start when that is missing', async () => expect(Object.keys(await save({ start: '' }))).toEqual(['start']))
+  it('refuses what has already been, which nobody would ever see', async () => {
+    expect(Object.keys(await save({ start: '2020-03-01' }))).toEqual(['start'])
+    expect(Object.keys(await save({ start: '2020-03-01', end: '2020-03-04' }))).toEqual(['end'])
+    expect(Object.keys(await save({ allDay: false, start: '2020-03-01T10:00:00' }))).toEqual(['start'])
+  })
+  it('takes what has begun but is not over', async () => expect(await save({ start: '2020-03-01', end: '2099-03-04' })).toEqual({}))
+  it('refuses a button without a link, which would disappear', async () => expect(Object.keys(await save({ linkText: 'Anmäl dig' }))).toEqual(['link']))
+})

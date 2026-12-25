@@ -24,7 +24,7 @@ export async function isAuthorizedAdmin(): Promise<boolean> {
 /** Returns a 403 response for anyone but the administrator, otherwise null. */
 export async function requireAdminAuth(): Promise<Response | null> {
   if (await isAuthorizedAdmin()) return null
-  return Response.json({ error: 'Unauthorized: Admin access required' }, { status: 403 })
+  return Response.json({ error: 'Du är inte inloggad som administratör.' }, { status: 403 })
 }
 
 /** Compares two secrets without revealing by timing how much of them matches. */

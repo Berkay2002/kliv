@@ -1,0 +1,262 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { flushSync } from "react-dom"
+import type { AdminOverview } from "@/app/api/admin/events/route"
+import { PageHead } from "@/components/PageHead"
+import { holidayPage } from "@/config/content"
+import type { Activity } from "@/lib/activities"
+import { sendForm, type Answer } from "@/lib/send-form"
+import { ActivityForm } from "./ActivityForm"
+import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
+import { formatWhen } from "./draft"
+
+const { upcoming } = holidayPage
+const NEW = "ny"
+/** One day of a weekly activity. Google names each day after the series. */
+const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
+const people = (count: number) => (count === 1 ? "1 prenumerant" : `${count} prenumeranter`)
+
+const WIDE = "(min-width: 1024px)"
+function useIsWide() {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = matchMedia(WIDE)
+      query.addEventListener("change", changed)
+      return () => query.removeEventListener("change", changed)
+    },
+    () => matchMedia(WIDE).matches,
+    () => false,
+  )
+}
+
+/** The headline says what the administrator should deal with now. Under it are the list and the form: side by side, or one at a time on a phone. */
+export function Admin() {
+  const isWide = useIsWide()
+  const [overview, setOverview] = useState<AdminOverview>()
+  const [problem, setProblem] = useState<Answer>()
+  const [open, setOpen] = useState<Activity | typeof NEW | null>(null)
+  const [question, setQuestion] = useState<Question | null>(null)
+  const [notice, setNotice] = useState("")
+  /** Counted up to get a fresh form. */
+  const [round, setRound] = useState(0)
+  const noticeLine = useRef<HTMLParagraphElement>(null)
+  const latest = useRef(0)
+
+  const load = useCallback(async () => {
+    const mine = ++latest.current
+    const answer = await sendForm("/api/admin/events", undefined, "GET", 20_000)
+    if (mine !== latest.current) return
+    setProblem(answer.ok ? undefined : answer)
+    if (answer.ok) setOverview(answer.data as unknown as AdminOverview)
+  }, [])
+
+  // Also when the administrator comes back to the tab, for example after signing in or changing the calendar itself.
+  useEffect(() => {
+    const whenSeen = () => { if (document.visibilityState === "visible") load() }
+    whenSeen()
+    document.addEventListener("visibilitychange", whenSeen)
+    return () => document.removeEventListener("visibilitychange", whenSeen)
+  }, [load])
+
+  // The phone's back button leaves the form, not the page.
+  useEffect(() => {
+    const back = () => {
+      const from = open
+      flushSync(() => setOpen(null))
+      if (noticeLine.current?.textContent) noticeLine.current.focus()
+      else if (from) document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
+    }
+    addEventListener("popstate", back)
+    return () => removeEventListener("popstate", back)
+  }, [open])
+
+  function show(next: Activity | typeof NEW) {
+    if (!open) history.pushState(null, "")
+    flushSync(() => {
+      setNotice("")
+      setOpen(next)
+    })
+    document.getElementById("formular")?.focus()
+  }
+
+  function finish(text: string) {
+    flushSync(() => {
+      setNotice(text)
+      setRound((now) => now + 1)
+    })
+    if (open) history.back()
+    else noticeLine.current?.focus()
+    load()
+  }
+
+  function saved() {
+    const isNew = !open || open === NEW
+    finish(!isNew ? "Ändringen är sparad." : subscribers ? "Sparat. Snart kommer frågan om prenumeranterna ska få ett mejl." : "Sparat.")
+    // Google tells the site about new activities a little later.
+    if (isNew) [5, 20, 60].forEach((seconds) => setTimeout(load, seconds * 1000))
+  }
+
+  const decide = (id: string, send: boolean) => () => sendForm("/api/admin/notify", { id, send }, "POST", 65_000)
+
+  const askToSend = (activity: Activity, count: number) => setQuestion({
+    title: `Skicka mejl till ${people(count)}?`,
+    text: `Mejlet handlar om ”${activity.title}”. Du kan inte ångra dig sedan.`,
+    button: "Skicka mejl",
+    busy: "Mejlen skickas. Det kan ta en minut. Låt sidan vara öppen.",
+    run: async () => {
+      const answer = await decide(activity.id, true)()
+      return answer.status ? answer : { ...answer, message: "Vi vet inte om alla fick mejlet. Försök igen om en stund. Ingen får samma mejl två gånger." }
+    },
+    onDone: ({ data }) => {
+      const { sent, total } = data as { sent: number; total: number }
+      finish(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
+    },
+  })
+
+  const askToSkip = (activity: Activity) => setQuestion({
+    title: "Ska ingen få mejl?",
+    text: `”${activity.title}” syns ändå på webbplatsen. Du kan inte ångra dig sedan.`,
+    button: "Skicka inte",
+    busy: "Sparar.",
+    run: decide(activity.id, false),
+    onDone: () => finish("Klart. Inget mejl skickas."),
+  })
+
+  const askToRemove = (activity: Activity) => setQuestion({
+    title: `Ta bort ”${activity.title}”?`,
+    text: `Det gäller ${formatWhen(activity)}. ${isOneOfMany(activity) ? "Bara den här dagen tas bort från kalendern." : "Aktiviteten tas bort från kalendern."}`,
+    button: "Ta bort",
+    busy: "Tar bort aktiviteten.",
+    run: () => sendForm(`/api/admin/events?id=${encodeURIComponent(activity.id)}`, undefined, "DELETE", 20_000),
+    onDone: () => {
+      sessionStorage.removeItem(`aktivitet:${activity.id}`)
+      finish(`”${activity.title}” är borttagen.`)
+    },
+  })
+
+  const { activities = [], subscribers = null } = overview ?? {}
+  const waiting = subscribers ? activities.filter(({ pending }) => pending) : []
+  const [first] = waiting
+  const isFormShown = overview && (open || isWide)
+  const isListShown = isWide || !open
+  const activity = open && open !== NEW ? open : undefined
+  const FormTitle = isWide ? "h2" : "h1"
+
+  return (
+    <>
+      <p ref={noticeLine} role="status" tabIndex={-1} className="admin-notice">{notice}</p>
+
+      {isListShown && (
+        <Head {...{ overview, problem, first, more: waiting.length - 1, load }}
+          onSend={() => askToSend(first, subscribers!)} onSkip={() => askToSkip(first)} />
+      )}
+
+      {overview && (
+        <div className="admin-work">
+          {isListShown && (
+            <section className="admin-list" aria-labelledby={first ? "lista" : undefined} aria-label={first ? undefined : upcoming.title}>
+              {first && <h2 id="lista" className="type-medium">{upcoming.title}</h2>}
+              {problem && (
+                <div className="admin-old">
+                  <p><strong>Listan kan vara gammal.</strong> {problem.message}</p>
+                  {isSignedOut(problem) ? <SignIn then="Kom sedan tillbaka hit." /> : <button type="button" className="link" onClick={load}>Försök igen</button>}
+                </div>
+              )}
+              {!isWide && (
+                <button type="button" id={`rad-${NEW}`} className="btn btn-black" onClick={() => show(NEW)}><span>Ny aktivitet</span></button>
+              )}
+              {activities.length === 0 && <p>{upcoming.emptyTitle}</p>}
+              <ul>
+                {activities.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" id={`rad-${item.id}`} className="admin-row" aria-current={activity?.id === item.id || undefined} onClick={() => show(item)}>
+                      <span className="admin-row-title">{item.title}</span>
+                      <span>{formatWhen(item)}</span>
+                      <span className="admin-row-place">{item.location || "Ingen plats"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {isFormShown && (
+            <section className="admin-form" aria-labelledby="formular">
+              {!isWide && <button type="button" className="link" onClick={() => history.back()}>Tillbaka till listan</button>}
+              <div className="admin-form-top">
+                <FormTitle id="formular" tabIndex={-1} className={isWide ? "type-medium" : "type-large"}>{activity ? "Ändra aktivitet" : "Ny aktivitet"}</FormTitle>
+                {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
+              </div>
+              {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
+              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} onRestart={() => setRound(round + 1)} />
+              {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
+            </section>
+          )}
+        </div>
+      )}
+
+      {question && (
+        <Ask
+          {...question}
+          onDone={(answer) => { setQuestion(null); question.onDone(answer) }}
+          onClose={(failed) => {
+            setQuestion(null)
+            if (failed) load()
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+interface HeadProps {
+  overview?: AdminOverview
+  problem?: Answer
+  /** The first activity that waits for a decision, and how many wait after it. */
+  first?: Activity
+  more: number
+  load: () => void
+  onSend: () => void
+  onSkip: () => void
+}
+
+function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProps) {
+  if (!overview) {
+    if (!problem) return <PageHead title="Hämtar aktiviteterna" />
+    if (isSignedOut(problem)) return <PageHead title="Du är utloggad"><p><a className="admin-signin" href="/admin">Logga in igen</a></p></PageHead>
+    return (
+      <PageHead title="Aktiviteterna kan inte visas" text={problem.message}>
+        <button type="button" className="btn btn-black" onClick={load}><span>Försök igen</span></button>
+      </PageHead>
+    )
+  }
+
+  const { subscribers } = overview
+  if (!first || !subscribers) {
+    return (
+      <PageHead
+        title={upcoming.title}
+        text={
+          subscribers === null ? "Vi kan inte läsa prenumeranterna just nu. Du kan lägga in aktiviteter ändå."
+          : subscribers === 0 ? "Ingen prenumererar på mejl än."
+          : `${people(subscribers)} kan få mejl om nya aktiviteter.`
+        }
+      />
+    )
+  }
+  return (
+    <PageHead title={`Ny aktivitet. Ska ${people(subscribers)} få ett mejl?`}>
+      <div className="admin-first">
+        <p className="type-medium">{first.title}</p>
+        <p>{formatWhen(first)}</p>
+        <p>{first.location}</p>
+      </div>
+      <div className="admin-actions">
+        <button type="button" className="btn btn-black" onClick={onSend}><span>Skicka mejl</span></button>
+        <button type="button" className="btn btn-line" onClick={onSkip}><span>Skicka inte</span></button>
+      </div>
+      {more > 0 && <p className="type-small">{more === 1 ? "En aktivitet till väntar" : `${more} aktiviteter till väntar`} på svar efter den här.</p>}
+    </PageHead>
+  )
+}

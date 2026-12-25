@@ -305,6 +305,24 @@ export const contactPage = {
 };
 
 // =============================================================================
+// SIDAN /admin, där ni lägger in lovaktiviteter
+// =============================================================================
+
+export const adminPage = {
+  // Föreningens egna bilder att välja mellan. `name` syns under bilden, `alt` beskriver den för den som inte ser den.
+  pictures: [
+    { name: "Ledare", src: "/images/events/hostlov.webp", alt: "Ledare och barn tar på sig boxningshandskar." },
+    { name: "Bågskytte", src: "/images/sportstruck-06-25-25/Landscape/DSC00488.webp", alt: "En flicka siktar med pilbåge." },
+    { name: "Boxning", src: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "Barn provar boxning med en ledare." },
+    { name: "Gymnastik", src: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", alt: "Barn provar romerska ringar." },
+    { name: "Fotboll", src: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", alt: "En pojke sparkar en gul fotboll." },
+    { name: "Innebandy", src: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", alt: "Två barn spelar innebandy." },
+    { name: "Schack", src: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", alt: "En pojke spelar schack på golvet." },
+    { name: "Spel", src: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", alt: "Barn och ledare bygger ett torn av träklossar." },
+  ],
+};
+
+// =============================================================================
 // FORMULÄR
 // =============================================================================
 

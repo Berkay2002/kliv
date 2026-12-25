@@ -17,6 +17,8 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
   The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
+- `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
+  `upload.ts` (pictures to Cloudinary). Browser code imports `lib/activity-dates.ts`, never `lib/activities.ts`, which brings Google's client.
 - `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing.
 - `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook and the renewal of its watch, which
   `vercel.json` schedules. `lib/forms.ts` answers both fetch and forms without JavaScript.

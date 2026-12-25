@@ -5,7 +5,7 @@ const headers = {
   'X-Frame-Options': 'DENY',
 }
 
-/** For everything but /admin, where Clerk and Cloudinary load their own scripts and frames. */
+/** For everything but /admin, where Clerk loads its own scripts and frames, and pictures are sent to Cloudinary. */
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next.js writes inline scripts into static pages, so only the source of script files can be limited.

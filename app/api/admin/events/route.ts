@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
+import { TIME_ZONE } from '@/lib/activity-dates'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
 import { countSubscribers, getPendingEventIds } from '@/lib/subscribers'
@@ -56,12 +57,19 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   const valid = (value: string) => (allDay ? DATE : DATE_TIME).test(value) && !Number.isNaN(Date.parse(value))
   if (!activity.title) errors.title = 'Skriv ett namn på aktiviteten.'
   if (!valid(activity.start)) errors.start = allDay ? 'Välj en dag.' : 'Välj en dag och en tid.'
-  if (!valid(activity.end)) errors.end = allDay ? 'Välj sista dagen.' : 'Välj när aktiviteten slutar.'
+  // The end is optional: without one it is the same as the start.
+  if (text('end') && !valid(activity.end)) errors.end = allDay ? 'Välj sista dagen.' : 'Välj när aktiviteten slutar.'
   else if (activity.end < activity.start) errors.end = 'Aktiviteten kan inte sluta innan den börjar.'
+  // Such an activity would be saved and then never be seen, not even in the administrator's list.
+  const now = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(' ', 'T')
+  if (!errors.start && !errors.end && activity.end < now.slice(0, activity.end.length)) {
+    errors[activity.end === activity.start ? 'start' : 'end'] = 'Den tiden har redan varit.'
+  }
   if (!activity.location) errors.location = 'Skriv var aktiviteten är.'
   if (!activity.text) errors.text = 'Skriv vad som händer.'
   if (activity.image && !isAllowedImage(activity.image)) errors.image = 'Bilden måste laddas upp här eller finnas på webbplatsen.'
   if (activity.link && !isSafeLink(activity.link)) errors.link = 'Länken måste börja med https:// eller /.'
+  if (activity.linkText && !activity.link) errors.link = 'Skriv vart knappen ska leda.'
   if (activity.link && !activity.linkText) errors.linkText = 'Skriv vad som ska stå på knappen.'
   return Object.keys(errors).length > 0 ? { errors } : { activity }
 }
@@ -75,7 +83,7 @@ async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id
   if (!body || (needsId && !id)) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
 
   const result = readActivity(body)
-  if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten nedan.', errors: result.errors }, { status: 400 })
+  if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten som är markerade.', errors: result.errors }, { status: 400 })
   try {
     await write(result.activity, id)
     revalidateTag('activities', 'max')

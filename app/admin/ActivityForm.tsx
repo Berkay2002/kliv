@@ -1,0 +1,203 @@
+"use client"
+
+import Image from "next/image"
+import { use, useEffect, useRef, useState, type ChangeEvent } from "react"
+import { Field } from "@/components/Field"
+import { Form, FormErrors } from "@/components/Form"
+import { PageHead } from "@/components/PageHead"
+import { adminPage } from "@/config/content"
+import type { Activity } from "@/lib/activities"
+import type { Answer } from "@/lib/send-form"
+import { isSignedOut, SignIn } from "./Ask"
+import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview, type Draft } from "./draft"
+import { canUpload, uploadPicture } from "./upload"
+
+const storageKey = (activity?: Activity) => `aktivitet:${activity?.id ?? "ny"}`
+
+interface ActivityFormProps {
+  /** Leave out for a new one. */
+  activity?: Activity
+  onSaved: () => void
+  /** Throws away what is written. The parent then shows a fresh form. */
+  onRestart: () => void
+}
+
+/** What is typed is also kept in the tab's own storage: a phone can throw the page away while someone signs in elsewhere. */
+export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps) {
+  const key = storageKey(activity)
+  const [{ initial, isRestored }] = useState(() => {
+    const kept = sessionStorage.getItem(key)
+    const initial: Draft = { ...(activity ? toDraft(activity) : emptyDraft), ...(kept && JSON.parse(kept)) }
+    return { initial, isRestored: Boolean(kept) }
+  })
+  const [draft, setDraft] = useState(initial)
+  const [failed, setFailed] = useState<Answer>()
+  const [uploading, setUploading] = useState(false)
+
+  useEffect(() => {
+    if (draft !== initial) sessionStorage.setItem(key, JSON.stringify(draft))
+  }, [draft, initial, key])
+
+  const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
+  const forget = (then: () => void) => () => {
+    sessionStorage.removeItem(key)
+    then()
+  }
+
+  return (
+    <div
+      className="activity-form"
+      onInput={({ target }) => {
+        const { form, type } = target as HTMLInputElement
+        if (form && type !== "file") setDraft(read(new FormData(form)))
+      }}
+      // The picture must be in place before it can be saved.
+      onSubmitCapture={(event) => { if (uploading) { event.preventDefault(); event.stopPropagation() } }}
+    >
+      {isRestored && (
+        <p className="activity-kept">
+          Här är det du skrev förut. <button type="button" className="link" onClick={forget(onRestart)}>Börja om</button>
+        </p>
+      )}
+      <Form
+        action="/api/admin/events"
+        method={activity ? "PUT" : "POST"}
+        button={uploading ? "Laddar upp bilden" : activity ? "Spara ändringen" : "Spara aktiviteten"}
+        values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
+        timeout={20_000}
+        onDone={forget(onSaved)}
+        onFail={setFailed}
+      >
+        <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
+        <When draft={draft} initial={initial} />
+        <Field name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
+        <Field as="textarea" name="text" label="Text" hint="Vad får barnen göra? Vad ska de ta med?" required defaultValue={initial.text} />
+        <Pictures draft={draft} onChoose={(image) => setDraft((now) => ({ ...now, image }))} uploading={uploading} setUploading={setUploading} />
+        <fieldset className="activity-part">
+          <legend>Knapp på sidan</legend>
+          <Field name="linkText" label="Text på knappen" defaultValue={initial.linkText} autoComplete="off" />
+          <Field name="link" label="Länk" defaultValue={initial.link} hint="Börjar med https://" inputMode="url" autoCapitalize="none" autoCorrect="off" autoComplete="off" />
+        </fieldset>
+        <Preview draft={draft} />
+      </Form>
+      {failed && isSignedOut(failed) && <SignIn then="Kom sedan tillbaka hit och spara igen." />}
+      {failed?.status === 0 && !activity && <p>Titta i listan först. Aktiviteten kan ha blivit sparad ändå.</p>}
+    </div>
+  )
+}
+
+function When({ draft, initial }: { draft: Draft; initial: Draft }) {
+  const errors = use(FormErrors)
+  const preview = toPreview(draft)
+  const allDay = draft.allDay !== ""
+  // The API has one message for a day and its time. It belongs to the one that is missing or wrong.
+  const startAtTime = !allDay && draft.start && !draft.startTime
+  const endAtTime = !allDay && !(draft.end && draft.endTime)
+
+  return (
+    <fieldset className="activity-part activity-when">
+      <legend>När</legend>
+      <label className="activity-check">
+        <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
+        Hela dagen
+      </label>
+      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} error={startAtTime ? "" : errors.start} />
+      <Field name="end" label="Sista dag" type="date" min={draft.start} defaultValue={initial.end} error={endAtTime ? "" : errors.end} />
+      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} error={startAtTime ? errors.start : ""} /></div>
+      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} error={endAtTime ? errors.end : ""} /></div>
+      <p className="activity-reads">{preview && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
+    </fieldset>
+  )
+}
+
+interface PicturesProps {
+  draft: Draft
+  onChoose: (src: string) => void
+  uploading: boolean
+  setUploading: (value: boolean) => void
+}
+
+function Pictures({ draft, onChoose, uploading, setUploading }: PicturesProps) {
+  const [message, setMessage] = useState("")
+  // A picture that isn't in the club's list: uploaded now, or already on the activity.
+  const [own, setOwn] = useState(draft.image)
+  const pictures = [{ name: "Ingen bild", src: "" }, ...adminPage.pictures]
+  if (own && !pictures.some(({ src }) => src === own)) pictures.push({ name: "Egen bild", src: own })
+
+  async function upload({ currentTarget: input }: ChangeEvent<HTMLInputElement>) {
+    const file = input.files?.[0]
+    if (!file) return
+    setMessage("")
+    setUploading(true)
+    try {
+      const src = await uploadPicture(file)
+      setOwn(src)
+      onChoose(src)
+      setMessage("Bilden är uppladdad och vald.")
+    } catch (error) {
+      setMessage((error as Error).message)
+    }
+    setUploading(false)
+    input.value = "" // So that the same file can be tried again.
+  }
+
+  return (
+    <fieldset className="activity-part">
+      <legend>Bild</legend>
+      <div className="activity-pictures">
+        {pictures.map(({ name, src }) => (
+          <label key={src}>
+            {/* The form's onInput does the change. */}
+            <input type="radio" name="image" value={src} checked={draft.image === src} readOnly className="visually-hidden" />
+            <span className="activity-picture">{src && <Image src={src} alt="" fill sizes="180px" />}</span>
+            {name}
+          </label>
+        ))}
+      </div>
+      {canUpload && (
+        <div className="activity-upload">
+          <p>Föräldrarna måste ha sagt ja till bilder på sina barn.</p>
+          <label className="link" aria-disabled={uploading}>
+            {uploading ? "Laddar upp bilden" : "Ladda upp en egen bild"}
+            {/* These types make an iPhone turn its own format into jpg. */}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="visually-hidden" disabled={uploading} onChange={upload} />
+          </label>
+          <p role="status"><strong>{message}</strong></p>
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
+/** The top of the activity's own page, full screen so that it gets the same size as for a visitor. */
+function Preview({ draft }: { draft: Draft }) {
+  const [isOpen, setOpen] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => { if (isOpen) dialog.current?.showModal() }, [isOpen])
+  const activity = toPreview(draft)
+  const { title, location, text, image, linkText, link } = draft
+
+  return (
+    <>
+      <button type="button" className="link activity-show" onClick={() => setOpen(true)}>Visa hur sidan blir</button>
+      {isOpen && (
+        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => setOpen(false)}>
+          <div className="preview-top">
+            <p>Så blir sidan</p>
+            <button type="button" className="link" onClick={() => dialog.current?.close()}>Stäng</button>
+          </div>
+          <PageHead
+            title={title || "Namn saknas"}
+            text={activity ? formatWhen(activity) : "Dag och tid saknas"}
+            photo={image ? { src: image, alt: adminPage.pictures.find(({ src }) => src === image)?.alt ?? "Aktivitetens bild" } : undefined}
+          />
+          <div className="text">
+            <p><strong>{location}</strong></p>
+            <p className="preview-text">{text}</p>
+            {link && linkText && <p><span className="btn btn-black"><span>{linkText}</span></span></p>}
+          </div>
+        </dialog>
+      )}
+    </>
+  )
+}
