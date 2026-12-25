@@ -415,6 +415,8 @@ a.header-menu { display: none; }
 .form-answer:empty { position: absolute; }
 .form-answer { font-weight: 600; scroll-margin-bottom: 2rem; }
 .form-answer a { text-decoration: underline; text-underline-offset: 0.25em; }
+/* "Look at the marked fields" has done its work when none is marked any more. It keeps its place, so nothing moves. */
+.form:has([data-old]):not(:has([aria-invalid="true"])) .form-answer[data-about-fields] { visibility: hidden; }
 :is(.form-done, .form-answer):focus { outline: none; }
 .sent-address { overflow-wrap: anywhere; }
 /* What to do is no longer news once it is done. */

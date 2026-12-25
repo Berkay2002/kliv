@@ -169,7 +169,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
           <span>{sending ? formTexts.sending : button}</span>
         </button>
       )}
-      <p role="status" tabIndex={-1} className="form-answer">{slow ? formTexts.stillSending : withLinks(message)}</p>
+      <p role="status" tabIndex={-1} className="form-answer" data-about-fields={!!answer && Object.keys(answer.errors).length > 0 || undefined}>{slow ? formTexts.stillSending : withLinks(message)}</p>
     </form>
   )
 }
