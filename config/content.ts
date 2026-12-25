@@ -118,7 +118,7 @@ export const homePage = {
     title: "Så går första gången till",
     // En kort mening för varje steg
     steps: [
-      "Skriv till oss att ditt barn vill prova.",
+      "Skriv till oss att ditt barn vill prova. Vi svarar inom 2–3 arbetsdagar.",
       "Kom till Kärsbyhallen en måndag kl. 17.30.",
       "Träna gratis och bestäm er sedan.",
     ],
