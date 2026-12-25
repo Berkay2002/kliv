@@ -17,7 +17,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   Change `updated` with the text, and the privacy policy whenever the site starts to save or send something new.
 - `config/holidays.ts`: the school holidays. **Add next school year's dates every summer.** The site mails the club monthly from three
   months before the list ends.
-- `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
+- `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. A page that needs more has a small css file of its own, like `home.css`.
 - `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TrainingWeek` (the trial that was booked), `TextPage`, `Form` with `Field` (`keep` for what must not be sent twice), `SignupForm`. `StepFallback` moves
   the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
 - `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
@@ -49,10 +49,11 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 ## Design
 
 - Bars cut at 30 degrees like the club's mark, on white, with planned empty space. No equal cards, icon tiles, pills, gradients or shadows elsewhere.
-- Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, errors and admin get the small cut.
-  On a wide screen the pages that only answer (404, `/tack`, `/skickades-inte`) carry the whole mark instead, in `not-found.css` and `answer.css`.
-- Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Everything else is black.
-- Only the start page pins a section. The header, and the contents of a legal page, stay in view. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
+- Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, `/avsluta`, a missing activity, errors and admin get the small cut.
+  The 404 page carries the whole mark, and so do `/tack` and `/skickades-inte` on a wide screen (`not-found.css`, `answer.css`). After a booked trial, `/tack` shows the week.
+- Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Text and bars are black, and only small hints, the edges of fields and what waits are grey (`--grey`).
+- Only the start page pins a section. The header stays in view, except on `/admin`, and so do the contents of a legal page on a wide screen.
+  Motion is CSS and moves transform or opacity. With reduced motion only the small answers of a button are left: its colour, its press and the fade of the one in the header.
 - Shared layouts change with `@container page (…rem)`, not `@media`, so they also fit when the visitor has made the text larger. Test at 200 %.
 - Every form works without JavaScript, except `/admin`. Plain Swedish: about 10 words per sentence, never over 18.
 

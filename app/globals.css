@@ -1,6 +1,6 @@
 /*
  * The club's look: the bars of its mark, cut at 30 degrees. This file holds what every page shares.
- * Each page has its own small css file beside its page.tsx.
+ * A page that needs more has a small css file of its own.
  */
 :root {
   --paper: #fff;
