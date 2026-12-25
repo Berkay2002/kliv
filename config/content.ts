@@ -340,6 +340,7 @@ export const contactPage = {
       description: `Boka en gratis träning i judo för barn 7–12 år. ${judoFacts.days} ${judoFacts.time} i Kärsbyhallen i Norsborg.`,
     },
     title: "Prova judo gratis",
+    after: `Sedan ${judoFacts.price} per termin.`,
     when: `${judoFacts.days} ${judoFacts.time}`,
     where: "Kärsbyhallen i Norsborg",
     button: "Boka gratis träning",
