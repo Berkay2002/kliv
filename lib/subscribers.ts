@@ -69,6 +69,15 @@ export async function addSubscriber(email: string): Promise<string | null> {
   })
 }
 
+const WELCOMES_PER_HOUR = 30
+
+/** Stops the form from being used to flood strangers with mail, or to use up what the mail server allows in a day. */
+export async function mayWelcome(): Promise<boolean> {
+  const key = `welcomes:${new Date().toISOString().slice(0, 13)}`
+  const [count] = await withRedis(redis => redis.multi().incr(key).expire(key, 3600).execTyped())
+  return count <= WELCOMES_PER_HOUR
+}
+
 export async function countSubscribers(): Promise<number> {
   return withRedis(redis => redis.sCard(SUBSCRIBERS))
 }

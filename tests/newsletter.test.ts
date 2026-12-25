@@ -180,6 +180,15 @@ describe('a sign-up', () => {
   })
 })
 
+describe('a robot that signs up many strangers', () => {
+  it('soon gets no more mails out, but everyone is on the list and can leave with the next mail', async () => {
+    for (let n = 0; n < 40; n++) await signUp(post({ email: `victim+${n}@example.com` }))
+    await Promise.all(mocks.after.splice(0))
+    expect(mocks.sendMail).toHaveBeenCalledTimes(30)
+    expect(await countSubscribers()).toBe(42)
+  })
+})
+
 describe('every mail to a subscriber', () => {
   it('escapes calendar text, shows the last day and carries a personal way out', async () => {
     await calendarChanged()

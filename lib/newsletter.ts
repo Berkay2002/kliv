@@ -2,7 +2,7 @@ import { organizationInfo } from '@/config/content'
 import { formatDays, formatTime, type Activity } from './activities'
 import { escapeHtml, sendEmail } from './email'
 import { siteUrl } from './site'
-import { addMailed, getMailed, getSubscribers } from './subscribers'
+import { addMailed, getMailed, getSubscribers, mayWelcome } from './subscribers'
 
 /** Mail servers dislike many connections at once, and the function has a time limit. */
 const AT_ONCE = 5
@@ -55,6 +55,7 @@ ${button(url, 'Läs mer om aktiviteten')}`,
 
 /** The first mail to a new address. When it can't be sent, the person still gets the news. */
 export async function sendWelcome(email: string, token: string): Promise<void> {
+  if (!(await mayWelcome().catch(() => false))) return console.error('A welcome mail was skipped: too many this hour, or no Redis')
   const { page, oneClick } = links(token)
   const url = `${siteUrl}/lovaktiviteter`
   const title = 'Välkommen!'
