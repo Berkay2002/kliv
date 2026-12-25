@@ -5,6 +5,7 @@ import { flushSync } from "react-dom"
 import { formTexts } from "@/config/content"
 import { HONEYPOT } from "@/lib/honeypot"
 import { sendForm, type Answer } from "@/lib/send-form"
+import { withLinks } from "./with-links"
 
 /** The server's message per field name. Field reads its own. */
 export const FormErrors = createContext<Record<string, string>>({})
@@ -124,7 +125,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
       <button type="submit" className={`btn btn-${buttonColor}`} aria-disabled={sending}>
         <span>{sending ? formTexts.sending : button}</span>
       </button>
-      <p role="status" className="form-answer">{slow ? formTexts.stillSending : message}</p>
+      <p role="status" className="form-answer">{slow ? formTexts.stillSending : withLinks(message)}</p>
     </form>
   )
 }

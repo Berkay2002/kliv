@@ -397,6 +397,7 @@ a.header-menu { display: none; }
 .field :is(input, textarea, select):focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
 .form-answer:empty { display: none; }
 .form-answer { font-weight: 600; scroll-margin-bottom: 2rem; }
+.form-answer a { text-decoration: underline; text-underline-offset: 0.25em; }
 .form-done:focus { outline: none; }
 /* What to do is no longer news once it is done. */
 .page-head-text:has(.form-done) > p { display: none; }
