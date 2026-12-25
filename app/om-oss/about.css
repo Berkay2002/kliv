@@ -1,7 +1,7 @@
 /* Only /om-oss. The shared pieces are in globals.css. The styles stay loaded on the next page, so nothing shared is changed without .about-why. */
 .page-head:has(+ .about-why) p + p { margin-top: 0.25rem; }
 /* The photo keeps its proportions at every width, or a head lands between two bars. */
-.page-head:has(+ .about-why) .page-head-photo { height: max(17rem, 36svh, min(73vw, 62svh)); }
+.page-head:has(+ .about-why) .page-head-photo { height: min(73vw, max(17rem, 62svh)); }
 
 /* ---------- Why the club exists ---------- */
 .about-why { display: grid; gap: 2.5rem; padding: 2.5rem 0 0 var(--edge); }
