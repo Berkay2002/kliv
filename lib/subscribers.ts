@@ -54,9 +54,9 @@ const DECIDED = 'decided_events'
 /** Exists while the mails about an event are being sent. Longer than the function may run. */
 const sendingKey = (id: string) => `sending:${seriesId(id)}`
 const SENDING_SECONDS = 90
-/** Set of the addresses that already have the mail about an event, until everyone has it. */
+/** Set of the tokens, not addresses, of those who already have the mail about an event. Kept until the event is decided. */
 const mailedKey = (id: string) => `mailed:${seriesId(id)}`
-const MAILED_SECONDS = 7 * 24 * 60 * 60
+const MAILED_SECONDS = 730 * 24 * 60 * 60 // As far ahead as the calendar is read.
 
 export async function addSubscriber(email: string): Promise<void> {
   await withRedis(redis => redis.sAdd(SUBSCRIBERS, email))
@@ -135,7 +135,7 @@ export async function getMailed(id: string): Promise<Set<string>> {
   return withRedis(async redis => new Set(await redis.sMembers(mailedKey(id))))
 }
 
-export async function addMailed(id: string, emails: string[]): Promise<void> {
-  if (emails.length === 0) return
-  await withRedis(redis => redis.multi().sAdd(mailedKey(id), emails).expire(mailedKey(id), MAILED_SECONDS).exec())
+export async function addMailed(id: string, tokens: string[]): Promise<void> {
+  if (tokens.length === 0) return
+  await withRedis(redis => redis.multi().sAdd(mailedKey(id), tokens).expire(mailedKey(id), MAILED_SECONDS).exec())
 }

@@ -45,7 +45,7 @@ function activityMail(activity: Activity, unsubscribePage: string) {
  */
 export async function mailSubscribers(activity: Activity): Promise<{ sent: number; total: number; left: number }> {
   const [subscribers, mailed] = await Promise.all([getSubscribers(), getMailed(activity.id)])
-  const waiting = subscribers.filter(({ email }) => !mailed.has(email))
+  const waiting = subscribers.filter(({ token }) => !mailed.has(token))
   const stopAt = Date.now() + TIME_LIMIT_MS
   let sent = 0
 
@@ -60,7 +60,7 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
         }),
       ),
     )
-    const took = group.filter((_, n) => results[n] === 'sent').map(({ email }) => email)
+    const took = group.filter((_, n) => results[n] === 'sent').map(({ token }) => token)
     await addMailed(activity.id, took)
     sent += took.length
     if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
