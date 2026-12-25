@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { google, calendar_v3 } from 'googleapis';
 import { sendEmail } from '@/lib/email';
 import { getSubscribers, storePendingEvent } from '@/lib/subscribers';
+import { secretsMatch } from '@/lib/admin-auth';
+import { calendarWebhookToken } from '@/lib/google-calendar-watch';
 
 interface EventChange {
   type: 'new' | 'updated' | 'deleted';
@@ -10,22 +12,16 @@ interface EventChange {
 }
 
 export async function POST(request: Request) {
-  const startTime = Date.now();
-  console.log('🔔 WEBHOOK RECEIVED:', new Date().toISOString());
-  
-  try {
-    const channelId = request.headers.get('X-Goog-Channel-ID');
-    const resourceId = request.headers.get('X-Goog-Resource-ID');
-    const resourceState = request.headers.get('X-Goog-Resource-State');
-    const messageNumber = request.headers.get('X-Goog-Message-Number');
-    const calendarId = process.env.GOOGLE_CALENDAR_ID;
+  // Only Google knows the token of the watch we registered (lib/google-calendar-watch.ts).
+  if (!secretsMatch(request.headers.get('X-Goog-Channel-Token'), calendarWebhookToken())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
-    console.log('📋 WEBHOOK HEADERS:');
-    console.log(`  Channel ID: ${channelId}`);
-    console.log(`  Resource ID: ${resourceId}`);
-    console.log(`  Resource State: ${resourceState}`);
-    console.log(`  Message Number: ${messageNumber}`);
-    console.log(`  Calendar ID: ${calendarId}`);
+  const startTime = Date.now();
+
+  try {
+    const resourceState = request.headers.get('X-Goog-Resource-State');
+    const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
     if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || !calendarId) {
       console.error('Missing Google Service Account or Calendar ID environment variables.');
@@ -66,7 +62,7 @@ export async function POST(request: Request) {
       if (events.length > 0) {
         console.log('🔍 Fetching subscribers...');
         const subscribers = await getSubscribers();
-        console.log(`👥 Found ${subscribers.length} subscribers:`, subscribers);
+        console.log(`👥 Found ${subscribers.length} subscribers`);
         
         if (subscribers.length > 0) {
           console.log('🔄 Analyzing event changes...');

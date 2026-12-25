@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPendingEvents, approvePendingEvent, deletePendingEvent, getSubscribers } from '@/lib/subscribers'
-import { sendEmail } from '@/lib/email'
+import { escapeHtml, sendEmail } from '@/lib/email'
 import { requireAdminAuth } from '@/lib/admin-auth'
 
 function parseDescription(description: string): {
@@ -120,14 +120,14 @@ export async function POST(request: Request) {
     let htmlContent = `<h1>Hej!</h1>`
     htmlContent += `<p>Vi har ett nytt evenemang i kalendern:</p>`
     htmlContent += `<h2>Nya evenemang:</h2><ul>`
-    htmlContent += `<li><strong>${event.summary}</strong> - ${formatEventTime(event)} på ${event.location || 'Okänd plats'}`
+    htmlContent += `<li><strong>${escapeHtml(event.summary || '')}</strong> - ${formatEventTime(event)} på ${escapeHtml(event.location || 'Okänd plats')}`
     
     if (cleanDescription) {
-      htmlContent += `<br><em>${cleanDescription}</em>`
+      htmlContent += `<br><em>${escapeHtml(cleanDescription)}</em>`
     }
     
     if (event.htmlLink) {
-      htmlContent += `<br><a href="${event.htmlLink}">Visa i Google Kalender</a>`
+      htmlContent += `<br><a href="${escapeHtml(event.htmlLink)}">Visa i Google Kalender</a>`
     }
     
     htmlContent += `</li></ul>`
@@ -136,7 +136,6 @@ export async function POST(request: Request) {
     // Send to all subscribers
     let successCount = 0
     for (const subscriberEmail of subscribers) {
-      console.log(`  📤 Sending to: ${subscriberEmail}`)
       const emailSent = await sendEmail({
         to: subscriberEmail,
         subject: subject,

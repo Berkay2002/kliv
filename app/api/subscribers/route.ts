@@ -1,37 +1,23 @@
 import { NextResponse } from 'next/server';
-import { addSubscriber, getSubscribers } from '@/lib/subscribers';
-
-export async function GET() {
-  try {
-    const subscribers = await getSubscribers();
-    console.log('📊 Subscribers API returning:', { subscribers, count: subscribers.length });
-    return NextResponse.json({ 
-      subscribers: subscribers,
-      count: subscribers.length 
-    }, { status: 200 });
-  } catch (error) {
-    console.error('Error getting subscribers:', error);
-    return NextResponse.json({ error: 'Failed to get subscribers' }, { status: 500 });
-  }
-}
+import { addSubscriber } from '@/lib/subscribers';
 
 export async function POST(request: Request) {
-  try {
-    const { email } = await request.json();
+  const body: unknown = await request.json().catch(() => null);
+  const input = body && typeof body === 'object' && 'email' in body ? body.email : null;
+  const email = typeof input === 'string' ? input.trim().toLowerCase() : '';
 
-    if (!email || !/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)) {
-      return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
-    }
-
-    const success = await addSubscriber(email);
-
-    if (success) {
-      return NextResponse.json({ message: 'Successfully subscribed' }, { status: 200 });
-    } else {
-      return NextResponse.json({ message: 'Email already subscribed or failed to add' }, { status: 409 });
-    }
-  } catch (error) {
-    console.error('Error in subscriber API:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  if (email.length > 254 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]{2,}$/.test(email)) {
+    return NextResponse.json({ message: 'Ange en giltig e-postadress.' }, { status: 400 });
   }
-} 
+
+  try {
+    await addSubscriber(email);
+    // The same answer for a new and a known address, so nobody can test who subscribes.
+    return NextResponse.json({ message: 'Tack! Vi mejlar dig när det finns nya aktiviteter.' });
+  } catch {
+    return NextResponse.json(
+      { message: 'Det gick inte att spara din adress just nu. Försök igen senare.' },
+      { status: 503 },
+    );
+  }
+}

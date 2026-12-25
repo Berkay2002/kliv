@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { subscriptionForm } from '@/config/content';
-// import { addSubscriber } from '@/lib/subscribers'; // Removed direct import
 
 export function SubscriptionForm() {
   const [email, setEmail] = useState('');
@@ -16,10 +15,8 @@ export function SubscriptionForm() {
     e.preventDefault();
     setIsLoading(true);
 
-    if (!email || !/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email)) {
-      toast.error('Invalid Email', {
-        description: 'Please enter a valid email address.',
-      });
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      toast.error('Ange en giltig e-postadress.');
       setIsLoading(false);
       return;
     }
@@ -27,29 +24,20 @@ export function SubscriptionForm() {
     try {
       const response = await fetch('/api/subscribers', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(10_000),
       });
+      const { message } = await response.json();
 
       if (response.ok) {
-        const data = await response.json();
-        toast.success('Subscribed!', {
-          description: data.message || 'You will now receive updates on our events.',
-        });
-        setEmail(''); // Clear the input
+        toast.success(message);
+        setEmail('');
       } else {
-        const errorData = await response.json();
-        toast.error('Subscription Failed', {
-          description: errorData.message || 'There was an error subscribing. Please try again.',
-        });
+        toast.error(message);
       }
-    } catch (error) {
-      console.error('Frontend subscription error:', error);
-      toast.error('Subscription Failed', {
-        description: 'Network error or server unreachable. Please try again.',
-      });
+    } catch {
+      toast.error('Vi når inte servern just nu. Försök igen senare.');
     }
 
     setIsLoading(false);
