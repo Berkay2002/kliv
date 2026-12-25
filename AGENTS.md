@@ -19,7 +19,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   months before the list ends.
 - `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
 - `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `StepFallback` moves
-  the bars in browsers without scroll timelines. `VisitCounter` counts visits, without the unsubscribe token.
+  the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
 - `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.

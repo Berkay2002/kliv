@@ -3,6 +3,7 @@ import { Familjen_Grotesk } from "next/font/google"
 import type { ReactNode } from "react"
 import { Footer } from "@/components/Footer"
 import { Header } from "@/components/Header"
+import { PageFocus } from "@/components/PageFocus"
 import { StepFallback } from "@/components/StepFallback"
 import { VisitCounter } from "@/components/VisitCounter"
 import { siteUrl } from "@/lib/site"
@@ -27,6 +28,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Header />
         <main id="innehall" tabIndex={-1}>{children}</main>
         <Footer />
+        {/* After Header, which gives the focus back to its button when it closes the menu. */}
+        <PageFocus />
         <StepFallback />
         {/* The script only exists on Vercel. */}
         {process.env.VERCEL && <VisitCounter />}
