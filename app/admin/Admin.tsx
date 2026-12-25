@@ -373,7 +373,7 @@ export function Admin() {
               {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
               <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} save={saves[storageKey(activity)]}
                 onSave={() => startSave(activity)} onAnswer={(answer, sent) => answered(answer, sent, activity)} onRestart={() => askToRestart(activity)} />
-              {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
+              {activity && !isBusy(saves[storageKey(activity)]) && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
             </section>
           )}
         </div>
