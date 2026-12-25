@@ -131,7 +131,7 @@ export const homePage = {
     // En kort mening för varje steg
     steps: [
       "Skriv till oss att ditt barn vill prova. Vi svarar inom 2–3 arbetsdagar.",
-      `Kom till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
+      `När vi har svarat kommer ni till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
       "Träna gratis och bestäm er sedan.",
     ],
     image: "/images/judo/judo1.webp",
