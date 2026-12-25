@@ -88,9 +88,10 @@ describe('saving an activity', () => {
   })
   afterAll(() => { vi.unstubAllGlobals() })
   const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+  const id = 'a1'.repeat(16)
   const save = async (fields: object) => {
     const { POST } = await import('@/app/api/admin/events/route')
-    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: soon, ...fields }) }))
+    const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ id, ...rest, allDay: true, start: soon, ...fields }) }))
     const { errors = {} } = await response.json()
     expect(createEvent).toHaveBeenCalledTimes(response.ok ? 1 : 0)
     return errors
@@ -100,6 +101,13 @@ describe('saving an activity', () => {
   it('opens the pages that show it, so that nobody meets the old ones', async () => {
     await save({})
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/', '/lovaktiviteter', '/aktivitet/ny1'].map(path => `https://example.com${path}`))
+  })
+  it('gives the calendar the id that the browser chose, and refuses one that Google would', async () => {
+    await save({})
+    expect(createEvent.mock.calls[0][0].id).toBe(id)
+    createEvent.mockClear()
+    await save({ id: '' })
+    await save({ id: 'schack' })
   })
   it('asks only for the start when that is missing', async () => expect(Object.keys(await save({ start: '' }))).toEqual(['start']))
   it('refuses what has already been, which nobody would ever see', async () => {

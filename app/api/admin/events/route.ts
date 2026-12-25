@@ -99,13 +99,13 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   return Object.keys(errors).length > 0 ? { errors } : { activity }
 }
 
-async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<{ id: string }>, needsId: boolean) {
+async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<{ id: string }>, isId: RegExp) {
   const denied = await requireAdminAuth()
   if (denied) return denied
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   const id = typeof body?.id === 'string' ? body.id : ''
-  if (!body || (needsId && !id)) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
+  if (!body || !isId.test(id)) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
 
   const result = readActivity(body)
   if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten som är markerade.', errors: result.errors }, { status: 400 })
@@ -118,8 +118,8 @@ async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id
   }
 }
 
-export const POST = (request: Request) => save(request, activity => createEvent(toCalendarEvent(activity)), false)
-export const PUT = (request: Request) => save(request, (activity, id) => updateEvent(id, toCalendarEvent(activity)), true)
+export const POST = (request: Request) => save(request, (activity, id) => createEvent({ id, ...toCalendarEvent(activity) }), /^[0-9a-f]{32}$/)
+export const PUT = (request: Request) => save(request, (activity, id) => updateEvent(id, toCalendarEvent(activity)), /./)
 
 export async function DELETE(request: Request) {
   const denied = await requireAdminAuth()

@@ -8,7 +8,7 @@ import { PageHead } from "@/components/PageHead"
 import { holidayPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { sendForm, type Answer } from "@/lib/send-form"
-import { ActivityForm, keptDraft, storageKey, type SaveState } from "./ActivityForm"
+import { ActivityForm, forgetDraft, keptDraft, newId, SAVE_MS, storageKey, type SaveState } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
 import { formatWhen, isSame, toDraft, toPreview, type Draft } from "./draft"
 import { followHistory, holdPage, openLayer } from "./layers"
@@ -19,10 +19,15 @@ type Listed = AdminOverview["activities"][number]
 /** One day of a weekly activity. Google names each day after the series. */
 const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
 const isBusy = (state?: SaveState) => state === "saving" || state === "looking"
+/** After the name of the activity, or "Ändringen". */
+const soFar = (state?: SaveState) =>
+  state === "saving" ? "sparas nu." : state === "looking" ? "kan vara sparad. Vi tittar i listan."
+  : state === "unknown" ? "kan vara sparad." : "är inte sparad än."
 const people = (count: number) => (count === 1 ? "1 prenumerant" : `${count} prenumeranter`)
 
-/** The tab remembers which save nobody knows the end of, in case the page is loaded again meanwhile. */
-const SAVING = "sparas"
+/** The tab remembers when a save began that nobody knows the end of, in case the page is loaded again meanwhile. */
+const startKey = (activity?: Activity) => `sparas:${storageKey(activity)}`
+const LOOK_AGAIN_MS = 3000
 
 const WIDE = "(min-width: 1024px)"
 function useIsWide() {
@@ -53,7 +58,6 @@ export function Admin() {
   const [round, setRound] = useState(0)
   const noticeLine = useRef<HTMLParagraphElement>(null)
   const latest = useRef(0)
-  const isFirst = useRef(true)
   const closeForm = useRef<() => void>(undefined)
   const letGo = useRef<() => void>(undefined)
   /** What is open right now. An answer can come after the administrator has left the form it belongs to. */
@@ -66,11 +70,6 @@ export function Admin() {
     if (mine === latest.current) {
       setProblem(answer.ok ? undefined : answer)
       if (fresh) {
-        // It can have been saved without anyone knowing. Not while its form is on the screen.
-        const isOnScreen = !isFirst.current && (shown.current ?? (matchMedia(WIDE).matches ? NEW : null)) === NEW
-        const kept = !isOnScreen && keptDraft()
-        if (kept && fresh.activities.some((item) => isSame(kept, toDraft(item)))) sessionStorage.removeItem(storageKey())
-        isFirst.current = false
         setOverview(fresh)
         setLatestSaved((now) => (now && fresh.activities.some(({ id, pending }) => pending && id === now.activity.id) ? { ...now, mail: "ready" } : now))
       }
@@ -88,13 +87,12 @@ export function Admin() {
 
   useEffect(followHistory, [])
 
-  function mark(key: string, state?: SaveState) {
+  function mark(activity: Activity | undefined, state?: SaveState) {
     // On a wide screen the form for a new activity has no step of its own that Back could take.
     if (state === "saving" && !open) letGo.current = holdPage()
     else if (!isBusy(state)) letGo.current?.()
-    if (isBusy(state) || state === "unknown") sessionStorage.setItem(SAVING, key)
-    else if (sessionStorage.getItem(SAVING) === key) sessionStorage.removeItem(SAVING)
-    setSaves((now) => ({ ...now, [key]: state }))
+    if (!state || state === "missing") sessionStorage.removeItem(startKey(activity))
+    setSaves((now) => ({ ...now, [storageKey(activity)]: state }))
   }
 
   function show(next: Activity | typeof NEW) {
@@ -136,7 +134,8 @@ export function Admin() {
   }
 
   function startSave(activity?: Activity) {
-    mark(storageKey(activity), "saving")
+    sessionStorage.setItem(startKey(activity), String(Date.now()))
+    mark(activity, "saving")
     // What happened before isn't news any more. The line stays, so that the button doesn't move under the finger.
     setNotice((now) => now && "Sparas nu.")
   }
@@ -145,25 +144,28 @@ export function Admin() {
     if (answer.ok) saved({ ...toPreview(draft)!, id: answer.data.id as string }, !activity)
     else if (answer.status === 400) notSaved(undefined, draft, activity, "Något behöver rättas.")
     else if (isSignedOut(answer)) notSaved(undefined, draft, activity, "Du är utloggad.")
-    else look(draft, activity)
+    // The server can still be at it when the connection breaks. When it has said no itself, only the calendar can be late.
+    else look(draft, activity, answer.unsure ? lastMoment(activity) : Date.now() + LOOK_AGAIN_MS)
   }
 
-  /** A save can have worked although no yes came. Then a second save would give two of the same. */
-  async function look(draft: Draft, activity?: Activity) {
-    mark(storageKey(activity), "looking")
-    // Twice, because the calendar can still be busy with it the first time.
-    for (const wait of [0, 5000]) {
-      await new Promise((done) => setTimeout(done, wait))
+  const lastMoment = (activity?: Activity) => Number(sessionStorage.getItem(startKey(activity))) + SAVE_MS
+
+  /** A save can have worked although no yes came, or be on its way. "Not saved" is true only when it can't happen any more. */
+  async function look(draft: Draft, activity: Activity | undefined, until: number) {
+    const id = activity?.id ?? newId()
+    mark(activity, "looking")
+    for (;;) {
+      const isLast = Date.now() >= until
       const list = await load()
-      if (!list) return notSaved("unknown", draft, activity)
-      const found = list.find((item) => (!activity || item.id === activity.id) && isSame(draft, toDraft(item)))
+      const found = list?.find((item) => item.id === id && (!activity || isSame(draft, toDraft(item))))
       if (found) return saved(found, !activity, true)
+      if (isLast) return notSaved(list ? "missing" : "unknown", draft, activity)
+      await new Promise((done) => setTimeout(done, LOOK_AGAIN_MS))
     }
-    notSaved("missing", draft, activity)
   }
 
   function notSaved(state: SaveState | undefined, { title }: Draft, activity?: Activity, reason = "") {
-    mark(storageKey(activity), state)
+    mark(activity, state)
     const what = activity ? `Ändringen av ”${activity.title}”` : title ? `”${title}”` : "Aktiviteten"
     const text = state === "unknown" ? `${what} kan vara sparad, men listan går inte att hämta.` : `${what} är inte sparad. ${reason}`
     // The form says it too, if it is still open.
@@ -171,12 +173,12 @@ export function Admin() {
   }
 
   function saved(activity: Activity, isNew: boolean, wasLost = false) {
-    const key = storageKey(isNew ? undefined : activity)
-    const typed = sessionStorage.getItem(key)
-    sessionStorage.removeItem(key)
+    const before = isNew ? undefined : activity
+    const typed = sessionStorage.getItem(storageKey(before))
+    forgetDraft(before)
     // What was typed after the save becomes a change that waits.
     if (typed && !isSame(JSON.parse(typed), toDraft(activity))) sessionStorage.setItem(storageKey(activity), typed)
-    mark(key)
+    mark(before)
     finish(
       isNew ? (wasLost ? "Aktiviteten sparades ändå. Den finns i listan." : "Aktiviteten är sparad.")
       : wasLost ? "Ändringen sparades ändå." : "Ändringen är sparad.",
@@ -189,16 +191,16 @@ export function Admin() {
     }, seconds * 1000))
   }
 
-  // After the page was loaded again in the middle of a save.
-  const isLoaded = Boolean(overview)
+  // After the page was loaded again in the middle of a save, and when the list can be read again.
   const lookForUnanswered = useEffectEvent(() => {
-    const key = sessionStorage.getItem(SAVING)
-    const activity = overview?.activities.find((item) => storageKey(item) === key)
-    const draft = (activity || key === storageKey()) && keptDraft(activity)
-    if (draft) look(draft, activity)
-    else sessionStorage.removeItem(SAVING)
+    for (const activity of [undefined, ...overview!.activities]) {
+      if (!sessionStorage.getItem(startKey(activity)) || isBusy(saves[storageKey(activity)])) continue
+      // A change without a draft is in the list already.
+      const draft = keptDraft(activity) ?? (activity && toDraft(activity))
+      if (draft) look(draft, activity, lastMoment(activity))
+    }
   })
-  useEffect(() => { if (isLoaded) lookForUnanswered() }, [isLoaded])
+  useEffect(() => { if (overview) lookForUnanswered() }, [overview])
 
   function ask(next: Question) {
     setNotice("")
@@ -274,7 +276,7 @@ export function Admin() {
     busy: "Tar bort aktiviteten.",
     run: () => sendForm(`/api/admin/events?id=${encodeURIComponent(activity.id)}`, undefined, "DELETE", 20_000),
     onDone: () => {
-      sessionStorage.removeItem(storageKey(activity))
+      forgetDraft(activity)
       setLatestSaved((now) => (now?.activity.id === activity.id ? undefined : now))
       finish(`”${activity.title}” är borttagen.`)
     },
@@ -287,8 +289,8 @@ export function Admin() {
     busy: "Börjar om.",
     run: async () => ({ ok: true, status: 200, message: "", errors: {}, data: {} }),
     onDone: () => {
-      sessionStorage.removeItem(storageKey(activity))
-      mark(storageKey(activity))
+      forgetDraft(activity)
+      mark(activity)
       flushSync(() => setRound((now) => now + 1))
       document.querySelector<HTMLElement>(".activity-form [name=title]")?.focus()
     },
@@ -332,7 +334,7 @@ export function Admin() {
               )}
               {unsaved && (
                 <p className="admin-unsaved">
-                  <strong>{unsaved.title ? `”${unsaved.title}”` : "Aktiviteten"} {isBusy(newSave) ? "sparas nu." : newSave === "unknown" && problem ? "kan vara sparad." : "är inte sparad än."}</strong>{" "}
+                  <strong>{unsaved.title ? `”${unsaved.title}”` : "Aktiviteten"} {soFar(newSave)}</strong>{" "}
                   {!isBusy(newSave) && <button type="button" className="link" onClick={() => show(NEW)}>Fortsätt skriva</button>}
                 </p>
               )}
@@ -347,8 +349,9 @@ export function Admin() {
                       <span className="admin-row-title">{item.title}</span>
                       <span>{formatWhen(item)}</span>
                       <span className="admin-row-place">{item.location || "Ingen plats"}</span>
-                      {activity?.id !== item.id && (isBusy(saves[storageKey(item)]) ? <strong>Ändringen sparas nu.</strong>
-                        : keptDraft(item) && <span><strong>Ändringen är inte sparad än.</strong> <u>Fortsätt skriva</u></span>)}
+                      {activity?.id !== item.id && (isBusy(saves[storageKey(item)]) || keptDraft(item)) && (
+                        <span><strong>Ändringen {soFar(saves[storageKey(item)])}</strong> {!isBusy(saves[storageKey(item)]) && <u>Fortsätt skriva</u>}</span>
+                      )}
                     </button>
                   </li>
                 ))}

@@ -9,7 +9,7 @@ import { Form } from "@/components/Form"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { isTooFar, shiftDay, tooFar, twoYearsAhead } from "@/lib/activity-dates"
-import { noAnswer, type Answer } from "@/lib/send-form"
+import type { Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
 import { openLayer } from "./layers"
@@ -28,15 +28,32 @@ export function keptDraft(activity?: Activity): Draft | undefined {
   return isSame(draft, savedDraft(activity)) ? undefined : draft
 }
 
+const NEW_ID = "aktivitet-id"
+
+/** The browser names a new activity, and only once. So however often it is saved, it is the same one in the calendar. */
+export function newId(): string {
+  const id = sessionStorage.getItem(NEW_ID) ?? crypto.randomUUID().replaceAll("-", "")
+  sessionStorage.setItem(NEW_ID, id)
+  return id
+}
+
+export function forgetDraft(activity?: Activity) {
+  sessionStorage.removeItem(storageKey(activity))
+  if (!activity) sessionStorage.removeItem(NEW_ID)
+}
+
 /** How a save goes when it has no yes yet: no answer, we look in the list, it isn't there, or the list can't be read. */
 export type SaveState = "saving" | "looking" | "missing" | "unknown"
 
 /** For a new activity, and for a change. */
 const listTexts = {
-  looking: ["Vänta lite. Vi tittar om aktiviteten sparades ändå.", "Vänta lite. Vi tittar om ändringen sparades ändå."],
-  missing: ["Aktiviteten finns inte i listan. Du kan spara igen.", "Ändringen syns inte i listan. Du kan spara igen."],
-  unknown: ["Aktiviteten kan vara sparad, men listan går inte att hämta. Titta i listan innan du sparar igen.", "Listan går inte att hämta. Spara igen om en stund."],
+  looking: ["Vänta lite. Vi tittar om aktiviteten är sparad.", "Vänta lite. Vi tittar om ändringen är sparad."],
+  missing: ["Aktiviteten är inte sparad. Spara igen.", "Ändringen är inte sparad. Spara igen."],
+  unknown: ["Vi vet inte om aktiviteten är sparad. Spara igen om en stund. Den kan inte bli dubbel.", "Vi vet inte om ändringen är sparad. Spara igen om en stund."],
 }
+
+/** After this nothing happens with a save any more: the server gives up on the calendar before that. */
+export const SAVE_MS = 20_000
 
 const showOnScreen = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" })
 
@@ -70,16 +87,16 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
 
   /** What the main button does before it can save. */
   function holdBack(event: SyntheticEvent) {
-    const mustLook = !activity && save === "unknown"
     if (save === "saving") return // Form itself sends only once.
-    if (!uploading && save !== "looking" && !mustLook) return onSave()
+    if (!uploading && save !== "looking") {
+      setFailed(undefined)
+      return onSave()
+    }
     event.preventDefault()
     event.stopPropagation()
-    if (mustLook) onAnswer(failed ?? noAnswer, draft)
   }
 
-  const button = uploading ? "Laddar upp bilden" : save === "looking" ? "Tittar i listan"
-    : !activity && save === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
+  const button = uploading ? "Laddar upp bilden" : save === "looking" ? "Tittar i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
 
   return (
     <div
@@ -99,8 +116,10 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
         action="/api/admin/events"
         method={activity ? "PUT" : "POST"}
         button={button}
-        values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
-        timeout={20_000}
+        values={(data) => ({ id: activity?.id ?? newId(), ...fromDraft(read(data)) })}
+        timeout={SAVE_MS}
+        // The text below says what to do. The form's own is for mails: never send it again.
+        className={failed?.unsure ? "is-unsure" : ""}
         onDone={(answer) => onAnswer(answer, draft)}
         onFail={(answer) => { setFailed(answer); onAnswer(answer, draft) }}
       >
