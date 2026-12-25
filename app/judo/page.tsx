@@ -48,7 +48,7 @@ export default function JudoPage() {
             <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> <span>{training.end}</span></p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>
-              <p>{address.street}, {address.city}</p>
+              <p><span className="street">{address.street},</span> {address.city}</p>
               <a href="#hitta" className="link">{training.findUs}</a>
             </address>
             <p className="type-medium training-freedom">{training.freedom}</p>
@@ -95,7 +95,7 @@ export default function JudoPage() {
           <h2 className="type-title">{findUs.title}</h2>
           <address>
             <p className="type-medium">{address.hall}</p>
-            <p>{address.street}, <span className="find-city">{address.postalCode} {address.city}</span></p>
+            <p><span className="street">{address.street},</span> <span className="find-city">{address.postalCode} {address.city}</span></p>
           </address>
           <p>{findUs.walk}</p>
           <a href={mapLink} className="link">{findUs.map}</a>

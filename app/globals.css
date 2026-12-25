@@ -90,6 +90,9 @@ dialog { border: 0; }
   .type-huge { font-size: min(9.2vw, 17svh); }
 }
 
+/* The street and its number stay on one line, unless large text makes them wider than the screen. */
+.street { display: inline-block; }
+
 /* ---------- Links and buttons. A button is a bar lying down. ---------- */
 .link {
   display: inline-block;

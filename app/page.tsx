@@ -111,7 +111,7 @@ export default async function Home() {
             <h2>{judoFacts.days} <span>{judoFacts.time.replaceAll("\u2060", "")}</span></h2>
             <address>
               <p className="type-medium">{address.hall}</p>
-              <p>{address.street}, {address.city}</p>
+              <p><span className="street">{address.street},</span> {address.city}</p>
               <p>{judo.walk}</p>
               <a href={mapLink} className="link">{judo.map}</a>
             </address>

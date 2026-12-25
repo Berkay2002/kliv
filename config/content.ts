@@ -162,7 +162,7 @@ export const homePage = {
     // Raderna med whenPriced visas i stället när någon kommande lovaktivitet kostar pengar. Då får det inte stå att allt är gratis.
     titleLines: ["Gratis", "på loven"],
     titleLinesWhenPriced: ["På loven"],
-    text: "På skolloven får barn prova olika idrotter. Utbildade ledare är med.",
+    text: "På skolloven får barn prova olika idrotter. Våra ledare är med.",
     noDemands: "Det kostar ingenting och det finns inga krav.",
     noDemandsWhenPriced: "Det finns inga krav.",
     // Fyra bilder, två på varje rad: först liggande och stående, sedan stående och liggande
@@ -290,14 +290,14 @@ export const judoPage = {
 export const holidayPage = {
   search: {
     title: "Gratis lovaktiviteter i Norsborg och Botkyrka",
-    description: "På skolloven får barn prova olika idrotter gratis med Kliv IF i Botkyrka. Utbildade ledare är med. Se nästa aktivitet.",
+    description: "På skolloven får barn prova olika idrotter gratis med Kliv IF i Botkyrka. Våra ledare är med. Se nästa aktivitet.",
   },
   title: "Gratis lovaktiviteter",
 
   // Visas i stället när någon kommande aktivitet kostar pengar. Då får det inte stå att allt är gratis.
   searchWhenPriced: {
     title: "Lovaktiviteter i Norsborg och Botkyrka",
-    description: "På skolloven får barn prova olika idrotter med Kliv IF i Botkyrka. Utbildade ledare är med. Se nästa aktivitet.",
+    description: "På skolloven får barn prova olika idrotter med Kliv IF i Botkyrka. Våra ledare är med. Se nästa aktivitet.",
   },
   titleWhenPriced: "Lovaktiviteter",
 
@@ -331,7 +331,7 @@ export const holidayPage = {
   },
 
   about: {
-    titleLines: ["Utbildade ledare är med.", "Det finns inga krav."],
+    titleLines: ["Våra ledare är med.", "Det finns inga krav."],
     why: "Vi vill att fler barn ska börja idrotta.",
     free: "Därför kostar det ingenting.", // Visas inte när någon kommande aktivitet kostar pengar
     partners: "Vi samarbetar med lokala föreningar.",

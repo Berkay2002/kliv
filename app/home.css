@@ -152,7 +152,7 @@
 .judo h2 span { display: block; }
 .judo .type-medium { text-wrap: balance; }
 .judo address p { text-wrap: balance; }
-/* The way on foot, and the way by car. */
+/* The way on foot. */
 .judo address p:last-of-type { margin-top: 0.5rem; }
 /* Room for the frame around the link when someone reaches it with the keyboard. */
 .judo address .link { margin-top: 0.5rem; }
