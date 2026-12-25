@@ -29,7 +29,9 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
   `/kontakta-oss?amne=prova-judo` is the short form for the free trial, and `?aktivitet=<id>` tells which activity a question is about. `/tack` and `/skickades-inte` answer forms sent without
   JavaScript, and `/avsluta` ends the newsletter.
-- `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
+- `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator. `proxy.ts` only reads who is signed in, and accepts
+  sign-ins made on the site itself, on the preview or on localhost (`tests/sign-in.test.ts`). Every page and route checks for itself who gets in: a new page under
+  `/admin` starts with `auth.protect()` and `isAuthorizedAdmin()`. Clerk's own pages show the sign-in, so it has no page here.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
   The browser chooses the id of a new activity (`newId`), so saving it twice changes it instead of adding another.
   `lib/week.ts` turns a period into the days of `Week`. `lib/calendar-file.ts` writes `/aktivitet/[id]/kalender.ics`.

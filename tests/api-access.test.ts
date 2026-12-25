@@ -18,7 +18,7 @@ const PUBLIC = new Set([
 const clerk = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn() }))
 const sideEffects = vi.hoisted(() => ({ database: vi.fn(), mail: vi.fn(), google: vi.fn() }))
 
-vi.mock('@clerk/nextjs/server', () => ({ ...clerk, clerkMiddleware: () => undefined, createRouteMatcher: () => undefined }))
+vi.mock('@clerk/nextjs/server', () => ({ ...clerk, clerkMiddleware: () => undefined }))
 vi.mock('pg', () => ({ Client: class { on() {} connect = sideEffects.database; async end() {} } }))
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: sideEffects.mail }) } }))
 
@@ -102,5 +102,14 @@ describe('callers with rights', () => {
   it('let the scheduled job past the check', async () => {
     const { requireAdminOrCron } = await import('@/lib/admin-auth')
     expect(await requireAdminOrCron(new Request('https://example.com', { headers: { authorization: 'Bearer cron-secret' } }))).toBeNull()
+  })
+})
+
+describe('the page /admin', () => {
+  it('sends a visitor who is not signed in to the sign-in page', async () => {
+    const protect = vi.fn().mockRejectedValue(new Error('to the sign-in page'))
+    Object.assign(clerk.auth, { protect })
+    const { default: AdminPage } = await import('@/app/admin/page')
+    await expect(AdminPage()).rejects.toThrow('to the sign-in page')
   })
 })

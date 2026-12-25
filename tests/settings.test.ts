@@ -56,7 +56,7 @@ async function behaviour(change: Record<string, string | undefined>): Promise<st
 describe('a setting', () => {
   it('is always named in .env.example', () => {
     const read = new Set(Object.values(used).flatMap(code => [...code.matchAll(/process\.env\.([A-Z_]+)|setting\('([A-Z_]+)'\)/g)].map(([, a, b]) => a ?? b)))
-    const fromTheHost = ['NODE_ENV', 'NEXT_PHASE', 'VERCEL']
+    const fromTheHost = ['NODE_ENV', 'NEXT_PHASE', 'PORT', 'VERCEL', 'VERCEL_ENV', 'VERCEL_URL', 'VERCEL_BRANCH_URL']
     expect([...read].filter(name => !names.includes(name) && !fromTheHost.includes(name))).toEqual([])
   })
 
@@ -75,8 +75,8 @@ describe('a setting', () => {
       const { default: proxy } = await import('../proxy')
       return (await proxy(new NextRequest('https://x.example/api/setup-calendar-watch'), {} as NextFetchEvent))?.status
     }
-    await expect(signIn('')).rejects.toThrow('@clerk/nextjs: Missing')
-    await expect(signIn(undefined)).rejects.toThrow('@clerk/nextjs: Missing')
+    await expect(signIn('')).rejects.toThrow(/@clerk\/nextjs: .*missing/i)
+    await expect(signIn(undefined)).rejects.toThrow(/@clerk\/nextjs: .*missing/i)
     expect(await signIn(values[name])).toBe(200)
   })
 })
