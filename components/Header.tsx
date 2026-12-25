@@ -22,6 +22,8 @@ export function Header() {
     if (lastPath.current === pathname) return
     lastPath.current = pathname
     menu.current?.close()
+    // Focus would stay on the link in the header or footer, so the next Tab threw the visitor back there.
+    if (!location.hash) document.getElementById("innehall")?.focus({ preventScroll: true })
   }, [pathname])
 
   // One trial button at a time: this one hides while the page shows its own.
