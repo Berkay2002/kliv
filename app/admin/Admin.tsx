@@ -7,7 +7,7 @@ import { PageHead } from "@/components/PageHead"
 import { holidayPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { sendForm, type Answer } from "@/lib/send-form"
-import { ActivityForm } from "./ActivityForm"
+import { ActivityForm, storageKey } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
 import { formatWhen } from "./draft"
 
@@ -138,8 +138,21 @@ export function Admin() {
     busy: "Tar bort aktiviteten.",
     run: () => sendForm(`/api/admin/events?id=${encodeURIComponent(activity.id)}`, undefined, "DELETE", 20_000),
     onDone: () => {
-      sessionStorage.removeItem(`aktivitet:${activity.id}`)
+      sessionStorage.removeItem(storageKey(activity))
       finish(`”${activity.title}” är borttagen.`)
+    },
+  })
+
+  const askToRestart = (activity?: Activity) => setQuestion({
+    title: "Vill du börja om?",
+    text: `Det du har ${activity ? "ändrat" : "skrivit"} försvinner. Du kan inte ångra dig sedan.`,
+    button: "Börja om",
+    busy: "Börjar om.",
+    run: async () => ({ ok: true, status: 200, message: "", errors: {}, data: {} }),
+    onDone: () => {
+      sessionStorage.removeItem(storageKey(activity))
+      flushSync(() => setRound((now) => now + 1))
+      document.querySelector<HTMLElement>(".activity-form [name=title]")?.focus()
     },
   })
 
@@ -197,7 +210,7 @@ export function Admin() {
                 {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
               </div>
               {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
-              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} onRestart={() => setRound(round + 1)} />
+              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} onRestart={() => askToRestart(activity)} />
               {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
             </section>
           )}

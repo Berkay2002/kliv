@@ -13,13 +13,14 @@ import { isSignedOut, SignIn } from "./Ask"
 import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview, type Draft } from "./draft"
 import { canUpload, uploadPicture } from "./upload"
 
-const storageKey = (activity?: Activity) => `aktivitet:${activity?.id ?? "ny"}`
+/** Where the tab keeps what is typed. */
+export const storageKey = (activity?: Activity) => `aktivitet:${activity?.id ?? "ny"}`
 
 interface ActivityFormProps {
   /** Leave out for a new one. */
   activity?: Activity
   onSaved: () => void
-  /** Throws away what is written. The parent then shows a fresh form. */
+  /** Wants to throw away what is written. The parent asks first, and then shows a fresh form. */
   onRestart: () => void
 }
 
@@ -40,9 +41,9 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
   }, [draft, initial, key])
 
   const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
-  const forget = (then: () => void) => () => {
+  function saved() {
     sessionStorage.removeItem(key)
-    then()
+    onSaved()
   }
 
   return (
@@ -57,7 +58,7 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
     >
       {isRestored && (
         <p className="activity-kept">
-          Här är det du skrev förut. <button type="button" className="link" onClick={forget(onRestart)}>Börja om</button>
+          Här är det du skrev förut. <button type="button" className="link" onClick={onRestart}>Börja om</button>
         </p>
       )}
       <Form
@@ -66,7 +67,7 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
         button={uploading ? "Laddar upp bilden" : activity ? "Spara ändringen" : "Spara aktiviteten"}
         values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
         timeout={20_000}
-        onDone={forget(onSaved)}
+        onDone={saved}
         onFail={setFailed}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
