@@ -1,16 +1,16 @@
 import React from "react"
-import { Inter } from "next/font/google"
+import { Familjen_Grotesk } from "next/font/google"
 import { Providers } from "./providers"
 import "./globals.css"
+import "./klivet.css"
 import Navigation from "./navigationbar"
 import Footer from "./Footer"
 import { Analytics } from "@vercel/analytics/next"
 
-const inter = Inter({
+const familjen = Familjen_Grotesk({
   subsets: ["latin"],
   variable: '--font-sans',
   display: 'swap',
-  weight: ['400', '500', '600', '700']
 })
 
 export const metadata = {
@@ -103,12 +103,8 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 5,
-  userScalable: true,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
-  ],
+  viewportFit: 'cover',
+  themeColor: '#ffffff',
 }
 
 export default function RootLayout({
@@ -182,10 +178,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.variable} font-sans min-h-screen flex flex-col bg-background text-foreground`}>
+      <body className={`${familjen.variable} font-sans min-h-screen flex flex-col bg-background text-foreground`}>
         <Providers>
           <Navigation />
-          <main className="flex-1 pt-16">{children}</main>
+          <main className="flex-1">{children}</main>
           <Footer />
         </Providers>
         <Analytics />

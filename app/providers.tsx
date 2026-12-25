@@ -25,6 +25,7 @@ export function Providers({
       defaultTheme={defaultTheme}
       enableSystem={enableSystem}
       disableTransitionOnChange={disableTransitionOnChange}
+      forcedTheme="light"
     >
       <TooltipProvider>
         {children}

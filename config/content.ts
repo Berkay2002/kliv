@@ -121,7 +121,7 @@ export const navigation = [
     color: "text-red-500"
   },
   {
-    name: "Kontakta Oss",
+    name: "Kontakta oss",
     href: "/kontakta-oss",
     gradient: "radial-gradient(circle, rgba(34,197,94,0.15) 0%, rgba(22,163,74,0.06) 50%, rgba(21,128,61,0) 100%)",
     color: "text-green-500"
@@ -129,92 +129,94 @@ export const navigation = [
 ];
 
 // =============================================================================
-// HEMSIDANS INNEHÅLL
+// STARTSIDANS INNEHÅLL
 // =============================================================================
 
 export const homePage = {
   hero: {
-    // Bilder för hero-sektionens bildspel
-    images: {
-      landscape: [
-        "/images/sportstruck-06-25-25/Landscape/DSC00446.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00470.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00488.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00490.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00496.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00518.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00523.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00562.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00572.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00585.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00601.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00658.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00669.webp",
-        "/images/sportstruck-06-25-25/Landscape/DSC00706.webp",
-      ],
-      portrait: [
-        "/images/sportstruck-06-25-25/Portrait/DSC00450.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00457.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00467.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00468.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00471.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00475.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00479.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00486.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00513.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00548.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00732.webp",
-        "/images/sportstruck-06-25-25/Portrait/DSC00785.webp",
-      ],
+    // Varje rad i rubriken är kort, för att den ska få plats under bilderna
+    titleLines: ["Judo", "för barn", "7–12 år"],
+    when: "Måndagar 17.30–19.30",
+    where: "Kärsbyhallen i Norsborg",
+    free: "Första träningen är gratis.",
+    primary: { label: "Prova judo gratis", href: "/kontakta-oss?amne=prova-judo" },
+    secondary: { label: "Lovaktiviteter", href: "/lovaktiviteter" },
+    // Samma foto, beskuret för dator och för mobil
+    image: "/images/judo/judo-rad.webp",
+    imagePortrait: "/images/judo/judo-rad-mobil.webp",
+    imageAlt: "Barn i judodräkt står på rad framför tränaren.",
+  },
+
+  safety: {
+    title: "I judo finns inga slag eller sparkar.",
+    text: "Barnen lär sig falla på ett säkert sätt.",
+  },
+
+  judo: {
+    day: "Måndagar",
+    time: "17.30–19.30",
+    venue: "Kärsbyhallen",
+    address: "Tomtbergavägen 370A, Norsborg",
+    walk: "3 minuters promenad från Norsborgs tunnelbana.",
+    map: {
+      label: "Visa på karta",
+      href: "https://www.google.com/maps/search/?api=1&query=Tomtbergav%C3%A4gen+370A%2C+145+71+Norsborg",
     },
+    prices: [
+      { amount: "0 kr", text: "Den första träningen." },
+      { amount: "750 kr", text: "Per termin efter det. Medlemskap ingår." },
+    ],
+    freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
   },
 
-  whoWeAre: {
-    title: "Vilka vi är",
-    description: "Vi är en modern idrottsförening som introducerar och uppmuntrar idrottande bland barn och ungdomar i Norra Botkyrka.",
+  trainer: {
+    nameLines: ["Raja", "Fernando"],
+    role: "Tränare i judo",
+    text: [
+      "Raja har tävlat internationellt i judo.",
+      "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
+    ],
+    image: "/images/judo/raja-klar.webp",
+    imageAlt: "Raja Fernando i vit judodräkt med rött och vitt bälte.",
   },
 
-  vision: {
-    title: "Vår Vision",
-    // Tillgängliga ikoner: "shield", "community", "growth", "team"
-    // Du kan lägga till fler funktioner här och de kommer automatiskt att visas
-    features: [
-      {
-        icon: "shield",
-        title: "Fair Play",
-        description: "Vi tror på rättvist spel och respekt för alla deltagare.",
-      },
-      {
-        icon: "community",
-        title: "Gemenskap",
-        description: "Vårt mål är att skapa en inkluderande miljö för alla medlemmar.",
-      },
-      {
-        icon: "growth",
-        title: "Utveckling",
-        description: "Vi stöttar personlig utveckling genom idrott och aktiviteter.",
-      },
-      {
-        icon: "team",
-        title: "Lagsport",
-        description: "Tillsammans är vi starkare och kan uppnå mer.",
-      },
+  firstTime: {
+    title: "Så går första gången till",
+    steps: [
+      { title: "Skriv till oss", text: "Berätta att ditt barn vill prova." },
+      { title: "Kom till hallen", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
+      { title: "Prova en träning", text: "Den är gratis. Sedan bestämmer ni om ni vill fortsätta." },
     ],
   },
 
-  mission: {
-    title: "Vår Strävan",
-    description: "I nuläget väljer många barn och ungdomar att tidigt sluta med idrott på grund av krav som ställs av den traditionella föreningsmodellen. På Kliv Idrottsförening strävar vi efter att erbjuda en mer flexibel och spontan idrottsmiljö - utan krav som träningsnärvaro och matcher varje helg.",
+  holiday: {
+    titleLines: ["Gratis", "på loven"],
+    text: "På skolloven ordnar vi lovaktiviteter. Barnen får prova olika idrotter.",
+    leaders: "Utbildade ledare är med.",
+    noDemands: "Det kostar ingenting och det finns inga krav.",
+    // focus = vilken del av bilden som syns i den smala stolpen
+    sports: [
+      { name: "Bågskytte", image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", focus: "27% 50%", alt: "En flicka siktar med pilbåge." },
+      { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", focus: "20% 50%", alt: "En pojke hoppar från en plint." },
+      { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "77% 50%", alt: "En pojke sparkar en gul fotboll." },
+      { name: "Boxning", image: "/images/sportstruck-06-25-25/Portrait/DSC00457.webp", focus: "32% 50%", alt: "Två pojkar provar boxning med handskar." },
+      { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "63% 50%", alt: "En pojke spelar schack på golvet." },
+      { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "42% 50%", alt: "Två barn spelar innebandy." },
+    ],
+    leaderImage: "/images/events/hostlov.webp",
+    leaderAlt: "En ledare med texten Ledare Kliv på ryggen.",
+    nextTitle: "Nästa lovaktivitet är",
+    emptyTitle: "Just nu är inget planerat.",
+    // Nästa skollov enligt Botkyrka kommun. Uppdatera när lovet är slut.
+    nextBreak: { name: "sportlovet", dates: "1–5 mars", monday: "2027-03-01" },
+    all: { label: "Alla lovaktiviteter", href: "/lovaktiviteter" },
   },
 
   newsletter: {
-    title: "Missa inte våra evenemang",
-    description: "Prenumerera på vårt nyhetsbrev för att få de senaste uppdateringarna om kommande lovaktiviteter och evenemang.",
-  },
-
-  team: {
-    title: "Vårt Team",
-    description: "Vi är styrelsen för Kliv Idrottsförening. Om du har några frågor eller funderingar är du välkommen att kontakta oss!",
+    title: "Få ett mejl när vi har en ny lovaktivitet",
+    label: "Din e-post",
+    button: "Mejla mig",
+    sending: "Skickar",
   },
 };
 
