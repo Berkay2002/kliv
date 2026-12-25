@@ -161,7 +161,8 @@ export const homePage = {
 
 export const judoPage = {
   search: {
-    title: "Judo för barn 7–12 år i Norsborg, Botkyrka",
+    // En annan titel än startsidan, annars tävlar sidorna med varandra i sökmotorer
+    title: `Judo för barn på ${judoFacts.days.toLowerCase()} i Kärsbyhallen, Norsborg`,
     description: `Judo för barn 7–12 år på måndagar i Kärsbyhallen i Norsborg. Prova en träning gratis. Sedan kostar det ${judoFacts.price} per termin.`,
   },
 
