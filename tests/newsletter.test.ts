@@ -170,6 +170,14 @@ describe('every mail to a subscriber', () => {
     expect(await countSubscribers()).toBe(2)
   })
 
+  it('answers on its own page when the form is sent without JavaScript', async () => {
+    const [{ token }] = await getSubscribers()
+    const send = (value: string) =>
+      unsubscribe(new Request('https://example.com/api/subscribers/unsubscribe', { method: 'POST', body: new URLSearchParams({ token: value }) }))
+    const pages = [await send(token), await send(token), await send('')].map(({ headers }) => headers.get('location'))
+    expect(pages).toEqual(['/avsluta?svar=200', '/avsluta?svar=404', '/avsluta?svar=400'])
+  })
+
   it('can be ended by the button of a mail program, which gets a plain answer', async () => {
     const [{ token }] = await getSubscribers()
     const oneClick = await unsubscribe(new Request(`https://example.com/api/subscribers/unsubscribe?token=${token}`, {
