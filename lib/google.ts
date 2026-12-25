@@ -1,0 +1,133 @@
+import { createHmac, createSign, randomUUID } from 'node:crypto'
+
+/**
+ * The few Google Calendar calls the site needs, over plain fetch.
+ * GOOGLE_API_BASE points the tests and local work at a stand-in; leave it unset in production.
+ */
+const API_BASE = process.env.GOOGLE_API_BASE ?? 'https://www.googleapis.com'
+const TOKEN_URL = process.env.GOOGLE_API_BASE ? `${process.env.GOOGLE_API_BASE}/token` : 'https://oauth2.googleapis.com/token'
+const TIMEOUT_MS = 8000
+
+/** The parts of a Google Calendar event that the site reads or writes. */
+export interface CalendarEvent {
+  id: string
+  status?: string
+  summary?: string
+  description?: string
+  location?: string
+  created?: string
+  start?: { date?: string; dateTime?: string; timeZone?: string }
+  end?: { date?: string; dateTime?: string; timeZone?: string }
+}
+
+/** `status` is the HTTP status from Google, or 500 when our own settings are missing. */
+export class CalendarError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message)
+    this.name = 'CalendarError'
+  }
+}
+
+function setting(name: string): string {
+  const value = process.env[name]
+  if (!value) throw new CalendarError(500, `${name} is not configured`)
+  return value
+}
+
+const eventsUrl = (path = '') =>
+  `${API_BASE}/calendar/v3/calendars/${encodeURIComponent(setting('GOOGLE_CALENDAR_ID'))}/events${path}`
+
+async function parse<T>(response: Response): Promise<T> {
+  if (!response.ok) throw new CalendarError(response.status, `Google answered ${response.status}`)
+  return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+}
+
+/** Upcoming events with the public API key. Cached for five minutes, or until revalidateTag('activities'). */
+export async function listPublicEvents(): Promise<CalendarEvent[]> {
+  const query = new URLSearchParams({
+    key: setting('GOOGLE_CALENDAR_API_KEY'),
+    // Whole minutes would still defeat the cache, so ask from the start of the day and filter afterwards.
+    timeMin: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: '50',
+  })
+  const response = await fetch(`${eventsUrl()}?${query}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    next: { revalidate: 300, tags: ['activities'] },
+  })
+  return (await parse<{ items?: CalendarEvent[] }>(response)).items ?? []
+}
+
+/** Signs in as the service account, which may also change the calendar. */
+async function accessToken(): Promise<string> {
+  const now = Math.floor(Date.now() / 1000)
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({
+    iss: setting('GOOGLE_SERVICE_ACCOUNT_EMAIL'),
+    scope: 'https://www.googleapis.com/auth/calendar',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 600,
+  })}`
+  const key = setting('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY').replace(/\\n/g, '\n')
+  const response = await fetch(TOKEN_URL, {
+    method: 'POST',
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(key, 'base64url')}`,
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store',
+  })
+  return (await parse<{ access_token: string }>(response)).access_token
+}
+
+async function asServiceAccount<T>(method: string, url: string, body?: object): Promise<T> {
+  return parse<T>(
+    await fetch(url, {
+      method,
+      headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: 'no-store',
+    }),
+  )
+}
+
+/** Upcoming events straight from the calendar, for the administrator. */
+export async function listEvents(filter: { updatedMin?: Date } = {}): Promise<CalendarEvent[]> {
+  const query = new URLSearchParams({ timeMin: new Date().toISOString(), singleEvents: 'true', maxResults: '100' })
+  if (filter.updatedMin) query.set('updatedMin', filter.updatedMin.toISOString())
+  else query.set('orderBy', 'startTime')
+  return (await asServiceAccount<{ items?: CalendarEvent[] }>('GET', `${eventsUrl()}?${query}`)).items ?? []
+}
+
+export const createEvent = (event: Omit<CalendarEvent, 'id'>) => asServiceAccount<CalendarEvent>('POST', eventsUrl(), event)
+
+/** Changes the given fields and leaves the rest of the event, such as attendees and reminders, alone. */
+export const updateEvent = (id: string, event: Omit<CalendarEvent, 'id'>) =>
+  asServiceAccount<CalendarEvent>('PATCH', eventsUrl(`/${encodeURIComponent(id)}`), event)
+
+export const deleteEvent = (id: string) => asServiceAccount<void>('DELETE', eventsUrl(`/${encodeURIComponent(id)}`))
+
+/**
+ * Google repeats this token in every webhook call, which proves that the call belongs to a watch we
+ * registered. It is derived from the service account key, so there is no extra secret to configure.
+ */
+export function calendarWebhookToken(): string | undefined {
+  const key = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
+  return key && createHmac('sha256', key).update('google-calendar-webhook').digest('hex')
+}
+
+/** Asks Google to call our webhook when the calendar changes. A watch lives for a week at most. */
+export async function watchCalendar(): Promise<{ expiration: string }> {
+  const address = process.env.GOOGLE_WEBHOOK_URL ?? `${setting('NEXT_PUBLIC_SITE_URL')}/api/google-calendar-webhook`
+  return asServiceAccount('POST', eventsUrl('/watch'), {
+    id: randomUUID(),
+    type: 'web_hook',
+    address,
+    token: calendarWebhookToken(),
+    params: { ttl: String(7 * 24 * 60 * 60) },
+  })
+}

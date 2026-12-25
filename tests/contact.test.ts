@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const sendMail = vi.hoisted(() => vi.fn())
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }))
+const { POST } = await import('@/app/api/contact/route')
+
+const valid = { name: 'Test Testsson', email: 'test@example.com', phone: '', subject: 'membership', message: 'Hej!' }
+const send = (body: object) =>
+  POST(new Request('https://example.com/api/contact', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }))
+
+beforeEach(() => {
+  vi.stubEnv('EMAIL_HOST', 'smtp.test')
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  sendMail.mockReset().mockResolvedValue({})
+})
+
+describe('POST /api/contact', () => {
+  it('mails the club, with the sender as the address to answer', async () => {
+    expect((await send(valid)).status).toBe(200)
+    const mail = sendMail.mock.calls[0][0]
+    expect([mail.to.address, mail.replyTo.address]).toEqual(['kontakt@klivif.se', 'test@example.com'])
+  })
+
+  it('says which fields are wrong and sends nothing', async () => {
+    const response = await send({ ...valid, name: ' ', email: 'x@a.se,y@b.se', subject: 'hack' })
+    expect(response.status).toBe(400)
+    expect(Object.keys((await response.json()).errors).sort()).toEqual(['email', 'name', 'subject'])
+    expect(sendMail).not.toHaveBeenCalled()
+  })
+
+  it('keeps line breaks out of the subject', async () => {
+    await send({ ...valid, name: 'A\r\nBcc: victim@example.com' })
+    expect(sendMail.mock.calls[0][0].subject).not.toMatch(/[\r\n]/)
+  })
+
+  it('never says that a mail was sent when it was not', async () => {
+    sendMail.mockRejectedValue(new Error('no server'))
+    expect((await send(valid)).status).toBe(503)
+    vi.stubEnv('EMAIL_HOST', '')
+    expect((await send(valid)).status).toBe(503)
+  })
+
+  it('drops robots without telling them', async () => {
+    expect((await send({ ...valid, webbplats: 'http://spam.example' })).status).toBe(200)
+    expect(sendMail).not.toHaveBeenCalled()
+  })
+
+  it('answers a form without JavaScript with a page', async () => {
+    const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams(valid) }))
+    expect([response.status, response.headers.get('location')]).toEqual([303, 'https://example.com/tack'])
+  })
+})

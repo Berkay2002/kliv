@@ -1,176 +1,42 @@
-import { NextResponse } from 'next/server';
-import { google, calendar_v3 } from 'googleapis';
-import { sendEmail } from '@/lib/email';
-import { getSubscribers, storePendingEvent } from '@/lib/subscribers';
-import { secretsMatch } from '@/lib/admin-auth';
-import { calendarWebhookToken } from '@/lib/google-calendar-watch';
+import { after, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
+import { organizationInfo } from '@/config/content'
+import { secretsMatch } from '@/lib/admin-auth'
+import { sendEmail } from '@/lib/email'
+import { calendarWebhookToken, listEvents } from '@/lib/google'
+import { siteUrl } from '@/lib/site'
+import { addPendingEvents } from '@/lib/subscribers'
 
-interface EventChange {
-  type: 'new' | 'updated' | 'deleted';
-  event: calendar_v3.Schema$Event;
-  previousEvent?: calendar_v3.Schema$Event;
+const HOUR = 60 * 60 * 1000
+
+/** New events wait for the administrator, who decides on /admin if subscribers get a mail. */
+async function queueNewEvents() {
+  const since = new Date(Date.now() - HOUR)
+  const created = (await listEvents({ updatedMin: since })).filter(
+    ({ created, status }) => status !== 'cancelled' && created && new Date(created) > since,
+  )
+  const added = await addPendingEvents(created.map(({ id }) => id))
+  if (added.length === 0) return
+
+  const titles = created.filter(({ id }) => added.includes(id)).map(({ summary }) => `– ${summary ?? 'Aktivitet'}`)
+  await sendEmail({
+    to: organizationInfo.contact.email,
+    subject: added.length === 1 ? 'En ny aktivitet väntar på dig' : `${added.length} nya aktiviteter väntar på dig`,
+    text: `${titles.join('\n')}\n\nVälj om prenumeranterna ska få ett mejl:\n${siteUrl}/admin`,
+  })
 }
 
+/** Google calls this when the calendar changes. */
 export async function POST(request: Request) {
-  // Only Google knows the token of the watch we registered (lib/google-calendar-watch.ts).
+  // Only Google knows the token of the watch we registered (lib/google.ts).
   if (!secretsMatch(request.headers.get('X-Goog-Channel-Token'), calendarWebhookToken())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const startTime = Date.now();
-
-  try {
-    const resourceState = request.headers.get('X-Goog-Resource-State');
-    const calendarId = process.env.GOOGLE_CALENDAR_ID;
-
-    if (!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || !process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || !calendarId) {
-      console.error('Missing Google Service Account or Calendar ID environment variables.');
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
-    }
-
-    const jwtClient = new google.auth.JWT({
-      email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-      key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY.replace(/\\n/g, '\n'),
-      scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
-    });
-
-    await jwtClient.authorize();
-
-    const calendar = google.calendar({ version: 'v3', auth: jwtClient });
-
-    if (resourceState === 'exists') {
-      console.log('✅ Resource state is "exists" - processing calendar changes...');
-
-      // Get recent events with updated time to detect changes
-      const now = new Date();
-      const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-      
-      console.log('🔍 Fetching events updated since:', oneHourAgo.toISOString());
-      
-      const response = await calendar.events.list({
-        calendarId: calendarId,
-        timeMin: oneHourAgo.toISOString(),
-        updatedMin: oneHourAgo.toISOString(),
-        singleEvents: true,
-        orderBy: 'updated',
-        maxResults: 50,
-      });
-
-      const events = response.data.items || [];
-      console.log(`📅 Found ${events.length} recently updated events`);
-
-      if (events.length > 0) {
-        console.log('🔍 Fetching subscribers...');
-        const subscribers = await getSubscribers();
-        console.log(`👥 Found ${subscribers.length} subscribers`);
-        
-        if (subscribers.length > 0) {
-          console.log('🔄 Analyzing event changes...');
-          const changes = await analyzeEventChanges(events);
-          console.log(`📊 Detected ${changes.length} significant changes`);
-          
-          if (changes.length > 0) {
-            // Filter to only new events - no automatic notifications for updated events
-            const newEvents = changes.filter(c => c.type === 'new');
-            
-            if (newEvents.length > 0) {
-              console.log(`📧 Storing ${newEvents.length} new events for admin approval`);
-              
-              // Store new events in Redis for admin approval
-              let storedCount = 0;
-              for (const change of newEvents) {
-                const stored = await storePendingEvent(change.event);
-                if (stored) storedCount++;
-              }
-              
-              if (storedCount > 0) {
-                // Send admin notification with dashboard link
-                const adminEmail = 'kontakt@klivif.se';
-                const subject = storedCount === 1 ? 'Nytt evenemang behöver godkännande' : 'Nya evenemang behöver godkännande';
-                const dashboardLink = process.env.NEXT_PUBLIC_SITE_URL 
-                  ? `${process.env.NEXT_PUBLIC_SITE_URL}/admin/dashboard`
-                  : 'https://klivif.se/admin/dashboard';
-                
-                const htmlContent = `
-                  <h1>Hej!</h1>
-                  <p>${storedCount === 1 ? 'Ett nytt evenemang har' : `${storedCount} nya evenemang har`} lagts till i kalendern och behöver godkännande innan prenumeranter meddelas.</p>
-                  <p><strong>${subscribers.length} prenumeranter</strong> kommer att meddelas när du godkänner.</p>
-                  <p style="margin: 24px 0;">
-                    <a href="${dashboardLink}" style="background-color: #DC2626; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-                      Gå till Admin Dashboard
-                    </a>
-                  </p>
-                  <p>Eller besök: <a href="${dashboardLink}">${dashboardLink}</a></p>
-                `;
-                
-                const emailSent = await sendEmail({
-                  to: adminEmail,
-                  subject: subject,
-                  html: htmlContent,
-                });
-                
-                if (emailSent) {
-                  console.log(`✅ Admin notification sent with dashboard link for ${storedCount} new events`);
-                } else {
-                  console.log(`❌ Failed to send admin notification`);
-                }
-              }
-              
-              console.log(`📦 Stored ${storedCount}/${newEvents.length} events for admin approval`);
-            } else {
-              console.log('ℹ️  No new events detected - only updates (ignored)');
-            }
-          } else {
-            console.log('ℹ️  No significant changes detected (events may be older than 10 minutes).');
-          }
-        } else {
-          console.log('⚠️  No subscribers found - notifications not sent.');
-        }
-      } else {
-        console.log('ℹ️  No recently updated events found.');
-      }
-    } else {
-      console.log(`ℹ️  Resource state is "${resourceState}" - skipping processing.`);
-    }
-
-    const endTime = Date.now();
-    console.log(`🏁 WEBHOOK COMPLETED in ${endTime - startTime}ms`);
-    return NextResponse.json({ message: 'Webhook processed successfully', processingTime: `${endTime - startTime}ms` }, { status: 200 });
-  } catch (error) {
-    const endTime = Date.now();
-    console.error('❌ WEBHOOK ERROR after', `${endTime - startTime}ms:`, error);
-    return NextResponse.json(
-      { error: 'Failed to process webhook (check server logs)', processingTime: `${endTime - startTime}ms` },
-      { status: 200 }
-    );
+  if (request.headers.get('X-Goog-Resource-State') === 'exists') {
+    revalidateTag('activities', { expire: 0 })
+    // Google wants a quick answer.
+    after(() => queueNewEvents().catch(error => console.error('Webhook:', error instanceof Error ? error.message : 'unknown error')))
   }
+  return NextResponse.json({ ok: true })
 }
-
-async function analyzeEventChanges(events: calendar_v3.Schema$Event[]): Promise<EventChange[]> {
-  const changes: EventChange[] = [];
-  const now = new Date();
-  const tenMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
-
-  for (const event of events) {
-    const created = new Date(event.created || '');
-    const updated = new Date(event.updated || '');
-    
-    // Check if event was created recently (new event)
-    if (created > tenMinutesAgo) {
-      changes.push({
-        type: 'new',
-        event: event
-      });
-    }
-    // Check if event was updated recently (but not just created)
-    else if (updated > tenMinutesAgo && updated > created) {
-      changes.push({
-        type: 'updated',
-        event: event
-      });
-    }
-  }
-
-  return changes;
-}
-

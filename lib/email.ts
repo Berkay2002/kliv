@@ -1,49 +1,63 @@
-import nodemailer from 'nodemailer';
+import nodemailer from 'nodemailer'
+
+const port = Number(process.env.EMAIL_PORT ?? 587)
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
-  port: parseInt(process.env.EMAIL_PORT || '587', 10),
-  secure: parseInt(process.env.EMAIL_PORT || '587', 10) === 465, // true for 465, false for other ports
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
+  port,
+  secure: port === 465,
+  auth: process.env.EMAIL_USER ? { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS } : undefined,
+  pool: true,
   connectionTimeout: 5000,
   greetingTimeout: 5000,
-  socketTimeout: 10000,
-});
-
-interface SendEmailOptions {
-  to: string;
-  subject: string;
-  html: string;
-}
+  socketTimeout: 10_000,
+})
 
 /**
  * One plain address and nothing else. Commas, semicolons, quotes and brackets are refused because a
  * mail library can read them as a list of several recipients.
  */
 export function isEmailAddress(text: string): boolean {
-  return text.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9-]+\.)+[a-z0-9-]{2,}$/i.test(text);
+  return text.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9-]+\.)+[a-z0-9-]{2,}$/i.test(text)
 }
 
 /** For text from forms and the calendar that goes into the HTML of a mail. */
 export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+  return text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`)
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailOptions) {
+export interface Mail {
+  to: string
+  subject: string
+  text: string
+  html?: string
+  replyTo?: string
+  /** Address that ends the subscription, for the button that mail programs show. */
+  unsubscribeUrl?: string
+}
+
+/** True when the mail server took the mail. The address is never logged. */
+export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<boolean> {
+  if (!process.env.EMAIL_HOST) {
+    console.error('EMAIL_HOST is not configured')
+    return false
+  }
+  const address = (value: string) => ({ name: '', address: value }) // an object is never parsed as a list
   try {
     await transporter.sendMail({
-      from: process.env.EMAIL_USER, // Sender address
-      to: { name: '', address: to }, // an object is never parsed as a list
+      from: { name: 'Kliv IF', address: process.env.EMAIL_USER ?? 'kontakt@klivif.se' },
+      to: address(to),
       subject,
+      text,
       html,
-    });
-    return true;
+      replyTo: replyTo && address(replyTo),
+      headers: unsubscribeUrl
+        ? { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+        : undefined,
+    })
+    return true
   } catch (error) {
-    // The full error can contain the recipient's address.
-    console.error('Error sending email:', error instanceof Error && 'code' in error ? error.code : 'unknown');
-    return false;
+    console.error('A mail could not be sent:', error instanceof Error && 'code' in error ? error.code : 'unknown error')
+    return false
   }
-} 
+}

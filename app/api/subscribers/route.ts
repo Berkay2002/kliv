@@ -1,24 +1,24 @@
-import { NextResponse } from 'next/server';
-import { isEmailAddress } from '@/lib/email';
-import { addSubscriber } from '@/lib/subscribers';
+import { isEmailAddress } from '@/lib/email'
+import { HONEYPOT, readForm } from '@/lib/forms'
+import { addSubscriber } from '@/lib/subscribers'
+
+const THANKS = 'Tack! Vi mejlar dig när det finns en ny aktivitet.'
 
 export async function POST(request: Request) {
-  const body: unknown = await request.json().catch(() => null);
-  const input = body && typeof body === 'object' && 'email' in body ? body.email : null;
-  const email = typeof input === 'string' ? input.trim().toLowerCase() : '';
+  const { field, reply } = await readForm(request)
+  if (field(HONEYPOT)) return reply(200, THANKS)
 
+  const email = field('email').toLowerCase()
   if (!isEmailAddress(email)) {
-    return NextResponse.json({ message: 'Ange en giltig e-postadress.' }, { status: 400 });
+    const message = 'Skriv en e-postadress, till exempel namn@exempel.se.'
+    return reply(400, message, { email: message })
   }
 
   try {
-    await addSubscriber(email);
+    await addSubscriber(email)
     // The same answer for a new and a known address, so nobody can test who subscribes.
-    return NextResponse.json({ message: 'Tack! Vi mejlar dig när det finns nya aktiviteter.' });
+    return reply(200, THANKS)
   } catch {
-    return NextResponse.json(
-      { message: 'Det gick inte att spara din adress just nu. Försök igen senare.' },
-      { status: 503 },
-    );
+    return reply(503, 'Det gick inte att spara din adress just nu. Försök igen senare.')
   }
 }

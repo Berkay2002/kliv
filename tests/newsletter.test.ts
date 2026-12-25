@@ -1,0 +1,103 @@
+import { generateKeyPairSync } from 'node:crypto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createFakeRedis } from './fake-redis'
+
+const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
+vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail }) } }))
+vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
+vi.mock('next/server', async original => ({
+  ...(await original<typeof import('next/server')>()),
+  after: (work: () => Promise<unknown>) => { mocks.after.push(work()) },
+}))
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: async () => ({ userId: 'user_1' }),
+  currentUser: async () => ({ primaryEmailAddress: { emailAddress: 'admin@example.com', verification: { status: 'verified' } } }),
+}))
+
+const redis = createFakeRedis()
+mocks.redis.current = redis
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+vi.stubEnv('REDIS_URL', 'redis://test')
+vi.stubEnv('EMAIL_HOST', 'smtp.test')
+vi.stubEnv('ADMIN_USER_EMAIL', 'admin@example.com')
+vi.stubEnv('GOOGLE_CALENDAR_ID', 'calendar')
+vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_EMAIL', 'robot@example.com')
+vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY', privateKey)
+
+const event = {
+  id: 'sportlov', summary: 'Prova <b>judo</b>', created: new Date().toISOString(), location: 'Kärsbyhallen',
+  description: 'content: Ta med vattenflaska.', start: { date: '2099-03-01' }, end: { date: '2099-03-06' },
+}
+vi.stubGlobal('fetch', vi.fn(async (url: string | URL) => Response.json(String(url).includes('token') ? { access_token: 'x' } : { items: [event] })))
+
+const { POST: notify } = await import('@/app/api/admin/notify/route')
+const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
+const { POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
+const { calendarWebhookToken } = await import('@/lib/google')
+const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers } = await import('@/lib/subscribers')
+
+const post = (body: unknown, headers = {}) =>
+  new Request('https://example.com/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } })
+const calendarChanged = async () => {
+  const response = await webhook(post({}, { 'X-Goog-Channel-Token': calendarWebhookToken(), 'X-Goog-Resource-State': 'exists' }))
+  await Promise.all(mocks.after.splice(0))
+  return response
+}
+
+beforeEach(async () => {
+  redis.reset()
+  mocks.sendMail.mockReset().mockResolvedValue({})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await addSubscriber('a@example.com')
+  await addSubscriber('b@example.com')
+})
+
+describe('a new event in the calendar', () => {
+  it('waits for the administrator, who is told once', async () => {
+    await calendarChanged()
+    await calendarChanged()
+    expect([...(await getPendingEventIds())]).toEqual(['sportlov'])
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+    expect(mocks.sendMail.mock.calls[0][0].to.address).toBe('kontakt@klivif.se')
+  })
+
+  it('is mailed once to everyone, even after a double click and a new call from Google', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockClear()
+    const answers = await Promise.all([notify(post({ id: 'sportlov', send: true })), notify(post({ id: 'sportlov', send: true }))])
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409])
+    await calendarChanged()
+    expect(await getPendingEventIds()).toEqual(new Set())
+    expect(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address).sort()).toEqual(['a@example.com', 'b@example.com'])
+  })
+
+  it('goes back in the queue when no mail could be sent', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockRejectedValue(new Error('no server'))
+    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
+    expect((await getPendingEventIds()).has('sportlov')).toBe(true)
+  })
+})
+
+describe('every mail to a subscriber', () => {
+  it('escapes calendar text, shows the last day and carries a personal way out', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockClear()
+    await notify(post({ id: 'sportlov', send: true }))
+    const mail = mocks.sendMail.mock.calls[0][0]
+    const { token } = (await getSubscribers()).find(({ email }) => email === mail.to.address)!
+    expect(mail.html).not.toContain('<b>judo</b>')
+    expect(mail.text).toContain('Dag: 1–5 mars')
+    expect(mail.text).toContain(`/avsluta?token=${token}`)
+    expect(mail.headers['List-Unsubscribe']).toContain(token)
+  })
+
+  it('can be ended with its own token and no other', async () => {
+    const [{ token, email }] = await getSubscribers()
+    expect((await unsubscribe(post({ token: 'guess' }))).status).toBe(200)
+    expect(await countSubscribers()).toBe(2)
+    expect((await unsubscribe(post({ token }))).status).toBe(200)
+    expect((await getSubscribers()).map(subscriber => subscriber.email)).not.toContain(email)
+  })
+})

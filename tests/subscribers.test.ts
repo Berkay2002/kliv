@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const subscribe = async (body: string) => {
   vi.resetModules()
   const { POST } = await import('@/app/api/subscribers/route')
-  return POST(new Request('https://example.com/api/subscribers', { method: 'POST', body }))
+  return POST(new Request('https://example.com/api/subscribers', { method: 'POST', body, headers: { 'content-type': 'application/json' } }))
 }
 
 afterEach(() => vi.unstubAllEnvs())

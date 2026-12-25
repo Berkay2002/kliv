@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * rights or is added to PUBLIC with a reason.
  */
 const PUBLIC = new Set([
-  'GET /api/events', // the public calendar
+  'POST /api/contact', // the contact form, which only ever mails the club itself
   'POST /api/subscribers', // the newsletter form
+  'POST /api/subscribers/unsubscribe', // the random token from the mail is the right (tests/newsletter.test.ts)
 ])
 
 const clerk = vi.hoisted(() => ({ auth: vi.fn(), currentUser: vi.fn() }))
@@ -16,16 +17,15 @@ const sideEffects = vi.hoisted(() => ({ redis: vi.fn(), mail: vi.fn(), google: v
 vi.mock('@clerk/nextjs/server', () => ({ ...clerk, clerkMiddleware: () => undefined, createRouteMatcher: () => undefined }))
 vi.mock('redis', () => ({ createClient: () => ({ on() {}, connect: sideEffects.redis }) }))
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: sideEffects.mail }) } }))
-vi.mock('googleapis', () => ({ google: { auth: { JWT: sideEffects.google }, calendar: sideEffects.google } }))
 
 type Handler = typeof fetch
-const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
+const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const
 
-const files = import.meta.glob<Record<string, unknown>>('/app/api/**/route.ts')
+const files = import.meta.glob<Record<string, unknown>>('/app/**/route.{ts,tsx,js}')
 const handlers = (
   await Promise.all(
     Object.entries(files).map(async ([file, load]) => {
-      const path = file.replace('/app', '').replace('/route.ts', '')
+      const path = file.replace('/app', '').replace(/\/route\.\w+$/, '')
       const route = await load()
       return METHODS.filter(method => method in route).map(method => ({
         name: `${method} ${path}`, method, path, file, handler: route[method] as Handler,
@@ -51,6 +51,7 @@ const callers: [string, () => void][] = [
 beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubGlobal('fetch', sideEffects.google)
   vi.stubEnv('ADMIN_USER_EMAIL', 'admin@example.com')
   vi.stubEnv('CRON_SECRET', 'cron-secret')
   vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_EMAIL', 'robot@example.com')
@@ -59,16 +60,16 @@ beforeEach(() => {
 })
 
 describe('API routes that need rights', () => {
-  it('are found', () => expect(guarded.length).toBeGreaterThan(8))
+  it('are found', () => expect(guarded.length).toBeGreaterThan(5))
 
   describe.each(callers)('refuse %s', (_, arrange) => {
     it.each(guarded)('$name', async ({ method, path, handler }) => {
       arrange()
       const response = await handler(
-        new Request(`https://example.com${path}`, {
+        new Request(`https://example.com${path}?id=x`, {
           method,
           headers: { authorization: 'Bearer wrong', 'X-Goog-Channel-Token': 'wrong', 'X-Goog-Resource-State': 'exists' },
-          body: method === 'GET' ? undefined : JSON.stringify({ eventId: 'x', eventIds: ['x'], adminConfirmation: true }),
+          body: method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify({ id: 'x', send: true }),
         }),
       )
       expect([401, 403]).toContain(response.status)
@@ -81,9 +82,9 @@ describe('API routes that need rights', () => {
     const covered = (path: string) =>
       config.matcher.some(rule => (rule.endsWith('/:path*') ? path.startsWith(rule.slice(0, -7)) : path === rule))
     const asksClerk = guarded.filter(({ file }) => /requireAdmin(Auth|OrCron)/.test(readFileSync(`.${file}`, 'utf8')))
-    expect(asksClerk.length).toBeGreaterThan(8)
+    expect(asksClerk.length).toBeGreaterThan(4)
     expect(asksClerk.filter(({ path }) => !covered(path)).map(({ name }) => name)).toEqual([])
-    expect(['/', '/judo', '/api/events', '/api/subscribers'].filter(covered)).toEqual([])
+    expect(['/', '/judo', '/api/contact', '/api/subscribers'].filter(covered)).toEqual([])
   })
 })
 

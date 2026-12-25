@@ -240,8 +240,8 @@ export const judoPage = {
     ageGroup: "barn 7-12 år",
     days: "måndagar",
     time: "17:30-19:30",
-    location: "Kårsbyhallen",
-    description: "Vi erbjuder för tillfället träningar för barn 7-12 år. Träningarna hålls på måndagar 17:30-19:30 i Kårsbyhallen.",
+    location: "Kärsbyhallen",
+    description: "Vi erbjuder för tillfället träningar för barn 7-12 år. Träningarna hålls på måndagar 17:30-19:30 i Kärsbyhallen.",
     trialInfo: "Du är välkommen att ta med ditt barn och att testa på judo kostnadsfritt under ett pass - se bara till att kontakta vår medlemsansvariga innan du dyker upp.",
   },
 
@@ -256,8 +256,8 @@ export const judoPage = {
 
   location: {
     title: "Var vi hittas",
-    venue: "Kårsbyhallen",
-    description: "Våra lokaler är nyrenoverade och ligger i Kårsbyhallen (Norsborg). Kårsbyhallen ligger på 3-minuters promenadavstånd från Norsborg tunnelbana.",
+    venue: "Kärsbyhallen",
+    description: "Våra lokaler är nyrenoverade och ligger i Kärsbyhallen (Norsborg). Kärsbyhallen ligger på 3-minuters promenadavstånd från Norsborg tunnelbana.",
     parkingInfo: "Du kan även parkera 5-timmar gratis med p-skiva strax utanför hallen.",
     mapTitle: "Karta över Tomtbergavägen 370A, Botkyrka",
   },
@@ -395,8 +395,9 @@ export const contactForm = {
   },
 
   messages: {
-    success: "Meddelandet har skickats!",
-    error: "Något gick fel. Försök igen.",
+    success: "Tack! Vi har fått ditt meddelande och svarar inom 2–3 arbetsdagar.",
+    invalid: "Något saknas. Titta på fälten som är markerade.",
+    error: "Det gick inte att skicka just nu. Mejla oss på kontakt@klivif.se i stället.",
   },
 };
 

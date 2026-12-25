@@ -1,195 +1,109 @@
-import { createClient } from 'redis';
-import { calendar_v3 } from 'googleapis';
+import { randomBytes } from 'node:crypto'
+import { createClient } from 'redis'
 
 const client = createClient({
   url: process.env.REDIS_URL,
   // One attempt per request. The next request tries again.
   socket: { connectTimeout: 3000, reconnectStrategy: false },
   disableOfflineQueue: true,
-});
+})
 
-client.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'));
+client.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'))
 
 /** Redis can accept a connection and then never answer, so each piece of work has a hard limit. */
-const REDIS_DEADLINE_MS = 4000;
+const REDIS_DEADLINE_MS = 4000
 
-let connecting: Promise<unknown> | null = null;
+let connecting: Promise<unknown> | null = null
 
 /** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
 async function withRedis<T>(work: (redis: typeof client) => Promise<T>): Promise<T> {
-  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured');
+  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
 
-  let timer: NodeJS.Timeout | undefined;
+  let timer: NodeJS.Timeout | undefined
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      connecting = null;
-      if (client.isOpen) client.destroy();
-      reject(new Error('Redis did not answer in time'));
-    }, REDIS_DEADLINE_MS);
-  });
+      connecting = null
+      if (client.isOpen) client.destroy()
+      reject(new Error('Redis did not answer in time'))
+    }, REDIS_DEADLINE_MS)
+  })
   const run = async () => {
     if (!client.isReady) {
-      connecting ??= client.connect().finally(() => { connecting = null; });
-      await connecting;
+      connecting ??= client.connect().finally(() => { connecting = null })
+      await connecting
     }
-    return work(client);
-  };
+    return work(client)
+  }
 
   try {
-    return await Promise.race([run(), deadline]);
+    return await Promise.race([run(), deadline])
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timer)
   }
 }
 
-const SUBSCRIBERS_KEY = 'email_subscribers';
-const PENDING_EVENTS_KEY = 'pending_events';
+/** Set of addresses. */
+const SUBSCRIBERS = 'email_subscribers'
+/** Hash from address to the random token in that person's unsubscribe links. */
+const TOKENS = 'subscriber_tokens'
+/** Hash whose keys are the calendar events that wait for the administrator's decision about a mail. */
+const PENDING = 'pending_events'
+/** Set of events that have been decided, so that one activity is never mailed twice. */
+const DECIDED = 'decided_events'
 
-/** True when the address was added, false when it was already there. */
-export async function addSubscriber(email: string): Promise<boolean> {
-  return withRedis(async redis => (await redis.sAdd(SUBSCRIBERS_KEY, email)) > 0);
+export async function addSubscriber(email: string): Promise<void> {
+  await withRedis(redis => redis.sAdd(SUBSCRIBERS, email))
 }
 
-/** True when the address was removed, false when it was not there. */
-export async function removeSubscriber(email: string): Promise<boolean> {
-  return withRedis(async redis => (await redis.sRem(SUBSCRIBERS_KEY, email)) > 0);
+export async function countSubscribers(): Promise<number> {
+  return withRedis(redis => redis.sCard(SUBSCRIBERS))
 }
 
-export async function getSubscribers(): Promise<string[]> {
-  return withRedis(redis => redis.sMembers(SUBSCRIBERS_KEY));
+/** Every subscriber with the token for their unsubscribe link. Tokens are made the first time they are needed. */
+export async function getSubscribers(): Promise<{ email: string; token: string }[]> {
+  return withRedis(async redis => {
+    const [emails, tokens] = await Promise.all([redis.sMembers(SUBSCRIBERS), redis.hGetAll(TOKENS)])
+    const missing = Object.fromEntries(emails.filter(email => !tokens[email]).map(email => [email, randomBytes(24).toString('base64url')]))
+    if (Object.keys(missing).length > 0) await redis.hSet(TOKENS, missing)
+    return emails.map(email => ({ email, token: tokens[email] ?? missing[email] }))
+  })
 }
 
-// Event storage functions
-export interface PendingEvent {
-  id: string;
-  event: calendar_v3.Schema$Event;
-  dateAdded: string;
-  status: 'pending' | 'approved' | 'rejected';
+/** Removes the person who owns the token. False when nobody does, for example because they already left. */
+export async function unsubscribe(token: string): Promise<boolean> {
+  return withRedis(async redis => {
+    const owner = Object.entries(await redis.hGetAll(TOKENS)).find(([, value]) => value === token)?.[0]
+    if (!owner) return false
+    await redis.multi().sRem(SUBSCRIBERS, owner).hDel(TOKENS, owner).exec()
+    return true
+  })
 }
 
-export async function storePendingEvent(event: calendar_v3.Schema$Event): Promise<boolean> {
-  try {
-    const pendingEvent: PendingEvent = {
-      id: event.id || '',
-      event: event,
-      dateAdded: new Date().toISOString(),
-      status: 'pending'
-    };
-    
-    await withRedis(redis => redis.hSet(PENDING_EVENTS_KEY, event.id || '', JSON.stringify(pendingEvent)));
-    console.log(`Pending event stored: ${event.summary} (${event.id})`);
-    return true;
-  } catch (error) {
-    console.error('Error storing pending event:', error);
-    return false;
-  }
-}
-
-export async function getPendingEvents(): Promise<PendingEvent[]> {
-  try {
-    const eventData = await withRedis(redis => redis.hGetAll(PENDING_EVENTS_KEY));
-    const events: PendingEvent[] = [];
-    
-    for (const [key, value] of Object.entries(eventData)) {
-      try {
-        const event = JSON.parse(value) as PendingEvent;
-        if (event.status === 'pending') {
-          events.push(event);
-        }
-      } catch (parseError) {
-        console.error(`Error parsing event ${key}:`, parseError);
-      }
+/** Remembers new events and returns the ids that were not known before. */
+export async function addPendingEvents(ids: string[]): Promise<string[]> {
+  return withRedis(async redis => {
+    const added: string[] = []
+    for (const id of ids) {
+      if (await redis.sIsMember(DECIDED, id)) continue
+      if (await redis.hSetNX(PENDING, id, new Date().toISOString())) added.push(id)
     }
-    
-    // Sort by date added, newest first
-    return events.sort((a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime());
-  } catch (error) {
-    console.error('Error getting pending events:', error);
-    return [];
-  }
+    return added
+  })
 }
 
-export async function approvePendingEvent(eventId: string): Promise<boolean> {
-  try {
-    const eventData = await withRedis(redis => redis.hGet(PENDING_EVENTS_KEY, eventId));
-    if (!eventData) {
-      console.error(`Event not found: ${eventId}`);
-      return false;
-    }
-    
-    const event = JSON.parse(eventData) as PendingEvent;
-    event.status = 'approved';
-    
-    await withRedis(redis => redis.hSet(PENDING_EVENTS_KEY, eventId, JSON.stringify(event)));
-    console.log(`Event approved: ${eventId}`);
-    return true;
-  } catch (error) {
-    console.error('Error approving event:', error);
-    return false;
-  }
+export async function getPendingEventIds(): Promise<Set<string>> {
+  return withRedis(async redis => new Set(await redis.hKeys(PENDING)))
 }
 
-export async function deletePendingEvent(eventId: string): Promise<boolean> {
-  try {
-    await withRedis(redis => redis.hDel(PENDING_EVENTS_KEY, eventId));
-    console.log(`Pending event deleted: ${eventId}`);
-    return true;
-  } catch (error) {
-    console.error('Error deleting pending event:', error);
-    return false;
-  }
+/** Takes the decision about an event. Only one caller gets true, so a double click never sends two mails. */
+export async function decideEvent(id: string): Promise<boolean> {
+  return withRedis(async redis => {
+    const [removed] = await redis.multi().hDel(PENDING, id).sAdd(DECIDED, id).execTyped()
+    return removed > 0
+  })
 }
 
-// Helper functions for existing events (Google Calendar operations)
-export async function getExistingEvents(): Promise<calendar_v3.Schema$Event[]> {
-  // This would typically use Google Calendar API directly
-  // For now, return empty array - this is used by the API endpoints
-  // Implementation would go here if needed by API endpoints
-  return [];
+/** Puts an event back in the queue when no mail could be sent. */
+export async function reopenEvent(id: string): Promise<void> {
+  await withRedis(redis => redis.multi().sRem(DECIDED, id).hSet(PENDING, id, new Date().toISOString()).exec())
 }
-
-export function formatEventForDisplay(event: calendar_v3.Schema$Event): {
-  id: string;
-  title: string;
-  startDate: string;
-  endDate: string;
-  location: string;
-  description: string;
-  formattedTime: string;
-} {
-  const start = event.start?.dateTime || event.start?.date || '';
-  const end = event.end?.dateTime || event.end?.date || '';
-  
-  const startDate = start ? new Date(start) : null;
-  const endDate = end ? new Date(end) : null;
-  
-  const options: Intl.DateTimeFormatOptions = {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: event.start?.dateTime ? 'numeric' : undefined,
-    minute: event.start?.dateTime ? 'numeric' : undefined,
-    timeZone: 'Europe/Stockholm'
-  };
-  
-  let formattedTime = startDate ? startDate.toLocaleDateString('sv-SE', options) : 'Okänd tid';
-  
-  if (endDate && event.end?.dateTime) {
-    const endTimeOptions: Intl.DateTimeFormatOptions = {
-      hour: 'numeric',
-      minute: 'numeric',
-      timeZone: 'Europe/Stockholm'
-    };
-    formattedTime += ` - ${endDate.toLocaleTimeString('sv-SE', endTimeOptions)}`;
-  }
-  
-  return {
-    id: event.id || '',
-    title: event.summary || '',
-    startDate: start.split('T')[0] || '',
-    endDate: end.split('T')[0] || '',
-    location: event.location || '',
-    description: event.description || '',
-    formattedTime
-  };
-} 

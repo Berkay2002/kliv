@@ -1,0 +1,34 @@
+/** The few Redis commands that lib/subscribers.ts uses, in memory. */
+export function createFakeRedis() {
+  const sets = new Map<string, Set<string>>()
+  const hashes = new Map<string, Map<string, string>>()
+  const set = (key: string) => sets.get(key) ?? sets.set(key, new Set()).get(key)!
+  const hash = (key: string) => hashes.get(key) ?? hashes.set(key, new Map()).get(key)!
+
+  const commands = {
+    sAdd: async (key: string, value: string) => Number(!set(key).has(value) && !!set(key).add(value)),
+    sRem: async (key: string, value: string) => Number(set(key).delete(value)),
+    sCard: async (key: string) => set(key).size,
+    sMembers: async (key: string) => [...set(key)],
+    sIsMember: async (key: string, value: string) => Number(set(key).has(value)),
+    hGetAll: async (key: string) => Object.fromEntries(hash(key)),
+    hKeys: async (key: string) => [...hash(key).keys()],
+    hDel: async (key: string, field: string) => Number(hash(key).delete(field)),
+    hSetNX: async (key: string, field: string, value: string) => Number(!hash(key).has(field) && !!hash(key).set(field, value)),
+    hSet: async (key: string, field: string | Record<string, string>, value = '') => {
+      for (const [name, text] of Object.entries(typeof field === 'string' ? { [field]: value } : field)) hash(key).set(name, text)
+      return 1
+    },
+  }
+  type Name = keyof typeof commands
+  const multi = () => {
+    const queue: (() => Promise<unknown>)[] = []
+    const run = async () => { const results = []; for (const step of queue) results.push(await step()); return results }
+    const chain: Record<string, unknown> = { exec: run, execTyped: run }
+    for (const name of Object.keys(commands) as Name[]) {
+      chain[name] = (...args: string[]) => { queue.push(() => (commands[name] as (...a: string[]) => Promise<unknown>)(...args)); return chain }
+    }
+    return chain
+  }
+  return { ...commands, multi, on() {}, isReady: true, isOpen: true, destroy() {}, connect: async () => {}, reset: () => { sets.clear(); hashes.clear() } }
+}

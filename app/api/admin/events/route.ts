@@ -1,0 +1,103 @@
+import { NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
+import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
+import { requireAdminAuth } from '@/lib/admin-auth'
+import { CalendarError, createEvent, deleteEvent, listEvents, updateEvent } from '@/lib/google'
+import { countSubscribers, getPendingEventIds } from '@/lib/subscribers'
+
+/** What GET answers. `subscribers` is null when the subscriber storage can't be reached. */
+export interface AdminOverview {
+  activities: (Activity & { pending: boolean })[]
+  subscribers: number | null
+}
+
+function failed(error: unknown) {
+  console.error('Admin calendar:', error instanceof Error ? error.message : 'unknown error')
+  const status = error instanceof CalendarError ? error.status : 500
+  if (status === 404 || status === 410) return NextResponse.json({ error: 'Aktiviteten finns inte längre i kalendern.' }, { status: 404 })
+  if (status === 403) return NextResponse.json({ error: 'Webbplatsen får inte ändra i kalendern. Dela kalendern med tjänstekontot.' }, { status: 502 })
+  return NextResponse.json({ error: 'Kalendern svarar inte. Försök igen om en stund.' }, { status: 502 })
+}
+
+export async function GET() {
+  const denied = await requireAdminAuth()
+  if (denied) return denied
+
+  try {
+    const [events, storage] = await Promise.all([
+      listEvents(),
+      Promise.all([getPendingEventIds(), countSubscribers()]).catch(() => null),
+    ])
+    const [pending, subscribers] = storage ?? [new Set<string>(), null]
+    return NextResponse.json({
+      activities: events.map(event => ({ ...toActivity(event), pending: pending.has(event.id) })),
+      subscribers,
+    } satisfies AdminOverview)
+  } catch (error) {
+    return failed(error)
+  }
+}
+
+const DATE = /^\d{4}-\d\d-\d\d$/
+const DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:00$/
+
+/** Checks what the form sent. Gives the activity, or an error per field. */
+function readActivity(body: Record<string, unknown>): { activity: Omit<Activity, 'id'> } | { errors: Record<string, string> } {
+  const text = (name: string) => (typeof body[name] === 'string' ? body[name].trim() : '')
+  const allDay = body.allDay === true
+  const start = text('start')
+  const activity = {
+    title: text('title'), start, end: text('end') || start, allDay, location: text('location'),
+    text: text('text'), image: text('image'), linkText: text('linkText'), link: text('link'),
+  }
+
+  const errors: Record<string, string> = {}
+  const valid = (value: string) => (allDay ? DATE : DATE_TIME).test(value) && !Number.isNaN(Date.parse(value))
+  if (!activity.title) errors.title = 'Skriv ett namn på aktiviteten.'
+  if (!valid(activity.start)) errors.start = allDay ? 'Välj en dag.' : 'Välj en dag och en tid.'
+  if (!valid(activity.end)) errors.end = allDay ? 'Välj sista dagen.' : 'Välj när aktiviteten slutar.'
+  else if (activity.end < activity.start) errors.end = 'Aktiviteten kan inte sluta innan den börjar.'
+  if (!activity.location) errors.location = 'Skriv var aktiviteten är.'
+  if (!activity.text) errors.text = 'Skriv vad som händer.'
+  if (activity.image && !isAllowedImage(activity.image)) errors.image = 'Bilden måste laddas upp här eller finnas på webbplatsen.'
+  if (activity.link && !isSafeLink(activity.link)) errors.link = 'Länken måste börja med https:// eller /.'
+  if (activity.link && !activity.linkText) errors.linkText = 'Skriv vad som ska stå på knappen.'
+  return Object.keys(errors).length > 0 ? { errors } : { activity }
+}
+
+async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<unknown>, needsId: boolean) {
+  const denied = await requireAdminAuth()
+  if (denied) return denied
+
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  const id = typeof body?.id === 'string' ? body.id : ''
+  if (!body || (needsId && !id)) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
+
+  const result = readActivity(body)
+  if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten nedan.', errors: result.errors }, { status: 400 })
+  try {
+    await write(result.activity, id)
+    revalidateTag('activities', { expire: 0 })
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    return failed(error)
+  }
+}
+
+export const POST = (request: Request) => save(request, activity => createEvent(toCalendarEvent(activity)), false)
+export const PUT = (request: Request) => save(request, (activity, id) => updateEvent(id, toCalendarEvent(activity)), true)
+
+export async function DELETE(request: Request) {
+  const denied = await requireAdminAuth()
+  if (denied) return denied
+
+  const id = new URL(request.url).searchParams.get('id')
+  if (!id) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
+  try {
+    await deleteEvent(id)
+    revalidateTag('activities', { expire: 0 })
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    return failed(error)
+  }
+}
