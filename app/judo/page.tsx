@@ -4,7 +4,7 @@ import type { CSSProperties } from "react"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
-import { judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
+import { contactForm, judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { CopyButton } from "./CopyButton"
@@ -26,7 +26,7 @@ export default function JudoPage() {
     <div className="judo-page">
       <JsonLd data={breadcrumbData(["Judo", "/judo"])} />
 
-      <PageHead title={title} photo={{ ...photo, focus: "var(--focus)" }}>
+      <PageHead title={title} photo={photo}>
         <p className="lines">
           <strong>{judoFacts.days} {judoFacts.time}</strong>
           <span>{where}</span>
@@ -39,6 +39,7 @@ export default function JudoPage() {
         <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
           <div className="training-facts">
             <h2 className="type-title">{training.title}</h2>
+            <p className="training-age">{contactForm.fields.age.hint}</p>
             <p className="training-start"><strong className="type-huge">{startTime}</strong> {training.start}</p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>
@@ -48,6 +49,19 @@ export default function JudoPage() {
             <p className="training-end"><strong className="type-huge">{endTime}</strong> {training.end}</p>
           </div>
         </Week>
+      </section>
+
+      <section className="coach">
+        <div className="coach-safety">
+          <h2 className="type-title">{safety.title}</h2>
+          <p>{safety.text}</p>
+        </div>
+        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
+        <div className="coach-text">
+          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
+          <p className="type-medium">{trainer.role}</p>
+          {trainer.text.map((line) => <p key={line}>{line}</p>)}
+        </div>
       </section>
 
       <section className="price">
@@ -62,24 +76,11 @@ export default function JudoPage() {
         <ol className="stairs">
           {firstTime.steps.map((step, i) => (
             <li key={step.title} style={{ "--i": i } as CSSProperties}>
-              <h3 className="type-medium">{i === 0 ? <Link href={trial.href}>{step.title}</Link> : step.title}</h3>
+              <h3 className="type-medium">{step.href ? <Link href={step.href}>{step.title}</Link> : step.title}</h3>
               <p>{step.text}</p>
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className="coach">
-        <div className="coach-safety">
-          <h2 className="type-title">{safety.title}</h2>
-          <p>{safety.text}</p>
-        </div>
-        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
-        <div className="coach-text">
-          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
-          <p className="type-medium">{trainer.role}</p>
-          {trainer.text.map((line) => <p key={line}>{line}</p>)}
-        </div>
       </section>
 
       <section className="payment" id="betala">
@@ -120,7 +121,10 @@ export default function JudoPage() {
           <a href={mapLink} className="link">{findUs.map}</a>
         </div>
         <figure className="find-map">
-          <HallMap />
+          <a href={mapLink}>
+            <HallMap />
+            <span className="visually-hidden">{findUs.map}</span>
+          </a>
           <figcaption><a href="https://www.openstreetmap.org/copyright">{findUs.drawing.source}</a></figcaption>
         </figure>
       </section>

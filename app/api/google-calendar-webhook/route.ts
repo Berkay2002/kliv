@@ -7,13 +7,13 @@ import { calendarWebhookToken, listEvents } from '@/lib/google'
 import { siteUrl } from '@/lib/site'
 import { addPendingEvents } from '@/lib/subscribers'
 
-/** Looks a whole day back, so that a call we missed is made up for by the next one. */
-const DAY = 24 * 60 * 60 * 1000
+/** Looks two weeks back, so that calls we missed are made up for, also when the watch has been down for a while. */
+const LOOK_BACK_MS = 14 * 24 * 60 * 60 * 1000
 
 /** New events wait for the administrator, who decides on /admin if subscribers get a mail. */
 async function queueNewEvents() {
-  const since = new Date(Date.now() - DAY)
-  const created = (await listEvents({ updatedMin: since })).filter(
+  const since = new Date(Date.now() - LOOK_BACK_MS)
+  const created = (await listEvents()).filter(
     ({ created, status }) => status !== 'cancelled' && created && new Date(created) > since,
   )
   const added = await addPendingEvents(created.map(({ id }) => id))
@@ -29,21 +29,19 @@ async function queueNewEvents() {
   after(() => sendEmail(mail))
 }
 
-/** Google calls this when the calendar changes. */
+/** Google calls this when the calendar changes, and when a new watch begins: every third day (vercel.json). */
 export async function POST(request: Request) {
   // Only Google knows the token of the watch we registered (lib/google.ts).
   if (!secretsMatch(request.headers.get('X-Goog-Channel-Token'), calendarWebhookToken())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  if (request.headers.get('X-Goog-Resource-State') === 'exists') {
-    revalidateTag('activities', 'max')
-    try {
-      await queueNewEvents()
-    } catch (error) {
-      console.error('Webhook:', error instanceof Error ? error.message : 'unknown error')
-      return NextResponse.json({ error: 'Try again' }, { status: 503 }) // Google then calls again.
-    }
+  revalidateTag('activities', 'max')
+  try {
+    await queueNewEvents()
+  } catch (error) {
+    console.error('Webhook:', error instanceof Error ? error.message : 'unknown error')
+    return NextResponse.json({ error: 'Try again' }, { status: 503 }) // Google then calls again.
   }
   return NextResponse.json({ ok: true })
 }

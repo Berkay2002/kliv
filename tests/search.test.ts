@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextHoliday, holidays } from '@/config/holidays'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
@@ -31,7 +31,22 @@ describe('search engines', () => {
   })
 })
 
+it('has the school holidays in order', () => {
+  expect(holidays.map(({ start }) => start)).toEqual(holidays.map(({ start }) => start).sort())
+  for (const { start, end } of holidays) expect(end >= start).toBe(true)
+})
+
 describe('the next school holiday', () => {
+  // A list of its own, so that new dates in config/holidays.ts every summer don't break the tests.
+  const real = [...holidays]
+  beforeAll(() => {
+    holidays.splice(0, Infinity,
+      { name: 'jullovet', start: '2026-12-19', end: '2027-01-07' },
+      { name: 'sportlovet', start: '2027-03-01', end: '2027-03-05' },
+      { name: 'påsklovet', start: '2027-03-30', end: '2027-04-02' })
+  })
+  afterAll(() => { holidays.splice(0, Infinity, ...real) })
+
   it('is the one that is going on, then the one after, then none', () => {
     expect(nextHoliday(new Date('2026-12-25'))?.name).toBe('jullovet')
     expect(nextHoliday(new Date('2027-01-08T10:00:00Z'))?.name).toBe('sportlovet')
@@ -44,10 +59,5 @@ describe('the next school holiday', () => {
     expect(holidayNews(new Date('2026-12-25'))).toBe('Jullovet pågår till 7 januari.')
     expect(holidayNews(new Date('2027-01-08T10:00:00Z'))).toBe('Nästa lov är sportlovet, 1–5 mars.')
     expect(holidayNews(new Date('2099-01-01'))).toBe('')
-  })
-
-  it('comes from a list in order', () => {
-    expect(holidays.map(({ start }) => start)).toEqual(holidays.map(({ start }) => start).sort())
-    for (const { start, end } of holidays) expect(end >= start).toBe(true)
   })
 })

@@ -38,6 +38,7 @@ export const privacyPolicy: LegalPage = {
       title: 'När du vill få mejl om lovaktiviteter',
       text: [
         'Vi sparar din e-postadress för att berätta om nya aktiviteter. Du har sagt ja till mejlen. Lagen kallar det samtycke.',
+        'Först får du ett välkomstmejl. Har någon annan skrivit din adress? Avsluta med länken i det mejlet.',
         'Vi sparar adressen tills du slutar. Du kan sluta när du vill: tryck på "Sluta få mejl" längst ner i ett mejl och sedan på knappen. Då tar vi bort din adress direkt.',
       ],
     },

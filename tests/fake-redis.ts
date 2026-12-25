@@ -9,6 +9,7 @@ export function createFakeRedis() {
   const commands = {
     // Real values have no expiry here: the tests never wait that long.
     set: async (key: string, value: string) => (values.has(key) ? null : (values.set(key, value), 'OK')),
+    incr: async (key: string) => { const next = Number(values.get(key) ?? 0) + 1; values.set(key, String(next)); return next },
     expire: async () => 1,
     del: async (key: string) => Number([values, sets, hashes].filter(map => map.delete(key)).length),
     sAdd: async (key: string, value: string | string[]) => [value].flat().filter(item => !set(key).has(item) && set(key).add(item)).length,
@@ -17,6 +18,7 @@ export function createFakeRedis() {
     sMembers: async (key: string) => [...set(key)],
     sIsMember: async (key: string, value: string) => Number(set(key).has(value)),
     hGetAll: async (key: string) => Object.fromEntries(hash(key)),
+    hGet: async (key: string, field: string) => hash(key).get(field) ?? null,
     hExists: async (key: string, field: string) => Number(hash(key).has(field)),
     hKeys: async (key: string) => [...hash(key).keys()],
     hDel: async (key: string, field: string) => Number(hash(key).delete(field)),

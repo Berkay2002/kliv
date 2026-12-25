@@ -1,10 +1,19 @@
 /* Only the page about judo. The shared pieces are in globals.css. */
 .judo-page {
-  /* The heads are at the top of the photo and the floor at the bottom, where the bars are cut. */
-  --focus: 50% 0;
-
-  /* Almost square, like the photo. Lower, and the cut would run through the children's faces. */
-  .page-head-photo { height: max(17rem, min(84vw, 39svh)); }
+  /*
+   * The opening photo always has the shape of its file and only gets larger or smaller. So the gaps and the cuts fall
+   * beside every face, on every screen. Never give it a height of its own. A new photo needs a new check of the faces.
+   * It leaves room for the text and the button on the first screen, but never gets narrower than 17rem.
+   */
+  --shape: 1427 / 1075;
+  --text-h: 18.5rem;
+  .page-head-photo {
+    justify-self: end;
+    width: clamp(17rem, (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
+    height: auto;
+    aspect-ratio: var(--shape);
+  }
+  .page-head-text { padding-block: 1.5rem 2.5rem; }
 
   .lines > * { display: block; }
   p:not([class]) { text-wrap: pretty; }
@@ -13,8 +22,17 @@
   .training { padding: 3.5rem var(--edge) 0; }
   .training-facts { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 0 0.75rem; }
   .training .type-huge { display: block; }
+  .training-age { margin-top: 1rem; text-wrap: balance; }
   .training-start { margin-top: 1.5rem; }
   .training-place { margin-block: 2rem 1.5rem; }
+
+  /* ---------- Safe, and with whom ---------- */
+  .coach { padding-top: 8rem; }
+  .coach-safety { padding: 0 var(--edge) 5rem; }
+  .coach-safety p { margin-top: 1rem; }
+  .coach-photo { width: 100%; }
+  .coach-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 0; }
+  .coach-text p { max-width: 30rem; }
 
   /* ---------- Price ---------- */
   .price { padding: 6rem var(--edge) 0; }
@@ -32,6 +50,11 @@
     border: 0 solid var(--black);
   }
   .stairs a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+  /* The whole step can be tapped, and gets the frame. It stays clear of the thick lines and of the next step. */
+  .stairs a::after { content: ""; position: absolute; inset: -0.25rem 0 1rem calc(var(--thick) + 0.5rem); }
+  .stairs li:last-child a::after { bottom: -0.25rem; }
+  .stairs a:focus-visible { outline: none; }
+  .stairs a:focus-visible::after { outline: 3px solid var(--black); }
   .stairs li:last-child { padding-bottom: 0; }
   .stairs li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--thick); background: var(--black); }
   .stairs li:not(:last-child)::after {
@@ -44,6 +67,9 @@
     background: var(--black);
   }
 
+  /* A jump lands on the heading, not on the space above it. */
+  .payment, .find { scroll-margin-top: -4.5rem; }
+
   /* ---------- How to pay: what to write in the bank, in the bank's order ---------- */
   .payment { display: grid; gap: 2rem; padding: 6rem var(--edge) 0; }
   .payment h2 + p { margin-top: 1rem; }
@@ -55,25 +81,20 @@
   .slip-number { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
   .slip-number strong { font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.04em; user-select: all; -webkit-user-select: all; }
 
-  /* ---------- Safe, and with whom ---------- */
-  .coach { padding-top: 8rem; }
-  .coach-safety { padding: 0 var(--edge) 5rem; }
-  .coach-safety p { margin-top: 1rem; }
-  .coach-photo { width: 100%; }
-  .coach-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 0; }
-  .coach-text p { max-width: 30rem; }
-
   /* ---------- Where ---------- */
   .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
   .find-text { display: grid; gap: 1rem; justify-items: start; padding-inline: var(--edge); }
   .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
-  .find-map a { display: inline-block; padding-block: 0.6rem; }
+  .find-map > a { display: block; position: relative; }
+  .find-map > a:focus-visible { outline-offset: -3px; }
+  .find-map figcaption a { display: inline-block; padding-block: 0.6rem; }
 
   /* ---------- The trial button again ---------- */
   .ending { padding: 6rem var(--edge) 7rem; }
   .ending p { margin-top: 1rem; }
   .ending .btn { margin-top: 1.75rem; }
 }
+@media (hover: hover) and (pointer: fine) { .stairs a:hover { text-decoration-thickness: 4px; } }
 @media (scripting: none) { .copy { display: none; } }
 
 .hall-map { width: 100%; background: var(--sage); }
@@ -85,24 +106,36 @@
 .hall-map-walk { stroke: var(--black); stroke-width: 14; }
 .hall-map-station { stroke: var(--black); stroke-width: 14; fill: var(--paper); }
 .hall-map text { font-weight: 700; letter-spacing: -0.02em; }
-/* On a phone of 320 px one of these is a quarter of a pixel. Only one street gets a name there. */
+/* On a phone of 320 px one of these is a quarter of a pixel. */
 .hall-map-name { font-size: 66px; fill: var(--paper); }
 .hall-map-label { font-size: 60px; }
 .hall-map-street { font-size: 56px; font-weight: 500 !important; }
-.hall-map-wide { display: none; }
 
 @media (min-width: 600px) {
-  .judo-page .page-head-photo { height: 84vw; }
   .hall-map-name { font-size: 54px; }
   .hall-map-label { font-size: 40px; }
   .hall-map-street { font-size: 32px; }
-  .hall-map-wide { display: inline; }
+}
+/* Text and photo side by side: on computers, and on phones lying down. */
+@media (min-width: 1024px), (min-width: 30rem) and (min-aspect-ratio: 5/6) {
+  .judo-page {
+    --text-h: 0rem;
+    .page-head { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+    .page-head-photo { order: 2; width: min(52vw, (100svh - var(--head)) * var(--shape)); }
+    .page-head > .page-head-text { align-self: center; padding-block: 1rem; }
+  }
+}
+/* A phone lying down has little height left for the button. */
+@media (max-height: 24rem) {
+  .judo-page .page-head > .page-head-text { padding-block: 0.25rem; }
+  .judo-page .page-head-text > * + * { margin-top: 0.75rem; }
 }
 @media (min-width: 768px) {
   .judo-page {
     .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
-    .training h2, .training-end { grid-column: 1 / -1; }
+    .training h2, .training-age, .training-end { grid-column: 1 / -1; }
     .training-start, .training-place { margin: 0; }
+    .training-age { max-width: 34rem; margin-top: -1.75rem; }
     .training-place { align-self: center; }
     .slip > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; padding-block: 1.25rem; }
     .slip strong { font-size: 1.75rem; }
@@ -111,8 +144,6 @@
 }
 @media (min-width: 1024px) {
   .judo-page {
-    .page-head { min-height: max(min(40rem, 78svh), min(44vw, 100svh - var(--head))); }
-    .page-head-photo { height: auto; }
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
     .training { padding-top: 7rem; }
@@ -122,15 +153,19 @@
     .trying { display: grid; padding-top: 11rem; }
     .trying > * { grid-area: 1 / 1; }
     .trying h2 { max-width: 9em; }
-    .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
+    .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; margin: 0; }
     .stairs li { margin: calc((4 - var(--i)) * var(--rise)) 0 0; padding: calc(var(--thick) + 1.25rem) 0 0 calc(var(--thick) + 0.75rem); }
     .stairs li:first-child { padding-left: 0; }
+    .stairs li a::after, .stairs li:last-child a::after { inset: calc(var(--thick) + 0.75rem) 0 -0.75rem calc(var(--thick) + 0.25rem); }
+    .stairs li:first-child a::after { left: -0.5rem; }
+    .stairs a:focus-visible::after { outline-offset: -3px; }
     .stairs li::before { inset: 0 0 auto; width: auto; height: var(--thick); }
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
+    .payment, .find { scroll-margin-top: -9rem; }
     .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 11rem; }
     .payment > div p { max-width: 20rem; }
-    p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
+    p:not([class]), .slip p, .training-start, .training-age, .training-end { font-size: 1.25rem; }
 
     .coach { display: grid; grid-template-columns: 55vw minmax(0, 1fr); gap: 7rem 4rem; padding-top: 11rem; }
     .coach-safety { grid-column: 1 / -1; padding-bottom: 0; }
