@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { factLine, isOwnHall, readFacts } from '@/lib/activity-facts'
+import { factLine, isOwnHall, readFacts, shortPlace } from '@/lib/activity-facts'
 import { parseDescription, toActivity } from '@/lib/activities'
 
 it('gives the way from the metro only to our own hall', () => {
   const places = ['Kärsbyhallen', 'kärsbyhallen, tomtbergavägen 370a', 'Kärsbyhallen, Tomtbergavägen 370A, Norsborg', 'Kärsbyhallen Tomtbergavägen 370A 145 71 Norsborg']
   for (const place of places) expect(isOwnHall(place), place).toBe(true)
   for (const place of ['', 'Kärsby idrottsplats, bakom Kärsbyhallen', 'Kärsbyhallens parkering', 'Kärsbyhallen eller Folkets hus', 'Tomtbergavägen 370B']) expect(isOwnHall(place), place).toBe(false)
+  expect([places[3], 'Folkets hus, Fittja'].map(shortPlace)).toEqual(['Kärsbyhallen', 'Folkets hus, Fittja'])
 })
 
 const empty = { age: '', price: '', signup: '' }
 
 describe('what parents ask about an activity', () => {
   it('is told in one line, with only what the club has filled in', () => {
-    expect(factLine({ age: '7-12', price: '0', signup: 'no' })).toBe('7\u2060–\u206012\u00a0år. Gratis. Anmälan behövs inte.')
+    expect(factLine({ age: '7-12', price: '0', signup: 'no' })).toBe('7\u2060–\u206012\u00a0år. Gratis. Anmälan behövs\u00a0inte.')
     expect(factLine({ age: 'alla barn', price: '1500', signup: 'yes' })).toBe('Alla barn. Kostar 1\u00a0500\u00a0kr. Anmälan behövs.')
     expect(factLine({ ...empty, price: '50' })).toBe('Kostar 50\u00a0kr.')
     expect(factLine({ ...empty, age: 'från 7' })).toBe('Från 7\u00a0år.')

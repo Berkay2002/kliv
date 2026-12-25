@@ -3,7 +3,7 @@ import { readFacts } from './activity-facts'
 import { CalendarError, listPublicEvents, seriesId, type CalendarEvent } from './google'
 import { isSafeLink } from './site'
 
-export { dayOf, daysAndHours, formatDays, formatTime, holidayNews, lastMoment, shiftDay } from './activity-dates'
+export { daysAndHours, formatDays, formatTime, holidayNews, shiftDay } from './activity-dates'
 export { isSafeLink } from './site'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */

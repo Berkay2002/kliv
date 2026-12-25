@@ -6,7 +6,7 @@ import { PhotoBars } from "@/components/PhotoBars"
 import { SignupForm } from "@/components/SignupForm"
 import { Week } from "@/components/Week"
 import { formatDays, formatTime, getActivities, holidayNews, type Activity } from "@/lib/activities"
-import { costsMoney, factLine } from "@/lib/activity-facts"
+import { costsMoney, factLine, shortPlace } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { clubData } from "@/lib/structured-data"
 import "./home.css"
@@ -65,7 +65,7 @@ function NextActivity({ activities }: { activities: Activity[] | null }) {
     <>
       <h3 className="type-medium">{holiday.nextTitle} <span className="next-date">{formatDays(next)}</span></h3>
       <Link href={`/aktivitet/${encodeURIComponent(next.id)}`} className="link type-medium next-title">{next.title}</Link>
-      <p>{[time && `Kl.\u00a0${time}`, next.location].filter(Boolean).join(". ")}</p>
+      <p>{[time && `Kl.\u00a0${time}`, shortPlace(next.location)].filter(Boolean).join(". ")}</p>
       {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
       {activities.length > 1 && <AllActivities />}
       <MoreNews />
