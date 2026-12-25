@@ -38,10 +38,10 @@ export interface Mail {
 }
 
 /**
- * `sent` when the mail server took the mail, `refused` when it says no to this address for good, `later` when it says
- * no for now, and `failed` when the server itself has trouble. The address is never logged.
+ * `sent` when the mail server took the mail, `refused` when it says no to this address, and `failed` when the server
+ * itself has trouble. The address is never logged.
  */
-export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<'sent' | 'refused' | 'later' | 'failed'> {
+export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail): Promise<'sent' | 'refused' | 'failed'> {
   if (!process.env.EMAIL_HOST) {
     console.error('EMAIL_HOST is not configured')
     return 'failed'
@@ -63,7 +63,6 @@ export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeU
   } catch (error) {
     const { code, command, responseCode } = error as { code?: string; command?: string; responseCode?: number }
     console.error('A mail could not be sent:', code ?? 'unknown error')
-    if (command !== 'RCPT TO' || !responseCode) return 'failed'
-    return responseCode >= 500 ? 'refused' : 'later'
+    return command === 'RCPT TO' && responseCode ? 'refused' : 'failed'
   }
 }

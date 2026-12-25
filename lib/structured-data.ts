@@ -47,7 +47,7 @@ export const activityData = (activity: Activity) => ({
   location: {
     '@type': 'Place',
     name: activity.location || name,
-    address: /kärsby|tomtbergavägen/i.test(activity.location) ? hall : activity.location || undefined,
+    address: /kärsbyhallen|tomtbergavägen 370a/i.test(activity.location) ? hall : activity.location || undefined,
   },
   organizer: { '@type': 'SportsClub', '@id': clubId, name, url: siteUrl },
 })

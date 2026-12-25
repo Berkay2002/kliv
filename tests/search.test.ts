@@ -21,13 +21,14 @@ describe('search engines', () => {
   it('get the full address for something in our own hall', () => {
     const event = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, text: '', image: '', linkText: '', link: '' }
     expect(activityData({ ...event, location: 'Kärsbyhallen' }).location.address).toMatchObject({ postalCode: '145 71' })
-    expect(activityData({ ...event, location: 'Tumba' }).location.address).toBe('Tumba')
+    expect(activityData({ ...event, location: 'Tomtbergavägen 12' }).location.address).toBe('Tomtbergavägen 12')
   })
 })
 
 describe('the next school holiday', () => {
   it('is the one that is going on, then the one after, then none', () => {
-    expect(nextHoliday(new Date('2026-12-25'))?.name).toBe('sportlovet')
+    expect(nextHoliday(new Date('2026-12-25'))?.name).toBe('jullovet')
+    expect(nextHoliday(new Date('2027-01-08T10:00:00Z'))?.name).toBe('sportlovet')
     expect(nextHoliday(new Date('2027-03-05T20:00:00Z'))?.name).toBe('sportlovet')
     expect(nextHoliday(new Date('2027-03-06T10:00:00Z'))?.name).toBe('påsklovet')
     expect(nextHoliday(new Date('2099-01-01'))).toBeUndefined()

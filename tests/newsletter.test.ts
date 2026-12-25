@@ -91,12 +91,15 @@ describe('a new event in the calendar', () => {
     expect(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address)).toEqual(['b@example.com'])
   })
 
-  it('is not held back by an address that the mail server refuses', async () => {
+  it('keeps waiting when the server refuses someone, until the administrator is content', async () => {
     await calendarChanged()
     mocks.sendMail.mockReset().mockImplementation(async ({ to }) => {
-      if (to.address.startsWith('b')) throw Object.assign(new Error('no such user'), { command: 'RCPT TO', responseCode: 550 })
+      if (to.address.startsWith('b')) throw Object.assign(new Error('daily limit'), { command: 'RCPT TO', responseCode: 550 })
     })
-    expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 1, total: 2 })
+    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
+    expect((await getPendingEventIds()).has('sportlov')).toBe(true)
+    expect((await notify(post({ id: 'sportlov', send: false }))).status).toBe(200)
+    expect(await getPendingEventIds()).toEqual(new Set())
   })
 
   it('keeps waiting when the mail server refuses everyone', async () => {

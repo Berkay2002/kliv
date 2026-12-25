@@ -47,7 +47,7 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
   const [subscribers, mailed] = await Promise.all([getSubscribers(), getMailed(activity.id)])
   const waiting = subscribers.filter(({ email }) => !mailed.has(email))
   const stopAt = Date.now() + TIME_LIMIT_MS
-  let [sent, refused] = [0, 0]
+  let sent = 0
 
   for (let i = 0; i < waiting.length && Date.now() < stopAt; i += AT_ONCE) {
     const group = waiting.slice(i, i + AT_ONCE)
@@ -63,10 +63,8 @@ export async function mailSubscribers(activity: Activity): Promise<{ sent: numbe
     const took = group.filter((_, n) => results[n] === 'sent').map(({ email }) => email)
     await addMailed(activity.id, took)
     sent += took.length
-    refused += results.filter(result => result === 'refused').length
     if (results.every(result => result === 'failed')) break // The mail server is down. Don't make everyone wait.
   }
-  // Dead addresses are given up, unless nobody has got the mail: then the server's own settings are wrong.
-  const givenUp = sent + mailed.size > 0 ? refused : 0
-  return { sent, total: subscribers.length, left: waiting.length - sent - givenUp }
+  // A refused address still waits: the server can also refuse because of its own settings or a daily limit.
+  return { sent, total: subscribers.length, left: waiting.length - sent }
 }
