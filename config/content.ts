@@ -191,13 +191,13 @@ export const judoPage = {
 
   firstTime: {
     title: "Så går det till att prova",
-    // Det första steget är en länk till formuläret
+    // href gör steget till en länk: till formuläret, till vägen hit och till hur man betalar
     steps: [
-      { title: "Skriv till oss", text: "Berätta att ditt barn vill prova." },
+      { title: "Skriv till oss", href: trial.href, text: "Berätta att ditt barn vill prova." },
       { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
-      { title: "Kom till hallen", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
+      { title: "Kom till hallen", href: "#hitta", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
       { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
-      { title: "Bestäm sedan", text: "Vill ni fortsätta? Då betalar ni för terminen." },
+      { title: "Bestäm sedan", href: "#betala", text: "Vill ni fortsätta? Då betalar ni för terminen." },
     ],
   },
 

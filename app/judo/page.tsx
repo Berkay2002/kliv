@@ -62,7 +62,7 @@ export default function JudoPage() {
         <ol className="stairs">
           {firstTime.steps.map((step, i) => (
             <li key={step.title} style={{ "--i": i } as CSSProperties}>
-              <h3 className="type-medium">{i === 0 ? <Link href={trial.href}>{step.title}</Link> : step.title}</h3>
+              <h3 className="type-medium">{step.href ? <Link href={step.href}>{step.title}</Link> : step.title}</h3>
               <p>{step.text}</p>
             </li>
           ))}
