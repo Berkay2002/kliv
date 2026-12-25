@@ -194,12 +194,13 @@ a.header-menu { display: none; }
   padding: 0 var(--edge) calc(1.5rem + env(safe-area-inset-bottom, 0px));
   background: transparent;
   color: var(--paper);
-  overflow: hidden;
+  overflow: hidden auto;
 }
 .menu[open] { display: flex; flex-direction: column; }
 .menu::backdrop { background: transparent; }
 .menu .btn:focus-visible { outline-color: var(--paper); }
-.menu-bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+/* Fixed, so that the menu can scroll in front of it when the text is large. */
+.menu-bars { position: fixed; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
 .menu-bars i {
   --d: calc(25vw * var(--tan));
   height: calc(100% + var(--d));
@@ -210,9 +211,9 @@ a.header-menu { display: none; }
 .menu-top { position: relative; display: flex; align-items: center; justify-content: space-between; height: var(--head); flex: none; }
 .menu-logo { width: auto; height: 2.75rem; }
 .menu-links { position: relative; display: grid; margin-block: auto; }
-.menu-links a { padding-block: 0.6rem; font-size: clamp(2.25rem, 11.5vw, 3.25rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+.menu-links a { padding-block: 0.6rem; font-size: min(11.5vw, 3.25rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
 .menu-links a[aria-current] { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 0.18em; }
-.menu-trial { align-self: stretch; min-height: 4rem; font-size: 1.25rem; }
+.menu-trial { align-self: stretch; flex: none; min-height: 4rem; font-size: 1.25rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .menu { transition: display 380ms allow-discrete, overlay 380ms allow-discrete; }
@@ -227,6 +228,13 @@ a.header-menu { display: none; }
     .menu[open] .menu-bars i { transform: translateY(-101%); }
     .menu[open] > :not(.menu-bars) { opacity: 0; }
   }
+}
+
+/* A phone on its side: smaller links, so that all of the menu shows at once. */
+@media (max-height: 26rem) {
+  .menu { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+  .menu-links a { padding-block: 0.45rem; font-size: clamp(1.5rem, 11svh, 3.25rem); }
+  .menu-trial { min-height: 3.5rem; }
 }
 
 /* ---------- Bars that are windows onto one photo (components/PhotoBars.tsx) ----------
