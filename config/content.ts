@@ -52,14 +52,24 @@ export const board = [
   { name: "Leah Aybar", role: "PR-ansvarig", email: "leah@klivif.se" },
 ];
 
-// Tid, pris och bankgiro för judon. Ändra här, så ändras det på alla sidor.
-// Där det står ${judoFacts.price} i en text längre ner hämtas priset härifrån.
+const weekdays = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"] as const;
+
+// Dag, tid, pris och bankgiro för judon. Ändra här, så ändras det på alla sidor.
+// Där det står ${judoFacts.day} eller ${judoFacts.price} i en text längre ner hämtas det härifrån.
 // Villkoren har samma uppgifter i config/legal.ts. Ändra dem där också.
+const training: { day: (typeof weekdays)[number]; start: string; end: string } = {
+  day: "måndag", // med liten bokstav
+  start: "17.30",
+  end: "19.30",
+};
 export const judoFacts = {
-  days: "Måndagar",
-  time: "17.30–19.30",
+  ...training,
   price: "750 kr",
   bankgiro: "5220-6166",
+  // Räknas ut från dagen och tiderna. Ändra inget här.
+  weekday: weekdays.indexOf(training.day),
+  days: `${training.day[0].toUpperCase()}${training.day.slice(1)}ar`,
+  time: `${training.start}–${training.end}`,
 };
 
 // Den röda knappen
@@ -92,11 +102,12 @@ export const homePage = {
     titleLines: ["Judo", "för barn", "7–12 år"],
     where: "Kärsbyhallen i Norsborg",
     free: "Första träningen är gratis.",
+    then: `Sedan ${judoFacts.price} per termin.`,
     secondary: { label: "Gratis lovaktiviteter", href: "/lovaktiviteter" },
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",
     imagePortrait: "/images/judo/judo-rad-mobil.webp",
-    alt: "Barn i judodräkt står på rad framför tränaren.",
+    alt: "Barn i judodräkt står på rad på mattan.",
   },
 
   safety: {
@@ -106,6 +117,7 @@ export const homePage = {
 
   judo: {
     walk: "3 minuters promenad från Norsborgs tunnelbana.",
+    parking: "Gratis parkering i 5 timmar med p‑skiva.",
     map: "Visa på karta",
     prices: [
       { amount: "0 kr", text: "Den första träningen." },
@@ -118,8 +130,8 @@ export const homePage = {
     title: "Så går första gången till",
     // En kort mening för varje steg
     steps: [
-      "Skriv till oss att ditt barn vill prova.",
-      "Kom till Kärsbyhallen en måndag kl. 17.30.",
+      "Skriv till oss att ditt barn vill prova. Vi svarar inom 2–3 arbetsdagar.",
+      `Kom till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
       "Träna gratis och bestäm er sedan.",
     ],
     image: "/images/judo/judo1.webp",
@@ -145,10 +157,10 @@ export const homePage = {
       { image: "/images/events/hostlov.webp", alt: "En ledare med texten Ledare Kliv på ryggen pratar med barn vid boxningshandskar." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", alt: "En flicka siktar med pilbåge bredvid en ledare." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", alt: "Två pojkar hoppar från en plint." },
-      { image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", alt: "En pojke sparkar en gul fotboll." },
+      { image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "En ledare ler och håller en mits medan en flicka boxas." },
     ],
     // Aktiviteterna hämtas från kalendern och loven från config/holidays.ts
-    nextTitle: "Nästa lovaktivitet är", // sedan kommer dagen, till exempel "måndag 1 mars"
+    nextTitle: "Nästa lovaktivitet", // sedan kommer dagen, till exempel "måndag 1 mars"
     emptyTitle: "Just nu är inget planerat.",
     signup: "Vill du få ett mejl när nästa lovaktivitet är klar?",
     all: { label: "Alla lovaktiviteter", href: "/lovaktiviteter" },
@@ -163,7 +175,7 @@ export const judoPage = {
   search: {
     // En annan titel än startsidan, annars tävlar sidorna med varandra i sökmotorer
     title: `Judo för barn på ${judoFacts.days.toLowerCase()} i Kärsbyhallen, Norsborg`,
-    description: `Judo för barn 7–12 år på måndagar i Kärsbyhallen i Norsborg. Prova en träning gratis. Sedan kostar det ${judoFacts.price} per termin.`,
+    description: `Judo för barn 7–12 år på ${judoFacts.days.toLowerCase()} i Kärsbyhallen i Norsborg. Prova en träning gratis. Sedan kostar det ${judoFacts.price} per termin.`,
   },
 
   // Det första man ser. Dag och tid hämtas från judoFacts.
@@ -172,14 +184,17 @@ export const judoPage = {
   free: "Första träningen är gratis.",
   // Fotot är beskuret så att inget ansikte hamnar mellan bilderna. Byter ni foto: titta på mobil och dator.
   photo: {
-    src: "/images/judo/judo-grupp.webp",
+    src: "/images/judo/judo-gruppen.webp",
     alt: "Barn och ungdomar i judodräkt visar sina diplom. Tränaren står bakom dem.",
   },
 
   training: {
-    title: "Varje måndag",
+    title: `Varje ${judoFacts.day}`,
+    // Länken går till formuläret för att prova. Samma mening står där, vid barnets ålder.
+    age: { text: "Judon är för barn 7–12 år. Yngre eller äldre?", link: "Skriv ändå." },
     start: "Då börjar träningen.",
     end: "Då slutar träningen.",
+    freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
     findUs: "Så hittar du hit",
   },
 
@@ -187,7 +202,6 @@ export const judoPage = {
     titleLines: ["Prova gratis.", `Sedan ${judoFacts.price} per termin.`],
     text: "Medlemskap ingår i priset. Ett år har två terminer.",
     payment: "Så betalar du",
-    freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
   },
 
   firstTime: {
@@ -196,7 +210,7 @@ export const judoPage = {
     steps: [
       { title: "Skriv till oss", href: trial.href, text: "Berätta att ditt barn vill prova." },
       { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
-      { title: "Kom till hallen", href: "#hitta", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
+      { title: "Kom till hallen", href: "#hitta", text: `Vi ses i Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.` },
       { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
       { title: "Bestäm sedan", href: "#betala", text: "Vill ni fortsätta? Då betalar ni för terminen." },
     ],
@@ -223,7 +237,7 @@ export const judoPage = {
   },
 
   trainer: {
-    nameLines: ["Raja", "Fernando"],
+    name: "Raja Fernando",
     role: "Tränare i judo",
     text: [
       "Raja har tävlat internationellt i judo.",
@@ -269,6 +283,9 @@ export const holidayPage = {
     title: "Kommande aktiviteter",
     // Rubriken över alla utom den första
     others: "Fler lovaktiviteter",
+    // När samma aktivitet kommer flera gånger: "Även 8 mars, 15 mars och 9 gånger till"
+    also: "Även",
+    moreTimes: "gånger till",
     emptyTitle: "Just nu är inget planerat.",
     emptyText: "Skriv din e-post, så mejlar vi när nästa lovaktivitet är klar.",
     // Visas när kalendern inte svarar
@@ -285,7 +302,7 @@ export const holidayPage = {
       { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Barn hänger i romerska ringar bredvid en ledare." },
       { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "50% 80%", alt: "Två barn spelar innebandy." },
       { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En ledare och en pojke spelar schack på golvet." },
-      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00496.webp", focus: "50% 60%", alt: "En ledare bygger ett högt torn av klossar medan två flickor tittar på." },
+      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "50% 60%", alt: "En ledare rör vid en kloss i ett högt torn. Några barn är med." },
       { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "50% 60%", alt: "En pojke sparkar en gul fotboll mot en ledare." },
     ],
   },
@@ -299,6 +316,12 @@ export const holidayPage = {
 // Sidan för en enda aktivitet. Aktiviteten själv kommer från kalendern.
 export const activityPage = {
   free: "Gratis",
+  // Visas bara när texten om aktiviteten säger att man inte behöver anmäla sig
+  noSignup: "Du behöver inte anmäla dig.",
+  // Står vid dagen, när texten om aktiviteten inte säger någon ålder. Skriver ni till exempel "7–12 år" i texten visas det i stället.
+  who: "För barn",
+  // När aktiviteten inte har någon tid
+  allDay: "hela dagen",
   to: "till",
   map: "Visa på karta",
   // Knappen från kalendern, när den inte har fått någon egen text
@@ -308,6 +331,7 @@ export const activityPage = {
   share: "Dela",
   shared: "Länken är kopierad.",
   notShared: "Kopiera länken:",
+  ask: { text: "Undrar du något?", link: "Skriv till oss" },
   all: "Alla lovaktiviteter",
   notFound: { title: "Aktiviteten finns inte", text: "Den är kanske över. Se vad som händer härnäst." },
   unavailable: { title: "Aktiviteten kan inte visas just nu", text: "Vår kalender svarar inte. Försök igen om en stund." },
@@ -451,8 +475,7 @@ export const contactForm = {
     // Bara när ett barn ska prova judo
     age: {
       label: "Barnets ålder",
-      // Står också på sidan om judo, under "Varje måndag"
-      hint: "Judon är för barn 7–12 år. Yngre eller äldre? Skriv ändå.",
+      hint: `${judoPage.training.age.text} ${judoPage.training.age.link}`,
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },
     subject: {

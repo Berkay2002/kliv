@@ -24,10 +24,32 @@ describe('search engines', () => {
     expect(existsSync(`app${new URL(clubData.image).pathname}`)).toBe(true)
   })
 
-  it('get the full address for something in our own hall', () => {
-    const event = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, text: '', image: '', linkText: '', link: '' }
-    expect(activityData({ ...event, location: 'Kärsbyhallen' }).location.address).toMatchObject({ postalCode: '145 71' })
-    expect(activityData({ ...event, location: 'Tomtbergavägen 12' }).location.address).toBe('Tomtbergavägen 12')
+})
+
+describe('the data about an activity for search engines', () => {
+  const activity = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, location: 'Kärsbyhallen', text: '', image: '', linkText: '', link: '' }
+
+  it('has an end only when the end is known', () => {
+    expect(activityData(activity).endDate).toBe('2099-01-01')
+    const [start, end] = ['2099-01-01T10:00:00+01:00', '2099-01-01T12:00:00+01:00']
+    expect(activityData({ ...activity, allDay: false, start, end }).endDate).toBe(end)
+    expect(activityData({ ...activity, allDay: false, start, end: start }).endDate).toBeUndefined()
+  })
+
+  it('has an address only when the club has written one, or it is our own hall', () => {
+    const place = (location: string) => activityData({ ...activity, location }).location
+    expect(place('Kärsbyhallen')).toMatchObject({ name: 'Kärsbyhallen', address: { streetAddress: 'Tomtbergavägen 370A', postalCode: '145 71' } })
+    expect(place('Folkets hus, Borgvägen 1 B, 145 68 Norsborg')).toMatchObject({
+      name: 'Folkets hus', address: { streetAddress: 'Borgvägen 1 B', postalCode: '145 68', addressLocality: 'Norsborg' },
+    })
+    expect(place('Tomtbergavägen 12').address).toMatchObject({ streetAddress: 'Tomtbergavägen 12' })
+    for (const unknown of ['Hallunda Folkets hus', 'Kärsby idrottsplats', 'Sal 3']) expect(place(unknown).address, unknown).toBeUndefined()
+  })
+
+  it('has the price 0 unless the club has written another price', () => {
+    const offers = (text: string) => activityData({ ...activity, text }).offers
+    for (const text of ['', 'Det kostar 0 kr.', 'Kom kl. 10. Krav finns inte.', 'Vi är 30 kristna och muslimer.']) expect(offers(text), text).toMatchObject({ price: 0 })
+    for (const text of ['Fika kostar 20 kr.', '1 000 kronor', 'Pris: 50:-']) expect(offers(text), text).toBeUndefined()
   })
 })
 

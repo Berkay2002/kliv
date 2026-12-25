@@ -5,53 +5,55 @@
    * beside every face, on every screen. Never give it a height of its own. A new photo needs a new check of the faces.
    * It leaves room for the text and the button on the first screen, but never gets narrower than 17rem.
    */
-  --shape: 1427 / 1075;
+  --shape: 1464 / 1078;
   --text-h: 18.5rem;
   .page-head-photo {
     justify-self: end;
-    width: clamp(17rem, (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
+    width: clamp(min(17rem, 100%), (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
     height: auto;
     aspect-ratio: var(--shape);
   }
+  .page-head-photo .bar:first-child { --ahead: 0.5; }
   .page-head-text { padding-block: 1.5rem 2.5rem; }
 
   .lines > * { display: block; }
   p:not([class]) { text-wrap: pretty; }
+  .coach-safety p, .training-freedom { text-wrap: balance; }
 
   /* ---------- When. The red bar is the session: its top is the start, its foot is the end. ---------- */
-  .training { padding: 3.5rem var(--edge) 0; }
+  .training { padding: 2rem var(--edge) 0; }
   .training-facts { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 0 0.75rem; }
   .training .type-huge { display: block; }
   .training-age { margin-top: 1rem; text-wrap: balance; }
   .training-start { margin-top: 1.5rem; }
-  .training-place { margin-block: 2rem 1.5rem; }
+  .training-end { margin-top: 1rem; }
+  .training-place { margin-top: 2rem; }
+  .training-freedom { margin-top: 1.5rem; }
 
   /* ---------- Safe, and with whom ---------- */
-  .coach { padding-top: 8rem; }
-  .coach-safety { padding: 0 var(--edge) 5rem; }
+  .coach { padding-top: 4rem; }
+  .coach-safety { padding: 0 var(--edge) 1.5rem; }
   .coach-safety p { margin-top: 1rem; }
-  .coach-photo { width: 100%; }
-  .coach-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 0; }
+  .coach-photo { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 0; }
+  .coach-text { display: grid; gap: 0.75rem; padding: 1.5rem var(--edge) 0; }
   .coach-text p { max-width: 30rem; }
 
   /* ---------- Price ---------- */
-  .price { padding: 6rem var(--edge) 0; }
+  .price { padding: 4rem var(--edge) 0; }
   .price h2 + p { margin-top: 1rem; text-wrap: balance; }
-  .price-freedom { margin-top: 4rem; }
-  .price-freedom span + span { margin-top: 0.4em; }
 
   /* ---------- The first time, as a staircase. On phones it leads down, on computers up. ---------- */
-  .trying { padding: 6rem var(--edge) 0; }
-  .stairs { --thick: 0.5rem; --run: 1.25rem; margin-top: 2.25rem; }
+  .trying { padding: 4rem var(--edge) 0; }
+  .stairs { --thick: min(0.5rem, 2.5vw); --run: min(1.25rem, 5.2vw); --text: min(1rem, 4.2vw); margin-top: 1.75rem; }
   .stairs li {
     position: relative;
     margin-left: calc(var(--i) * var(--run));
-    padding: 0 0 2rem calc(var(--thick) + 1rem);
+    padding: 0 0 1.5rem calc(var(--thick) + var(--text));
     border: 0 solid var(--black);
   }
   .stairs a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
   /* The whole step can be tapped, and gets the frame. It stays clear of the thick lines and of the next step. */
-  .stairs a::after { content: ""; position: absolute; inset: -0.25rem 0 1rem calc(var(--thick) + 0.5rem); }
+  .stairs a::after { content: ""; position: absolute; inset: -0.25rem 0 0.875rem calc(var(--thick) + var(--text) / 2); }
   .stairs li:last-child a::after { bottom: -0.25rem; }
   .stairs a:focus-visible { outline: none; }
   .stairs a:focus-visible::after { outline: 3px solid var(--black); }
@@ -68,36 +70,48 @@
   }
 
   /* A jump lands on the heading, not on the space above it. */
-  .payment, .find { scroll-margin-top: -4.5rem; }
+  .payment, .find { scroll-margin-top: -2.5rem; }
+
+  /* ---------- Where ---------- */
+  .find { display: grid; gap: 1.5rem; padding-top: 4rem; }
+  .find-text { display: grid; gap: 0.75rem; justify-items: start; padding-inline: var(--edge); }
+  .find-city { white-space: nowrap; }
+  .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
+  .find-map > a { display: block; position: relative; }
+  .find-map > a:focus-visible { outline-offset: -3px; }
+  .find-map figcaption a { display: inline-block; padding-block: 0.6rem; }
 
   /* ---------- How to pay: what to write in the bank, in the bank's order ---------- */
-  .payment { display: grid; gap: 2rem; padding: 6rem var(--edge) 0; }
+  .payment { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 4rem var(--edge) 0; }
   .payment h2 + p { margin-top: 1rem; }
   .slip > div { padding-block: 0.9rem; border-top: 2px solid var(--black); }
   .slip dt { color: var(--grey); font-size: 1rem; }
   .slip strong { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.02em; }
   .slip dd { text-wrap: balance; }
   .slip p { margin-top: 0.35rem; }
-  .slip-number { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-  .slip-number strong { font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.04em; user-select: all; -webkit-user-select: all; }
-
-  /* ---------- Where ---------- */
-  .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
-  .find-text { display: grid; gap: 1rem; justify-items: start; padding-inline: var(--edge); }
-  .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
-  .find-map > a { display: block; position: relative; }
-  .find-map > a:focus-visible { outline-offset: -3px; }
-  .find-map figcaption a { display: inline-block; padding-block: 0.6rem; }
+  .slip-number { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 1rem; }
+  .slip-number strong { font-size: min(2.75rem, 14vw); white-space: nowrap; line-height: 1.1; letter-spacing: -0.04em; user-select: all; -webkit-user-select: all; }
 
   /* ---------- The trial button again ---------- */
-  .ending { padding: 6rem var(--edge) 7rem; }
+  .ending { padding: 4rem var(--edge) 4.5rem; }
   .ending p { margin-top: 1rem; }
   .ending .btn { margin-top: 1.75rem; }
+}
+/* The short facts stand beside their labels, which saves a line each. */
+@container page (min-width: 23.4rem) and ((max-width: 767px) or (max-width: 41.9rem)) {
+  .judo-page :is(.training-start, .training-end) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 0.75rem; line-height: 1.2; }
+  .judo-page .slip > .slip-short { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: baseline; }
+}
+/* Large text on a phone: the facts get the whole width below the bars. */
+@container page (max-width: 17rem) {
+  .judo-page .training .week { grid-template-rows: auto 3.5rem; }
+  .judo-page .training-facts { grid-area: 3 / 1 / auto / -1; padding-left: 0; }
 }
 @media (hover: hover) and (pointer: fine) { .stairs a:hover { text-decoration-thickness: 4px; } }
 @media (scripting: none) { .copy { display: none; } }
 
-.hall-map { width: 100%; background: var(--sage); }
+/* The names fit the drawing, so a browser must not enlarge them on its own. */
+.hall-map { width: 100%; background: var(--sage); -webkit-text-size-adjust: none; text-size-adjust: none; }
 .hall-map path { fill: none; }
 .hall-map .hall-map-houses { fill: #929b85; }
 .hall-map-rails { stroke: #929b85; stroke-width: 7; }
@@ -109,7 +123,7 @@
 /* On a phone of 320 px one of these is a quarter of a pixel. */
 .hall-map-name { font-size: 66px; fill: var(--paper); }
 .hall-map-label { font-size: 60px; }
-.hall-map-street { font-size: 56px; font-weight: 500 !important; }
+.hall-map-street { font-size: 50px; font-weight: 500 !important; }
 
 @media (min-width: 600px) {
   .hall-map-name { font-size: 54px; }
@@ -130,27 +144,37 @@
   .judo-page .page-head > .page-head-text { padding-block: 0.25rem; }
   .judo-page .page-head-text > * + * { margin-top: 0.75rem; }
 }
-@media (min-width: 768px) {
+/* With large text the page keeps the layout for phones until the words fit side by side. */
+@container page (min-width: 768px) and (min-width: 42rem) {
   .judo-page {
     .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
-    .training h2, .training-age, .training-end { grid-column: 1 / -1; }
-    .training-start, .training-place { margin: 0; }
+    .training h2, .training-age { grid-column: 1 / -1; }
+    .training-start, .training-end, .training-place, .training-freedom { margin: 0; }
+    .training-end { grid-row: 4; }
     .training-age { max-width: 34rem; margin-top: -1.75rem; }
-    .training-place { align-self: center; }
+    .training-place { grid-area: 3 / 2; }
+    .training-freedom { max-width: 24rem; }
+    /* The promise fills the space beside the trainer's photo, from its top. The trainer stands at its foot. */
+    .coach { display: grid; grid-template: auto 1fr / 50vw minmax(0, 1fr); gap: 3rem 2rem; }
+    .coach-photo { grid-area: 1 / 1 / 3; height: 100%; aspect-ratio: 828 / 890; }
+    .coach-safety { grid-area: 1 / 2; padding: 0 var(--edge) 0 0; }
+    .coach-safety h2 { margin-top: -0.12em; font-size: min(7.4vw, 9rem); line-height: 0.94; letter-spacing: -0.05em; }
+    .coach-safety p { margin-top: 1.5rem; }
+    .coach-text { grid-area: 2 / 2; align-content: end; padding: 0 var(--edge) 0 0; }
+    .coach-text h2 { font-size: clamp(1.75rem, 3.3vw, 3.25rem); }
     .slip > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; padding-block: 1.25rem; }
     .slip strong { font-size: 1.75rem; }
     .slip-number strong { font-size: clamp(3rem, 5.4vw, 5.25rem); line-height: 1; }
   }
 }
-@media (min-width: 1024px) {
+@container page (min-width: 1024px) and (min-width: 54rem) {
   .judo-page {
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
     .training { padding-top: 7rem; }
-    .price { padding-top: 11rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
-    .price-freedom { margin-top: 7rem; }
+    .price { padding-top: 9rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
 
-    .trying { display: grid; padding-top: 11rem; }
+    .trying { display: grid; padding-top: 9rem; }
     .trying > * { grid-area: 1 / 1; }
     .trying h2 { max-width: 9em; }
     .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; margin: 0; }
@@ -162,19 +186,16 @@
     .stairs li::before { inset: 0 0 auto; width: auto; height: var(--thick); }
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
-    .payment, .find { scroll-margin-top: -9rem; }
-    .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 11rem; }
+    .payment, .find { scroll-margin-top: -7rem; }
+    .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 9rem; }
     .payment > div p { max-width: 20rem; }
-    p:not([class]), .slip p, .training-start, .training-age, .training-end { font-size: 1.25rem; }
+    p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
 
-    .coach { display: grid; grid-template-columns: 55vw minmax(0, 1fr); gap: 7rem 4rem; padding-top: 11rem; }
-    .coach-safety { grid-column: 1 / -1; padding-bottom: 0; }
-    .coach-text { align-content: end; padding: 0 var(--edge) 0 0; }
-    .coach-text .type-huge { margin-bottom: 0.5rem; font-size: min(7.6vw, 17svh); }
+    .coach { column-gap: 4rem; padding-top: 9rem; }
 
-    .find { grid-template-columns: minmax(0, 1fr) 58vw; gap: 4rem; padding-top: 11rem; }
+    .find { grid-template-columns: minmax(0, 1fr) 58vw; gap: 4rem; padding-top: 9rem; }
     .find-text { align-content: start; padding-right: 0; }
     .find-map figcaption { padding-left: 0; }
-    .ending { padding-block: 10rem; }
+    .ending { padding-block: 8rem; }
   }
 }

@@ -34,10 +34,12 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
   `upload.ts` (pictures to Cloudinary).
   The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
-  Browser code imports `lib/activity-dates.ts`, never `lib/activities.ts`, which brings Google's client.
+  Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up, read from the text),
+  never `lib/activities.ts`, which brings Google's client.
 - `lib/subscribers.ts` (all of Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
   gets a welcome mail with a way out instead of a question to confirm, at most 30 mails an hour.
-- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook and the renewal of its watch.
+- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook, the renewal of its watch and
+  `refresh-pages`, which opens the pages just after midnight. `vercel.json` schedules the last two (UTC).
   `lib/forms.ts` answers both fetch and forms without JavaScript.
 - `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
 - `.env.example`: every setting and what stops without it (`tests/settings.test.ts` empties each one). `GOOGLE_API_BASE` points the calendar at a local stand-in.

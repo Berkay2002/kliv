@@ -8,6 +8,8 @@ import { siteUrl } from './site'
 const API_BASE = process.env.GOOGLE_API_BASE || 'https://www.googleapis.com'
 const TOKEN_URL = process.env.GOOGLE_API_BASE ? `${process.env.GOOGLE_API_BASE}/token` : 'https://oauth2.googleapis.com/token'
 const TIMEOUT_MS = 8000
+/** Shorter, because someone waits for a page, and Next.js tries twice before it shows the error page. */
+const PAGE_TIMEOUT_MS = 4000
 
 /** A whole day has `date`, a fixed time has `dateTime`. When an event is changed, null removes the other one. */
 interface EventTime {
@@ -49,11 +51,17 @@ const eventsUrl = (path = '') =>
   `${API_BASE}/calendar/v3/calendars/${encodeURIComponent(setting('GOOGLE_CALENDAR_ID'))}/events${path}`
 
 /** Every call to Google. The errors of fetch can hold the address, a key or a token, and end up in the log, so only their kind goes on. */
-async function call<T>(url: string, init: RequestInit): Promise<T> {
-  try {
-    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) })
+async function call<T>(url: string, init: RequestInit, timeout = TIMEOUT_MS): Promise<T> {
+  const signal = AbortSignal.timeout(timeout)
+  // Next.js drops the signal when it refreshes old data, and would then wait five minutes. So the wait itself has a limit too.
+  const tooLate = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+  const read = async () => {
+    const response = await fetch(url, { ...init, signal })
     if (!response.ok) throw new CalendarError(response.status, `Google answered ${response.status}`)
     return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+  }
+  try {
+    return await Promise.race([read(), tooLate])
   } catch (error) {
     if (error instanceof CalendarError) throw error
     throw new Error(`No answer from Google that can be read: ${error instanceof Error ? error.name : 'unknown error'}`)
@@ -86,7 +94,7 @@ export async function listPublicEvents(): Promise<CalendarEvent[]> {
     // Not in the address, which Next.js writes to the log when it can't keep an answer.
     headers: { 'X-Goog-Api-Key': setting('GOOGLE_CALENDAR_API_KEY') },
     next: { revalidate: 300, tags: ['activities'] },
-  }))
+  }, PAGE_TIMEOUT_MS))
 }
 
 /** Signs in as the service account, which may also change the calendar. */

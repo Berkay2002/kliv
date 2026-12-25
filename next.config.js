@@ -27,9 +27,13 @@ module.exports = {
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
+    // 50 is for the big photo on the start page, which slow phones wait for.
+    qualities: [50, 75],
     // Pictures that the administrator uploads, and nobody else's. The same as isAllowedImage() in lib/activities.ts.
     remotePatterns: cloud ? [{ protocol: 'https', hostname: 'res.cloudinary.com', pathname: `/${cloud}/image/upload/**` }] : [],
   },
+  // Google's ids have only letters, digits and _. Next.js fails on other addresses, such as a broken %E0, before a page can answer.
+  rewrites: async () => ({ beforeFiles: [{ source: '/aktivitet/:id([^/]*[^\\w/][^/]*)/:file*', destination: '/finns-inte' }] }),
   // Addresses from before 2027, in bookmarks, search engines, shared links and phones.
   redirects: async () =>
     Object.entries({

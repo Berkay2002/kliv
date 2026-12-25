@@ -1,6 +1,6 @@
 import Image, { getImageProps } from "next/image"
 import Link from "next/link"
-import { homePage, judoFacts, organizationInfo, trial } from "@/config/content"
+import { homePage, judoFacts, organizationInfo, signupForm, trial } from "@/config/content"
 import { JsonLd } from "@/components/JsonLd"
 import { PhotoBars } from "@/components/PhotoBars"
 import { SignupForm } from "@/components/SignupForm"
@@ -18,23 +18,32 @@ export const metadata = pageMetadata({ ...search, path: "/" })
 export const revalidate = 300
 
 function HeroPhoto() {
-  const wide = getImageProps({ src: hero.image, alt: "", fill: true, sizes: "(max-width: 1023px) 160vw, max(103vw, 140svh)" }).props
-  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, sizes: "136vw" }).props
+  const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "(min-width: 1024px) and (min-aspect-ratio: 3/2) 133vw, 160vw" }).props
+  const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "208vw" }).props
+  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, quality: 50, sizes: "136vw" }).props
   return (
     <picture>
+      <source media="(max-width: 1023px) and (max-height: 500px) and (min-aspect-ratio: 4/3)" srcSet={lying.srcSet} sizes={lying.sizes} />
       <source media="(max-width: 767px)" srcSet={tall.srcSet} sizes={tall.sizes} />
-      <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="async" />
+      <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="sync" />
     </picture>
   )
 }
 
 const TrialButton = () => <Link href={trial.href} className="btn btn-red"><span>{trial.label}</span></Link>
 const AllActivities = () => <Link href={holiday.all.href} className="link">{holiday.all.label}</Link>
+/** The sign-up, folded until someone asks for it. */
+const MoreNews = () => (
+  <details className="holiday-news">
+    <summary className="link">{signupForm.title}</summary>
+    <SignupForm title="" />
+  </details>
+)
 
 /** The next activity, or the next holiday and a way to hear more. Without an answer from the calendar only the link is shown. */
 async function NextActivity() {
   const activities = await getActivities()
-  if (!activities) return <AllActivities />
+  if (!activities) return <><AllActivities /><MoreNews /></>
 
   const [next] = activities
   if (!next) {
@@ -51,10 +60,11 @@ async function NextActivity() {
   const time = formatTime(next)
   return (
     <>
-      <h3 className="type-large">{holiday.nextTitle} {formatDays(next)}</h3>
-      <Link href={`/aktivitet/${encodeURIComponent(next.id)}`} className="link type-medium holiday-next">{next.title}</Link>
+      <h3 className="type-medium">{holiday.nextTitle} <span className="next-date">{formatDays(next)}</span></h3>
+      <Link href={`/aktivitet/${encodeURIComponent(next.id)}`} className="link type-medium next-title">{next.title}</Link>
       <p>{[time && `Kl.\u00a0${time}`, next.location].filter(Boolean).join(". ")}</p>
       {activities.length > 1 && <AllActivities />}
+      <MoreNews />
     </>
   )
 }
@@ -75,7 +85,7 @@ export default function Home() {
           <p className="hero-facts">
             <strong>{judoFacts.days} {judoFacts.time}</strong>
             <span>{hero.where}</span>
-            <span>{hero.free}</span>
+            <span>{hero.free} <span>{hero.then}</span></span>
           </p>
           <div className="hero-actions">
             <TrialButton />
@@ -89,13 +99,14 @@ export default function Home() {
       </section>
 
       <section className="judo" id="judo" data-step="">
-        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
+        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
           <div className="judo-facts">
             <h2>{judoFacts.days} <span>{judoFacts.time}</span></h2>
             <address>
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>
               <p>{judo.walk}</p>
+              <p>{judo.parking}</p>
               <a href={mapLink} className="link">{judo.map}</a>
             </address>
             <dl>
@@ -135,9 +146,9 @@ export default function Home() {
           {holiday.titleLines.map((line) => <span key={line}>{line} </span>)}
         </h2>
         <div className="holiday-photos">
-          {holiday.photos.map(({ image, alt }) => (
+          {holiday.photos.map(({ image, alt }, i) => (
             <div key={image}>
-              <Image src={image} alt={alt} fill sizes="(max-width: 1023px) 68vw, 40vw" />
+              <Image src={image} alt={alt} fill sizes={i === 1 || i === 2 ? "(max-width: 1023px) 31vw, 18vw" : "(max-width: 1023px) 70vw, 39vw"} />
             </div>
           ))}
         </div>
