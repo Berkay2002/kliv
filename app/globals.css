@@ -259,7 +259,7 @@ a.header-menu { display: none; }
 /* A phone on its side: smaller links, so that all of the menu shows at once. */
 @media (max-height: 26rem) {
   .menu { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
-  .menu-links a { padding-block: 0.45rem; font-size: clamp(1.5rem, 11svh, 3.25rem); }
+  .menu-links a { padding-block: 0.45rem; font-size: clamp(1.5rem, 8.5svh, 3.25rem); }
   .menu-trial { min-height: 3.5rem; }
 }
 

@@ -55,7 +55,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 ## Design
 
 - Bars cut at 30 degrees like the club's mark, on white, with planned empty space. No equal cards, icon tiles, pills, gradients or shadows elsewhere.
-- Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, `/avsluta`, a missing activity, errors and admin get the small cut.
+- Per page at most one large cut moment and one information bar (`Week`). Only `/om-oss` has more: its two photos and its four bars are cut. Forms, legal pages, `/avsluta`, a missing activity, errors and admin get the small cut.
   The 404 page carries the whole mark, and so do `/tack` and `/skickades-inte` on a wide screen (`not-found.css`, `answer.css`). After a booked trial, `/tack` shows the week.
 - Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Text and bars are black, and only small hints, the edges of fields and what waits are grey (`--grey`).
 - Only the start page pins a section. The header stays in view, except on `/admin`, and so do the contents of a legal page on a wide screen.
