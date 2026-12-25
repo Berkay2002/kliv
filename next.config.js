@@ -1,18 +1,35 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'ui-avatars.com',
-        port: '',
-        pathname: '/**',
-      },
-    ],
-  },
-  experimental: {
-    optimizePackageImports: ['@clerk/nextjs'],
-  },
+const headers = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'X-Frame-Options': 'DENY',
 }
 
-module.exports = nextConfig
+/** For everything but /admin, where Clerk and Cloudinary load their own scripts and frames. */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // Next.js writes inline scripts into static pages, so only the source of script files can be limited.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://res.cloudinary.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
+const list = entries => Object.entries(entries).map(([key, value]) => ({ key, value }))
+
+/** @type {import('next').NextConfig} */
+module.exports = {
+  poweredByHeader: false,
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    // Pictures that the administrator uploads.
+    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+  },
+  headers: async () => [
+    { source: '/:path*', headers: list(headers) },
+    { source: '/((?!admin).*)', headers: list({ 'Content-Security-Policy': contentSecurityPolicy }) },
+  ],
+}

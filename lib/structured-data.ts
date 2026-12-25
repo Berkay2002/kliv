@@ -1,0 +1,65 @@
+import { organizationInfo } from '@/config/content'
+import type { Activity } from './activities'
+import { siteUrl } from './site'
+
+const { name, organizationNumber, foundedDate, address, contact, socialMedia } = organizationInfo
+const clubId = `${siteUrl}/#klubben`
+
+const hall = {
+  '@type': 'PostalAddress',
+  streetAddress: address.street,
+  postalCode: address.postalCode,
+  addressLocality: address.city,
+  addressCountry: 'SE',
+}
+
+/** What search engines need to know about the club. Used on the first page. */
+export const clubData = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsClub',
+  '@id': clubId,
+  name,
+  alternateName: 'Kliv IF',
+  url: siteUrl,
+  logo: `${siteUrl}/icon-512x512.png`,
+  image: `${siteUrl}/opengraph-image`,
+  email: contact.email,
+  foundingDate: foundedDate,
+  taxID: organizationNumber,
+  address: hall,
+  geo: { '@type': 'GeoCoordinates', latitude: 59.24471, longitude: 17.81015 }, // The hall, from OpenStreetMap.
+  sameAs: Object.values(socialMedia),
+}
+
+/** One holiday activity, on its own page. */
+export const activityData = (activity: Activity) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: activity.title,
+  description: activity.text || undefined,
+  startDate: activity.start,
+  endDate: activity.end,
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  isAccessibleForFree: true,
+  url: `${siteUrl}/aktivitet/${encodeURIComponent(activity.id)}`,
+  image: activity.image ? new URL(activity.image, siteUrl).href : undefined,
+  location: {
+    '@type': 'Place',
+    name: activity.location || name,
+    address: /kärsby|tomtbergavägen/i.test(activity.location) ? hall : activity.location || undefined,
+  },
+  organizer: { '@type': 'SportsClub', '@id': clubId, name, url: siteUrl },
+})
+
+/** The way from the first page to this page, given as [name, path] pairs. */
+export const breadcrumbData = (...steps: [name: string, path: string][]) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [['Hem', ''], ...steps].map(([stepName, path], index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: stepName,
+    item: `${siteUrl}${path}`,
+  })),
+})

@@ -1,0 +1,40 @@
+import { existsSync } from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextHoliday, holidays } from '@/config/holidays'
+import robots from '@/app/robots'
+import sitemap from '@/app/sitemap'
+import { activityData } from '@/lib/structured-data'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('search engines', () => {
+  it('get only pages that exist, and every coming activity', async () => {
+    vi.stubEnv('GOOGLE_CALENDAR_ID', 'x')
+    vi.stubEnv('GOOGLE_CALENDAR_API_KEY', 'x')
+    vi.stubGlobal('fetch', async () => Response.json({ items: [{ id: 'lov', start: { date: '2099-01-01' }, end: { date: '2099-01-02' } }] }))
+    const paths = (await sitemap()).map(({ url }) => new URL(url).pathname)
+    expect(paths).toContain('/aktivitet/lov')
+    for (const path of paths.filter(path => !path.startsWith('/aktivitet/'))) expect(existsSync(`app${path}/page.tsx`), path).toBe(true)
+    expect(robots().sitemap).toBe('https://www.klivif.se/sitemap.xml')
+  })
+
+  it('get the full address for something in our own hall', () => {
+    const event = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, text: '', image: '', linkText: '', link: '' }
+    expect(activityData({ ...event, location: 'Kärsbyhallen' }).location.address).toMatchObject({ postalCode: '145 71' })
+    expect(activityData({ ...event, location: 'Tumba' }).location.address).toBe('Tumba')
+  })
+})
+
+describe('the next school holiday', () => {
+  it('is the one that is going on, then the one after, then none', () => {
+    expect(nextHoliday(new Date('2026-12-25'))?.name).toBe('sportlovet')
+    expect(nextHoliday(new Date('2027-03-05T20:00:00Z'))?.name).toBe('sportlovet')
+    expect(nextHoliday(new Date('2027-03-06T10:00:00Z'))?.name).toBe('påsklovet')
+    expect(nextHoliday(new Date('2099-01-01'))).toBeUndefined()
+  })
+
+  it('comes from a list in order', () => {
+    expect(holidays.map(({ start }) => start)).toEqual(holidays.map(({ start }) => start).sort())
+    for (const { start, end } of holidays) expect(end >= start).toBe(true)
+  })
+})
