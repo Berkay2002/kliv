@@ -73,6 +73,10 @@ describe('an activity that comes every week', () => {
     const other = toActivity({ id: 'schack', summary: 'Judo', start: { date: '2027-03-09' }, end: { date: '2027-03-10' } })
     const groups = groupSeries([on('01'), on('08'), other, on('15', '17'), on('22')])
     expect(groups.map(days => days.map(({ start }) => start.slice(8, 10)))).toEqual([['01', '08', '22'], ['09'], ['15']])
+    // A day for others, or one that costs money, must not hide behind the first.
+    for (const change of [{ age: '13-16' }, { price: '50' }, { signup: 'yes' }]) {
+      expect(groupSeries([on('01'), { ...on('08'), ...change }, on('22')]), JSON.stringify(change)).toHaveLength(2)
+    }
   })
 })
 

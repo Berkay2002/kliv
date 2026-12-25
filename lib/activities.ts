@@ -136,6 +136,7 @@ export async function getActivities(now = new Date()): Promise<Activity[] | null
   }
 }
 
-/** One group per activity: the days of a series stand together, unless one of them has another name, time or place. */
+/** One group per activity: the days of a series stand together, unless one of them has another name, time, place, age, price or sign-up. */
 export const groupSeries = (activities: Activity[]): Activity[][] =>
-  [...Map.groupBy(activities, activity => [seriesId(activity.id), activity.title, formatTime(activity), activity.location].join('\n')).values()]
+  [...Map.groupBy(activities, activity =>
+    [seriesId(activity.id), activity.title, formatTime(activity), activity.location, activity.age, activity.price, activity.signup].join('\n')).values()]
