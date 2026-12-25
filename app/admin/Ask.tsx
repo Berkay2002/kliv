@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import type { Answer } from "@/lib/send-form"
 
 /** Something that can't be undone, so it is asked about once more. */
@@ -21,8 +21,7 @@ export function SignIn({ then }: { then: string }) {
   return <p>Det du har skrivit är kvar. <a className="admin-signin" href="/admin" target="_blank">Logga in i en ny flik</a>. {then}</p>
 }
 
-/** `onClose` gets the last answer when it went wrong, otherwise nothing. */
-export function Ask({ title, text, button, busy, run, onDone, onClose }: Question & { onClose: (failed?: Answer) => void }) {
+export function Ask({ title, text, button, busy, run, onDone, onClose }: Question & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [working, setWorking] = useState(false)
@@ -30,11 +29,11 @@ export function Ask({ title, text, button, busy, run, onDone, onClose }: Questio
   // The calendar no longer has it, or it is already decided: trying again can't help.
   const isOver = failed && [400, 404, 409].includes(failed.status)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
     heading.current?.focus() // Not a button, so that a stray Enter decides nothing.
-    return () => element?.close()
+    return () => element?.close() // Gives the focus back to the button that opened it.
   }, [])
 
   async function go() {
@@ -42,18 +41,12 @@ export function Ask({ title, text, button, busy, run, onDone, onClose }: Questio
     setWorking(true)
     const answer = await run()
     setWorking(false)
-    if (!answer.ok) return setFailed(answer)
-    dialog.current?.close()
-    onDone(answer)
-  }
-
-  function close() {
-    dialog.current?.close() // Gives the focus back to the button that opened it.
-    onClose(failed)
+    if (answer.ok) onDone(answer)
+    else setFailed(answer)
   }
 
   return (
-    <dialog ref={dialog} className="ask" aria-labelledby="ask-title" onCancel={(event) => { event.preventDefault(); if (!working) close() }}>
+    <dialog ref={dialog} className="ask" aria-labelledby="ask-title" onClose={onClose} onCancel={(event) => { if (working) event.preventDefault() }}>
       <h2 id="ask-title" ref={heading} tabIndex={-1} className="type-medium">{title}</h2>
       <div role="status" className="ask-text">
         {working ? <p>{busy}</p> : failed ? <p><strong>{failed.message}</strong></p> : <p>{text}</p>}
@@ -65,7 +58,7 @@ export function Ask({ title, text, button, busy, run, onDone, onClose }: Questio
             <span>{working ? "Vänta" : failed ? "Försök igen" : button}</span>
           </button>
         )}
-        {!working && <button type="button" className="btn btn-line" onClick={close}><span>{failed ? "Stäng" : "Avbryt"}</span></button>}
+        {!working && <button type="button" className="btn btn-line" onClick={onClose}><span>{failed ? "Stäng" : "Avbryt"}</span></button>}
       </div>
     </dialog>
   )

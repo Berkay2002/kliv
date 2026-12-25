@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
-import { isWholeDate, TIME_ZONE } from '@/lib/activity-dates'
+import { isTooFar, isWholeDate, TIME_ZONE, tooFar } from '@/lib/activity-dates'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
+import { openPages } from '@/lib/open-pages'
 import { countMailed, countSubscribers, getPendingEventIds } from '@/lib/subscribers'
 
 /** What GET answers. `subscribers` is null when the subscriber storage can't be reached. */
@@ -15,6 +16,13 @@ export interface AdminOverview {
     mailed: number
   })[]
   subscribers: number | null
+}
+
+/** The administrator often looks at the site next, and must find the activity as it is now. */
+function showOnSite(request: Request, id: string) {
+  revalidateTag('activities', 'max')
+  // Not `siteUrl`: a save on someone's own computer must not call the live site.
+  after(() => openPages(new URL(request.url).origin, `/aktivitet/${encodeURIComponent(id)}`))
 }
 
 function failed(error: unknown) {
@@ -67,9 +75,11 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   const valid = (value: string) => isWholeDate(value, allDay)
   if (!activity.title) errors.title = 'Skriv ett namn på aktiviteten.'
   if (!valid(activity.start)) errors.start = allDay ? 'Välj en dag.' : 'Välj en dag och en tid.'
+  else if (isTooFar(activity.start)) errors.start = tooFar
   // The end is optional: without one it is the same as the start.
   if (text('end') && !valid(activity.end)) errors.end = allDay ? 'Välj sista dagen.' : 'Välj när aktiviteten slutar.'
   else if (activity.end < activity.start) errors.end = 'Aktiviteten kan inte sluta innan den börjar.'
+  else if (!errors.start && isTooFar(activity.end)) errors.end = tooFar
   // Such an activity would be saved and then never be seen, not even in the administrator's list.
   const now = new Date().toLocaleString('sv-SE', { timeZone: TIME_ZONE }).replace(' ', 'T')
   if (!errors.start && !errors.end && activity.end < now.slice(0, activity.end.length)) {
@@ -96,7 +106,7 @@ async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id
   if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten som är markerade.', errors: result.errors }, { status: 400 })
   try {
     const saved = await write(result.activity, id)
-    revalidateTag('activities', 'max')
+    showOnSite(request, saved.id)
     return NextResponse.json({ ok: true, id: saved.id })
   } catch (error) {
     return failed(error)
@@ -114,7 +124,7 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: 'Något saknas. Ladda om sidan.' }, { status: 400 })
   try {
     await deleteEvent(id)
-    revalidateTag('activities', 'max')
+    showOnSite(request, id)
     return NextResponse.json({ ok: true })
   } catch (error) {
     return failed(error)
