@@ -17,6 +17,7 @@ export function createFakeRedis() {
     sMembers: async (key: string) => [...set(key)],
     sIsMember: async (key: string, value: string) => Number(set(key).has(value)),
     hGetAll: async (key: string) => Object.fromEntries(hash(key)),
+    hGet: async (key: string, field: string) => hash(key).get(field) ?? null,
     hExists: async (key: string, field: string) => Number(hash(key).has(field)),
     hKeys: async (key: string) => [...hash(key).keys()],
     hDel: async (key: string, field: string) => Number(hash(key).delete(field)),

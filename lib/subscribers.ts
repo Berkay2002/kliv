@@ -58,21 +58,28 @@ const SENDING_SECONDS = 90
 const mailedKey = (id: string) => `mailed:${seriesId(id)}`
 const MAILED_SECONDS = 730 * 24 * 60 * 60 // As far ahead as the calendar is read.
 
-export async function addSubscriber(email: string): Promise<void> {
-  await withRedis(redis => redis.sAdd(SUBSCRIBERS, email))
+const newToken = () => randomBytes(24).toString('base64url')
+
+/** Gives the token for the unsubscribe link when the address is new, and null when it was there already. */
+export async function addSubscriber(email: string): Promise<string | null> {
+  return withRedis(async redis => {
+    // All or nothing, and an address that already has a token keeps it.
+    const [added, , token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
+    return added > 0 ? token : null
+  })
 }
 
 export async function countSubscribers(): Promise<number> {
   return withRedis(redis => redis.sCard(SUBSCRIBERS))
 }
 
-/** Every subscriber with the token for their unsubscribe link. Tokens are made the first time they are needed. */
+/** Every subscriber with the token for their unsubscribe link. The oldest subscribers may not have one yet. */
 export async function getSubscribers(): Promise<{ email: string; token: string }[]> {
   return withRedis(async redis => {
     const [emails, known] = await Promise.all([redis.sMembers(SUBSCRIBERS), redis.hGetAll(TOKENS)])
     const missing = emails.filter(email => !known[email])
     // Someone else may make the same token right now: only the first one counts, so read them again.
-    await Promise.all(missing.map(email => redis.hSetNX(TOKENS, email, randomBytes(24).toString('base64url'))))
+    await Promise.all(missing.map(email => redis.hSetNX(TOKENS, email, newToken())))
     const tokens = missing.length > 0 ? await redis.hGetAll(TOKENS) : known
     return emails.map(email => ({ email, token: tokens[email] }))
   })
