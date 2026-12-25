@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Picture } from '@/app/admin/ActivityForm'
 import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
@@ -7,6 +7,7 @@ const createEvent = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/google', async original => ({ ...(await original<object>()), createEvent }))
 vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null }))
 vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
+vi.mock('next/server', async original => ({ ...(await original<object>()), after: (work: () => unknown) => { work() } }))
 
 const rest = { title: 'Schack', location: 'Hallen', text: 'Kom.', image: '', linkText: '', link: '' }
 const activity = (start: string, end: string, allDay = false): Activity => ({ id: 'x', ...rest, start, end, allDay })
@@ -80,7 +81,12 @@ describe('the pictures', () => {
 })
 
 describe('saving an activity', () => {
-  beforeEach(() => createEvent.mockReset().mockResolvedValue({ id: 'ny1' }))
+  const fetch = vi.fn(async (url: string) => new Response(url))
+  beforeEach(() => {
+    createEvent.mockReset().mockResolvedValue({ id: 'ny1' })
+    vi.stubGlobal('fetch', fetch.mockClear())
+  })
+  afterAll(() => { vi.unstubAllGlobals() })
   const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
   const save = async (fields: object) => {
     const { POST } = await import('@/app/api/admin/events/route')
@@ -91,6 +97,10 @@ describe('saving an activity', () => {
   }
 
   it('works without an end', async () => expect(await save({})).toEqual({}))
+  it('opens the pages that show it, so that nobody meets the old ones', async () => {
+    await save({})
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/', '/lovaktiviteter', '/aktivitet/ny1'].map(path => `https://example.com${path}`))
+  })
   it('asks only for the start when that is missing', async () => expect(Object.keys(await save({ start: '' }))).toEqual(['start']))
   it('refuses what has already been, which nobody would ever see', async () => {
     expect(Object.keys(await save({ start: '2020-03-01' }))).toEqual(['start'])
