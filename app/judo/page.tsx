@@ -11,7 +11,7 @@ import { CopyButton } from "./CopyButton"
 import { HallMap } from "./HallMap"
 import "./judo.css"
 
-const { search, title, where, free, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
+const { search, title, where, free, then, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
 // A pin, not directions: Google doesn't know the lift at the metro and says 10 minutes instead of 3 (tried 2026-12-25).
 const { address, mapLink } = organizationInfo
 
@@ -29,7 +29,7 @@ export default function JudoPage() {
         <p className="lines">
           <strong>{judoFacts.days} {judoFacts.time}</strong>
           <span>{where}</span>
-          <span>{free}</span>
+          <span>{free} <span>{then}</span></span>
         </p>
         {trialButton}
       </PageHead>

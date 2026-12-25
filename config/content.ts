@@ -182,6 +182,7 @@ export const judoPage = {
   title: "Judo för barn 7–12 år",
   where: "Kärsbyhallen i Norsborg",
   free: "Första träningen är gratis.",
+  then: `Sedan ${judoFacts.price} per termin.`,
   // Fotot är beskuret så att inget ansikte hamnar mellan bilderna. Byter ni foto: titta på mobil och dator.
   photo: {
     src: "/images/judo/judo-gruppen.webp",
