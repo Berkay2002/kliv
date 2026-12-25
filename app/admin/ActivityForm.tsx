@@ -44,6 +44,8 @@ export function forgetDraft(activity?: Activity) {
 
 /** How a save goes when it has no yes yet: no answer, we look in the list, it isn't there, or the list can't be read. */
 export type SaveState = "saving" | "looking" | "missing" | "unknown"
+/** It can still be saved. */
+export const isBusy = (state?: SaveState) => state === "saving" || state === "looking"
 
 /** For a new activity, and for a change. */
 const listTexts = {
@@ -112,7 +114,8 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
     >
       {isRestored && (
         <p className="activity-kept">
-          Här är det du skrev förut. <button type="button" className="link" onClick={onRestart}>Börja om</button>
+          {/* Not during a save: what is written next would be taken for a change of what is being saved. It keeps its place, so nothing moves. */}
+          Här är det du skrev förut. <button type="button" className="link" style={{ visibility: isBusy(save) ? "hidden" : undefined }} onClick={onRestart}>Börja om</button>
         </p>
       )}
       <Form
@@ -133,7 +136,7 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
         <fieldset className="activity-part">
           <legend>Ålder, pris och anmälan</legend>
           <p>Det du lämnar tomt visas inte på sidan.</p>
-          <Field name="age" label="Ålder" hint="Till exempel 7–12 eller alla barn" defaultValue={initial.age} autoComplete="off" />
+          <Field name="age" label="Ålder" hint="Till exempel 7–12, från 7 eller alla barn" defaultValue={initial.age} autoComplete="off" />
           <Field name="price" label="Pris i kronor" hint="Skriv 0 om det är gratis" inputMode="numeric" defaultValue={initial.price} autoComplete="off" />
           <Field as="select" name="signup" label="Anmälan" defaultValue={initial.signup}>
             <option value="">Inte ifyllt</option>

@@ -345,6 +345,7 @@ export const activityPage = {
   // Visas bara när ni har fyllt i ålder, pris eller anmälan på /admin. Till exempel: "7–12 år. Kostar 50 kr. Anmälan behövs."
   facts: {
     allAges: "Alla barn",
+    from: "Från",
     years: "år",
     free: "Gratis",
     costs: "Kostar",

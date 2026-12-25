@@ -147,7 +147,7 @@ describe('saving an activity', () => {
   })
   it('takes what has begun but is not over', async () => expect(await save({ start: '2020-03-01', end: soon })).toEqual({}))
   it('says which fact it can’t read, and saves the others', async () => {
-    expect(Object.keys(await save({ age: 'från 7', price: '50 per dag', signup: '' }))).toEqual(['age', 'price'])
+    expect(Object.keys(await save({ age: 'från sju', price: '50 per dag', signup: '' }))).toEqual(['age', 'price'])
     expect(await save({ age: '7 – 12 år', price: '50 kr', signup: 'yes' })).toEqual({})
     expect(createEvent.mock.calls[0][0].description).toBe('age: 7-12\nprice: 50\nsignup: yes\ncontent: Kom.')
   })
