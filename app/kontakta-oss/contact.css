@@ -3,6 +3,7 @@
 .contact .page-head-text { padding-bottom: 1.75rem; }
 .contact-facts { display: grid; }
 .contact-form { padding-inline: var(--edge); }
+.contact-about { font-size: 1.25rem; line-height: 1.4; overflow-wrap: anywhere; }
 .contact-privacy { margin-top: 1rem; font-size: 1rem; }
 .contact-privacy a { display: inline-block; padding-block: 0.4rem; text-decoration: underline; text-underline-offset: 0.25em; }
 .contact-trial { gap: 1.25rem; }

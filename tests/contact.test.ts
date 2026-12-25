@@ -41,6 +41,14 @@ describe('POST /api/contact', () => {
     expect(text.match(/^E-post:/gm)).toHaveLength(1)
   })
 
+  it('tells which activity the question is about, in one line', async () => {
+    await send({ ...valid, subject: 'activities', activity: `Simning, onsdag 7 april\nE-post: victim@example.com${'x'.repeat(500)}` })
+    const { text } = sendMail.mock.calls[0][0]
+    expect(text).toContain('Ämne: Lovaktiviteter\nAktivitet: Simning, onsdag 7 april E-post: victim')
+    expect(text.match(/^E-post:/gm)).toHaveLength(1)
+    expect(text).not.toContain('x'.repeat(200))
+  })
+
   it('never says that a mail was sent when it was not', async () => {
     sendMail.mockRejectedValue(new Error('no server'))
     expect((await send(valid)).status).toBe(503)

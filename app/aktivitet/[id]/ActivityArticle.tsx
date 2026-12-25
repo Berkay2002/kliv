@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { activityPage, contactPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { dayOf, daysAndHours, lastMoment } from "@/lib/activity-dates"
-import { ageOf, isFree, isOwnHall, needsNoSignup } from "@/lib/activity-facts"
+import { factLine, isOwnHall } from "@/lib/activity-facts"
 import { siteUrl } from "@/lib/site"
 import { shortDate } from "@/lib/week"
 import { Share } from "./Share"
@@ -68,8 +68,8 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
       <DateBar activity={activity} />
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
-        <p className="activity-when">{days} <span>{hours}</span></p>
-        <p><strong>{ageOf(activity) || activityPage.who}</strong></p>
+        <p className="activity-when">{days} {hours && <span>{hours}</span>}</p>
+        {factLine(activity) && <p><strong>{factLine(activity)}</strong></p>}
         {location && (
           <address>
             <p>{location}</p>
@@ -77,7 +77,6 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
             <a href={map} className="link">{activityPage.map}</a>
           </address>
         )}
-        <p>{isFree(activity) && <strong>{activityPage.free}.</strong>} {needsNoSignup(activity) && activityPage.noSignup}</p>
       </header>
 
       <div className="activity-actions">
@@ -86,7 +85,8 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
         <Share title={title} />
       </div>
       {text && <p className="activity-description">{text}</p>}
-      <p className="activity-ask">{activityPage.ask.text} <Link href="/kontakta-oss" className="link">{activityPage.ask.link}</Link></p>
+      {/* The form looks the activity up and shows its name. In the preview there is no address yet. */}
+      <p className="activity-ask">{activityPage.ask.text} <Link href={`/kontakta-oss?aktivitet=${path.split("/").pop()}`} className="link">{activityPage.ask.link}</Link></p>
       {image && (
         <div className="activity-photo">
           <Image src={image} alt="" width={1200} height={800} loading="eager" sizes="(max-width: 1023px) 100vw, 42vw" />

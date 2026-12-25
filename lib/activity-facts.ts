@@ -1,31 +1,41 @@
+import { activityPage, organizationInfo } from '@/config/content'
 import type { Activity } from './activities'
 
-// What a parent asks first, read from the words the club wrote. Its own file, so that the browser can use it too.
+// What a parent asks first. Its own file, so that the browser can use it too.
+// Only what the club has filled in is shown. Nothing is guessed from the text, which is about so much else.
 
-type Words = Pick<Activity, 'title' | 'text'>
+type Facts = Pick<Activity, 'age' | 'price' | 'signup'>
 
-/** All holiday activities are free, unless the club has written a price such as "50 kr". */
-export const isFree = ({ title, text }: Words) => !/[1-9][\d\s.,]*(?:kr|kronor|sek|:-)(?!\p{L})/iu.test(`${title}\n${text}`)
-
-// "Från 10 år får barn komma själva" is about something else than who can come, so what follows counts too.
-const AGES = [
-  /(?<![\d\p{L}])(?:mellan\s)?\d{1,2}\s?(?:[-–]|till|och)\s?\d{1,2}\s?år(?!\p{L}|\s+(?:sedan|behöver|måste|ska))/giu, // 7–12 år
-  /(?<!\p{L})(?:från|upp till)\s\d{1,2}\s?år(?!\p{L}|\s+(?:sedan|behöver|måste|ska|får|kan))/giu, // från 7 år
-  /(?<!\p{L})(?:åk|årskurs|klass)\s?\d(?:\s?(?:[-–]|till|och)\s?\d)?(?!\d|\s+(?:behöver|måste|ska))/giu, // åk 4–6
-]
-
-/** `7–12 år`, `Från 7 år` or `Åk 4–6`, in the club's own words. Empty when the activity doesn't say. */
-export function ageOf({ title, text }: Words): string {
-  const words = `${title}\n${text}`
-  const ages = AGES.map(pattern => words.match(pattern)).find(Boolean) ?? []
-  const tidy = (age: string) => age.toLowerCase().replace(/^mellan (\d+) och /, '$1–').replace(/(\d)\s?(?:-|–|till)\s?(?=\d)/, '$1–')
-  const all = [...new Set(ages.map(tidy))].join(', ')
-  return all && all[0].toUpperCase() + all.slice(1)
+function readAge(typed: string): string {
+  if (/^alla( barn)?$/i.test(typed)) return 'alla barn'
+  const [, from, to] = /^(\d{1,2})\s*(?:[-–—]|till)\s*(\d{1,2})(?:\s*år)?$/i.exec(typed) ?? []
+  return Number(from) < Number(to) ? `${Number(from)}-${Number(to)}` : ''
 }
 
-/** Kärsbyhallen, whose address and way from the metro we know. */
-export const isOwnHall = (place: string) => /kärsbyhallen|tomtbergavägen 370a/i.test(place)
+function readPrice(typed: string): string {
+  if (/^gratis$/i.test(typed)) return '0'
+  const [, kronor] = /^(\d{1,5})(?:\s*(?:kr|kronor|:-))?$/i.exec(typed) ?? []
+  return kronor ? String(Number(kronor)) : ''
+}
 
-/** True only when the club has written so. */
-export const needsNoSignup = ({ title, text }: Words) =>
-  /(?:behöver|måste) (?:inte|ej) (?:för)?anmäla|ingen (?:för)?anmälan (?:behövs|krävs)|(?:för)?anmälan (?:behövs|krävs) (?:inte|ej)/i.test(`${title}\n${text}`)
+/** The three facts in the form that the calendar keeps. One that isn't filled in, or can't be read, is empty. */
+export const readFacts = ({ age, price, signup }: Facts): Facts => ({
+  age: readAge(age.trim()),
+  price: readPrice(price.trim()),
+  signup: ['no', 'yes'].includes(signup) ? signup : '',
+})
+
+/** `7–12 år. Gratis. Anmälan behövs inte.` Empty when the club has filled in nothing. */
+export function factLine({ age, price, signup }: Facts): string {
+  const texts = activityPage.facts
+  return [
+    age === 'alla barn' ? texts.allAges : age && `${age.replace('-', '–')} ${texts.years}`,
+    price === '0' ? texts.free : price && `${texts.costs} ${Number(price).toLocaleString('sv-SE')} kr`,
+    signup && (signup === 'no' ? texts.noSignup : texts.signup),
+  ].filter(Boolean).map(fact => `${fact}.`).join(' ').replace(/(\d) (?=år|kr)/g, '$1\u00a0')
+}
+
+const { hall, street, postalCode, city } = organizationInfo.address
+const OWN_HALL = new RegExp(`^${hall}(?:[\\s,]+(?:${street}|${postalCode}|${city}|Sverige))*[\\s,]*$`, 'i')
+/** Kärsbyhallen and nothing more than its own address: "bakom Kärsbyhallen" is another place, with another way there. */
+export const isOwnHall = (place: string) => OWN_HALL.test(place.trim())

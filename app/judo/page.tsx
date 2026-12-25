@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import type { CSSProperties } from "react"
+import { Fragment, type CSSProperties } from "react"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
@@ -44,8 +44,8 @@ export default function JudoPage() {
             </div>
           </div>
           <div className="training-facts">
-            <p className="training-start"><strong className="type-huge">{judoFacts.start}</strong> {training.start}</p>
-            <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> {training.end}</p>
+            <p className="training-start"><strong className="type-huge">{judoFacts.start}</strong> <span>{training.start}</span></p>
+            <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> <span>{training.end}</span></p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>
@@ -72,7 +72,7 @@ export default function JudoPage() {
       <section className="price">
         <h2 className="type-title lines">
           <span>{price.title} </span>
-          <span>{price.before} <strong>{judoFacts.price}</strong> {price.after}</span>
+          <span>{price.before} <strong className="type-huge">{judoFacts.price}</strong> {price.after}</span>
         </h2>
         <p>{price.text}</p>
         <a href="#betala" className="link">{price.payment}</a>
@@ -84,8 +84,7 @@ export default function JudoPage() {
           {firstTime.steps.map((step, i) => (
             <li key={step.title} style={{ "--i": i } as CSSProperties}>
               <h3 className="type-medium">{step.href ? <Link href={step.href}>{step.title}</Link> : step.title}</h3>
-              {/* Never a new line inside "2–3". */}
-              <p>{step.text.replaceAll("–", "\u2060–\u2060")}</p>
+              <p>{step.text}</p>
             </li>
           ))}
         </ol>
@@ -119,7 +118,7 @@ export default function JudoPage() {
         <dl className="slip">
           <div>
             <dt>{payment.bankgiro}</dt>
-            <dd className="slip-number"><strong>{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
+            <dd className="slip-number"><strong className="type-huge">{judoFacts.bankgiro.split(/(?<=-)/).map((part) => <Fragment key={part}><wbr />{part}</Fragment>)}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
           </div>
           <div className="slip-short">
             <dt>{payment.amount}</dt>
@@ -137,7 +136,7 @@ export default function JudoPage() {
       </section>
 
       <section className="ending">
-        <h2 className="type-title">{end.title}</h2>
+        <h2 className="type-title lines">{lines(end.titleLines)}</h2>
         <p>{end.text}</p>
         {trialButton}
       </section>

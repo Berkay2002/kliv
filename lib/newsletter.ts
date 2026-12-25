@@ -1,5 +1,6 @@
 import { organizationInfo } from '@/config/content'
 import { formatDays, formatTime, type Activity } from './activities'
+import { factLine } from './activity-facts'
 import { escapeHtml, openPool, sendEmail } from './email'
 import { siteUrl } from './site'
 import { addMailed, getMailed, getSubscribers, mayWelcome } from './subscribers'
@@ -32,20 +33,21 @@ function activityMail(activity: Activity, unsubscribePage: string) {
     ['Tid', formatTime(activity)],
     ['Plats', activity.location],
   ].filter(([, value]) => value)
+  const known = factLine(activity)
   const why = `Du får det här mejlet för att du vill veta när ${name} har nya aktiviteter.`
 
   return {
     subject: `Ny aktivitet: ${activity.title}`,
     text: [
       activity.title,
-      facts.map(([label, value]) => `${label}: ${value}`).join('\n'),
+      [...facts.map(([label, value]) => `${label}: ${value}`), known].filter(Boolean).join('\n'),
       activity.text,
       `Läs mer: ${url}`,
       `${why}\nSluta få mejl: ${unsubscribePage}`,
     ].filter(Boolean).join('\n\n'),
     html: mailPage(
       activity.title,
-      `<p style="margin:0 0 20px">${facts.map(([label, value]) => `<strong>${label}:</strong> ${escapeHtml(value)}`).join('<br>')}</p>
+      `<p style="margin:0 0 20px">${facts.map(([label, value]) => `<strong>${label}:</strong> ${escapeHtml(value)}`).join('<br>')}${known && `<br>${escapeHtml(known)}`}</p>
 <p style="margin:0 0 28px">${escapeHtml(activity.text).replace(/\n/g, '<br>')}</p>
 ${button(url, 'Läs mer om aktiviteten')}`,
       escapeHtml(why), unsubscribePage, 'Sluta få mejl',
@@ -60,7 +62,7 @@ export async function sendWelcome(email: string, token: string): Promise<void> {
   const url = `${siteUrl}/lovaktiviteter`
   const title = 'Välkommen!'
   const news = `Vi mejlar dig när ${shortName} har en ny lovaktivitet för barn. Då får du veta dag, tid och plats.`
-  const free = 'Alla lovaktiviteter är gratis.'
+  const free = 'Våra lovaktiviteter är gratis, om inget annat står.'
   await sendEmail({
     to: email,
     unsubscribeUrl: oneClick,

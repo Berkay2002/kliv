@@ -5,7 +5,7 @@ import { shortDate, weekOf } from '@/lib/week'
 
 const activity: Activity = {
   id: 'prov1', title: 'Schack', start: '2027-03-30T10:00:00+02:00', end: '2027-03-30T15:00:00+02:00',
-  allDay: false, location: '', text: '', image: '', linkText: '', link: '',
+  allDay: false, location: '', age: '', price: '', signup: '', text: '', image: '', linkText: '', link: '',
 }
 const lines = (changes: Partial<Activity>) =>
   calendarFile({ ...activity, ...changes }, new Date('2026-12-25T12:00:00Z')).replaceAll('\r\n ', '').split('\r\n')

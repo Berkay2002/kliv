@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { TrainingWeek } from "@/components/TrainingWeek"
 import { board, contactForm, contactPage, footer, organizationInfo, trial } from "@/config/content"
+import { formatDays, getActivities } from "@/lib/activities"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import "./contact.css"
@@ -17,8 +18,17 @@ const TRIAL = "prova-judo"
 const TIMEOUT = 25_000
 
 /** Read on the server, so the right form is there from the first byte, also without JavaScript. */
-type Props = { searchParams: Promise<{ amne?: string | string[] }> }
+type Props = { searchParams: Promise<{ amne?: string | string[]; aktivitet?: string | string[] }> }
 const isTrial = async ({ searchParams }: Props) => (await searchParams).amne === TRIAL
+
+/** `Simning, onsdag 7 april`, from the calendar and never from the address, where anyone can write anything. */
+async function activityIn({ searchParams }: Props) {
+  const { aktivitet } = await searchParams
+  if (!aktivitet) return
+  // The form must work also when the calendar doesn't.
+  const activity = (await getActivities().catch(() => null))?.find(({ id }) => id === aktivitet)
+  return activity && `${activity.title}, ${formatDays(activity)}`
+}
 
 export async function generateMetadata(props: Props) {
   return (await isTrial(props))
@@ -78,13 +88,22 @@ function TrialForm() {
   )
 }
 
-function OtherForm() {
+/** `activity`: what it is about, when the visitor comes from an activity's page. Then there is nothing to choose. */
+function OtherForm({ activity }: { activity?: string }) {
   return (
     <Form key="other" action="/api/contact" timeout={TIMEOUT} keep="contact" button={button} done={<Thanks />}>
-      <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
-        <option value="" disabled>Välj</option>
-        {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-      </Field>
+      {activity ? (
+        <>
+          <p className="contact-about">{contactPage.aboutActivity} <strong>{activity}</strong></p>
+          <input type="hidden" name="subject" value="activities" />
+          <input type="hidden" name="activity" value={activity} />
+        </>
+      ) : (
+        <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
+          <option value="" disabled>Välj</option>
+          {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </Field>
+      )}
       <NameAndEmail />
       <Field name="phone" label={fields.phone.label} type="tel" autoComplete="tel" />
       <Field name="message" label={fields.message.label} as="textarea" required />
@@ -93,7 +112,7 @@ function OtherForm() {
 }
 
 export default async function ContactPage(props: Props) {
-  const wantsTrial = await isTrial(props)
+  const [wantsTrial, activity] = await Promise.all([isTrial(props), activityIn(props)])
   const { trial: trialText, toTrial, email, visit, board: boardText } = contactPage
   const { title } = wantsTrial ? trialText : contactPage
 
@@ -117,7 +136,7 @@ export default async function ContactPage(props: Props) {
           )}
         </PageHead>
         <div className="contact-form">
-          {wantsTrial ? <TrialForm /> : <OtherForm />}
+          {wantsTrial ? <TrialForm /> : <OtherForm activity={activity} />}
           <div className="contact-privacy">
             {wantsTrial && <><p className="type-medium">{trialText.wait}</p><p>{trialText.answer}</p></>}
             <Link href={footer.links[0].href}>{footer.links[0].name}</Link>
