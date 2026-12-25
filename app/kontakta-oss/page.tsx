@@ -1,6 +1,7 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { Field } from "@/components/Field"
-import { Form } from "@/components/Form"
+import { Form, SentAddress } from "@/components/Form"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
@@ -12,6 +13,8 @@ import "./contact.css"
 const { fields, button } = contactForm
 const { address, contact, mapLink } = organizationInfo
 const TRIAL = "prova-judo"
+/** Longer than the 20 seconds that the server gives the mail, so that the visitor hears what the server knows. */
+const TIMEOUT = 25_000
 
 /** Read on the server, so the right form is there from the first byte, also without JavaScript. */
 type Props = { searchParams: Promise<{ amne?: string | string[] }> }
@@ -30,19 +33,35 @@ const NameAndEmail = () => (
   </>
 )
 
+/** What every thank-you says. `children` is what matters most and comes first. */
+function Thanks({ children }: { children?: ReactNode }) {
+  const { title, to, when, wrongAddress } = contactPage.thanks
+  return (
+    <>
+      <h2 className="type-large">{title}</h2>
+      {children}
+      <p>{to} <SentAddress /> {when}</p>
+      <p>{wrongAddress} <a href={`mailto:${contact.email}`}>{contact.email}</a>.</p>
+    </>
+  )
+}
+
 function TrialForm() {
-  const { button, thanks } = contactPage.trial
+  const { button, thanks, wait } = contactPage.trial
   return (
     <Form
       key={TRIAL}
       action="/api/contact"
+      timeout={TIMEOUT}
+      keep
       button={button}
       buttonColor="red"
       className="contact-trial"
       done={
         <>
-          <h2 className="type-large">{thanks.title}</h2>
-          <p>{thanks.text}<br />{thanks.wait}</p>
+          <Thanks>
+            <p className="type-medium">{wait}</p>
+          </Thanks>
           <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="contact-week">
             <div className="contact-training">
               <h3>{thanks.training}</h3>
@@ -56,16 +75,19 @@ function TrialForm() {
     >
       <input type="hidden" name="subject" value={TRIAL} />
       <NameAndEmail />
-      <Field name="age" label={fields.age.label} hint={fields.age.hint} required inputMode="numeric" pattern="[0-9]*" maxLength={2} autoComplete="off" />
-      <Field name="message" label={fields.message.label} hint={fields.message.trialHint} as="textarea" />
+      <Field name="age" label={fields.age.label} hint={fields.age.hint} required inputMode="numeric" pattern="[0-9]*" maxLength={2} />
+      {/* Few parents need it, and closed it lifts the button. The length is the limit of the route: a message about it would be hidden in here. */}
+      <details>
+        <summary>{fields.message.trialOpen}</summary>
+        <Field name="message" label={fields.message.label} hint={fields.message.trialHint} as="textarea" maxLength={5000} />
+      </details>
     </Form>
   )
 }
 
 function OtherForm() {
-  const { thanks } = contactPage
   return (
-    <Form key="other" action="/api/contact" button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
+    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep button={button} done={<Thanks />}>
       <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
         <option value="" disabled>Välj</option>
         {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
@@ -89,6 +111,7 @@ export default async function ContactPage(props: Props) {
         <PageHead title={title} text={wantsTrial ? undefined : contactPage.text}>
           {wantsTrial ? (
             <p className="contact-facts">
+              <span>{trialText.after}</span>
               <strong>{trialText.when}</strong>
               <span>{trialText.where}</span>
             </p>
@@ -103,7 +126,7 @@ export default async function ContactPage(props: Props) {
         <div className="contact-form">
           {wantsTrial ? <TrialForm /> : <OtherForm />}
           <div className="contact-privacy">
-            {wantsTrial && <p>{trialText.answer}</p>}
+            {wantsTrial && <><p className="type-medium">{trialText.wait}</p><p>{trialText.answer}</p></>}
             <Link href={footer.links[0].href}>{footer.links[0].name}</Link>
           </div>
         </div>

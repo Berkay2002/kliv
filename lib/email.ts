@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer'
+import { emailFaults } from '@/config/content'
 
 const port = Number(process.env.EMAIL_PORT || 587)
 
@@ -21,10 +22,24 @@ export const openPool = () => nodemailer.createTransport({ ...settings, pool: tr
 
 /**
  * One plain address and nothing else. Commas, semicolons, quotes and brackets are refused because a
- * mail library can read them as a list of several recipients.
+ * mail library can read them as a list of several recipients. Å, ä and ö work after the @ (the library translates them),
+ * but many mail servers refuse them before it.
  */
 export function isEmailAddress(text: string): boolean {
-  return text.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9-]+\.)+[a-z0-9-]{2,}$/i.test(text)
+  return text.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9åäöéü-]+\.)+[a-z0-9-]{2,}$/i.test(text)
+}
+
+/** What is wrong with an address, in words that help to correct it. Undefined when nothing is. */
+export function emailFault(text: string): string | undefined {
+  if (isEmailAddress(text)) return
+  if (text.length > 254) return emailFaults.other // Before the patterns below, which are slow on very long texts.
+  if (/\s/.test(text)) return emailFaults.space
+  if (!text.includes('@')) return emailFaults.noAt
+  if (/[.,;]$/.test(text)) return emailFaults.end
+  if (/[^\x00-\x7f].*@/.test(text)) return emailFaults.letters
+  if (/@.*,/.test(text)) return emailFaults.comma
+  if (/@[^.]*$/.test(text)) return emailFaults.noEnding
+  return emailFaults.other
 }
 
 /** For text from forms and the calendar that goes into the HTML of a mail. */

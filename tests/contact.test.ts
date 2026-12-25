@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { formTexts } from '@/config/content'
 
 const sendMail = vi.hoisted(() => vi.fn())
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }))
@@ -28,6 +29,11 @@ describe('POST /api/contact', () => {
     expect(sendMail).not.toHaveBeenCalled()
   })
 
+  it('says how much to cut from a text that is too long', async () => {
+    const response = await send({ ...valid, message: 'å'.repeat(5012) })
+    expect((await response.json()).errors).toEqual({ message: 'Skriv högst 5000 tecken. Ta bort 12.' })
+  })
+
   it('keeps line breaks out of the subject and the lines about the sender', async () => {
     await send({ ...valid, name: 'A\r\nE-post: victim@example.com' })
     const { subject, text } = sendMail.mock.calls[0][0]
@@ -45,12 +51,24 @@ describe('POST /api/contact', () => {
   it('asks for the age of the child, not a message, when someone books a trial', async () => {
     const trial = { name: 'Test', email: 'test@example.com', subject: 'prova-judo', age: '8', message: '' }
     expect((await send(trial)).status).toBe(200)
-    expect(sendMail.mock.calls[0][0].text).toContain('Barnets ålder: 8 år')
+    const mail = sendMail.mock.calls[0][0]
+    expect(mail.subject).toBe('Prova judo gratis, 8 år: Test')
+    expect(mail.text).toContain('Barnets ålder: 8 år\n\nSkickat')
     for (const age of ['', '0', 'åtta', '8\nE-post: x']) {
       expect(Object.keys((await (await send({ ...trial, age })).json()).errors), age).toEqual(['age'])
     }
     expect(Object.keys((await (await send({ ...valid, message: '' })).json()).errors)).toEqual(['message'])
     expect(sendMail).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers before the browser gives up, and says that the outcome is unknown', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    sendMail.mockReturnValue(new Promise(() => {}))
+    const answer = send(valid)
+    await vi.advanceTimersByTimeAsync(20_000)
+    const response = await answer
+    expect([response.status, (await response.json()).message]).toEqual([504, formTexts.unknown])
+    vi.useRealTimers()
   })
 
   it('drops robots without telling them', async () => {
@@ -60,6 +78,12 @@ describe('POST /api/contact', () => {
 
   it('answers a form without JavaScript with a page', async () => {
     const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body: new URLSearchParams(valid) }))
-    expect([response.status, response.headers.get('location')]).toEqual([303, '/tack'])
+    expect([response.status, response.headers.get('location')]).toEqual([303, '/tack?svar=200&amne=membership'])
+  })
+
+  it('tells the page for a form without JavaScript what was wrong and in which form, not what was written', async () => {
+    const body = new URLSearchParams({ ...valid, subject: 'prova-judo', email: 'anna@gmail', age: '' })
+    const response = await POST(new Request('https://example.com/api/contact', { method: 'POST', body }))
+    expect(response.headers.get('location')).toBe('/skickades-inte?svar=400&fel=email+age&amne=prova-judo')
   })
 })

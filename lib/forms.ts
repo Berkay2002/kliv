@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 /**
  * The public forms are sent with fetch, and as ordinary form posts when JavaScript is missing.
  * The first gets JSON back, the second a page: /tack or /skickades-inte, or `ownPage` with the status as ?svar=.
+ * They get the subject and the names of the wrong fields in the address, never what was written.
  */
 export async function readForm(request: Request, ownPage?: string) {
   const isPlainForm = !request.headers.get('content-type')?.includes('application/json')
@@ -15,8 +16,12 @@ export async function readForm(request: Request, ownPage?: string) {
     reply(status: number, message: string, errors?: Record<string, string>) {
       if (!isPlainForm) return NextResponse.json({ message, errors }, { status })
       // A relative address: behind a proxy the server doesn't always know its own name.
-      const page = ownPage ? `${ownPage}?svar=${status}` : status < 400 ? '/tack' : '/skickades-inte'
-      return new NextResponse(null, { status: 303, headers: { Location: page } })
+      const query = new URLSearchParams({ svar: String(status) })
+      if (!ownPage && errors) query.set('fel', Object.keys(errors).join(' '))
+      // Only the contact forms have a subject. It says which of the forms it was.
+      if (!ownPage && typeof values.subject === 'string') query.set('amne', values.subject)
+      const page = ownPage ?? (status < 400 ? '/tack' : '/skickades-inte')
+      return new NextResponse(null, { status: 303, headers: { Location: `${page}?${query}` } })
     },
   }
 }

@@ -50,7 +50,7 @@ export function Header() {
     <header className="header">
       <Link href="/" className="header-logo" aria-label={`${organizationInfo.shortName}, till startsidan`}>
         <Logo />
-        {organizationInfo.shortName}
+        <span className="header-name">{organizationInfo.shortName}</span>
       </Link>
       <nav className="header-nav" aria-label="Huvudmeny">
         {navigation.map((item) => <Link key={item.href} {...linkProps(item.href)}>{item.name}</Link>)}

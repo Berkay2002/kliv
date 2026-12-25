@@ -48,6 +48,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, errors and admin get the small cut.
 - Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Everything else is black.
 - Only the start page pins a section. The header, and the contents of a legal page, stay in view. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
+- Shared layouts change with `@container page (…rem)`, not `@media`, so they also fit when the visitor has made the text larger. Test at 200 %.
 - Every form works without JavaScript. Plain Swedish: about 10 words per sentence, never over 18.
 
 ## Rules
