@@ -43,10 +43,10 @@ export const organizationInfo = {
   },
 };
 
-// Styrelsen. Lägg till en person genom att kopiera en hel rad.
-export const board = [
+// Styrelsen. Lägg till en person genom att kopiera en hel rad. E-posten kan utelämnas.
+export const board: { name: string; role: string; email?: string }[] = [
   { name: "Muhammet Tozak", role: "Ordförande", email: "muhammet@klivif.se" },
-  { name: "Maria Rafaelius", role: "Medlemsansvarig", email: "maria@klivif.se" },
+  { name: "Maria Rafaelius", role: "Medlemsansvarig" },
   { name: "Eldar Ljuca", role: "Aktivitetsansvarig", email: "eldar@klivif.se" },
   { name: "Binel Elias", role: "PR-ansvarig", email: "binel@klivif.se" },
   { name: "Leah Aybar", role: "PR-ansvarig", email: "leah@klivif.se" },
@@ -128,7 +128,6 @@ export const homePage = {
 
   judo: {
     walk: "3 minuters promenad från Norsborgs tunnelbana.",
-    parking: "Gratis parkering i 5 timmar med p‑skiva.",
     map: "Visa på karta",
     prices: [
       { amount: unbroken("0 kr"), text: "Den första träningen." },
@@ -153,7 +152,7 @@ export const homePage = {
     title: "Raja Fernando är tränare",
     text: [
       "Raja har tävlat internationellt i judo.",
-      "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
+      "Det röda och vita bältet är till för dem som har en hög grad av svart bälte.",
     ],
     image: "/images/judo/raja-klar.webp",
     alt: "Raja Fernando i vit judodräkt med rött och vitt bälte. Han ler och håller en blomma.",
@@ -259,7 +258,7 @@ export const judoPage = {
     role: "Tränare i judo",
     text: [
       "Raja har tävlat internationellt i judo.",
-      "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
+      "Det röda och vita bältet är till för dem som har en hög grad av svart bälte.",
     ],
     image: "/images/judo/raja-klar.webp",
     alt: "Raja Fernando ler och håller en blomma. Några barn i judodräkt står bakom.",
@@ -268,7 +267,6 @@ export const judoPage = {
   findUs: {
     title: "Så hittar du hit",
     walk: "Hallen ligger 3 minuters promenad från tunnelbanan i Norsborg.",
-    parking: "Parkera gratis i 5 timmar utanför hallen. Du behöver en p‑skiva. Den visar när du parkerade.",
     map: "Visa på karta",
     // Kartan är ritad efter OpenStreetMap. Flyttar ni till en annan hall måste den ritas om (app/judo/HallMap.tsx).
     drawing: {

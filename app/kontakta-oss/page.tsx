@@ -167,10 +167,10 @@ export default async function ContactPage(props: Props) {
         <h2 className="type-large">{boardText.title}</h2>
         <ul>
           {board.map((person) => (
-            <li key={person.email}>
+            <li key={person.name}>
               <strong>{person.name}</strong>
               <span>{person.role}</span>
-              <a href={`mailto:${person.email}`}>{person.email}</a>
+              {person.email && <a href={`mailto:${person.email}`}>{person.email}</a>}
             </li>
           ))}
         </ul>

@@ -57,6 +57,7 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
   .contact-board ul { grid-template-columns: repeat(3, auto); gap: 0.5rem 1rem; }
   .contact-board li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
   .contact-board a { grid-column: auto; }
+  .contact-board strong { padding-block: 0.25rem; } /* A row without an address is as high as the others. */
 }
 @container page (min-width: 48rem) and (max-width: 63.99rem) {
   .contact-ways { grid-template-columns: 1fr 1fr; }

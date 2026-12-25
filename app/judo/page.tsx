@@ -98,7 +98,6 @@ export default function JudoPage() {
             <p>{address.street}, <span className="find-city">{address.postalCode} {address.city}</span></p>
           </address>
           <p>{findUs.walk}</p>
-          <p>{findUs.parking}</p>
           <a href={mapLink} className="link">{findUs.map}</a>
         </div>
         <figure className="find-map">

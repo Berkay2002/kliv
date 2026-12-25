@@ -113,7 +113,6 @@ export default async function Home() {
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>
               <p>{judo.walk}</p>
-              <p>{judo.parking}</p>
               <a href={mapLink} className="link">{judo.map}</a>
             </address>
             <dl>
