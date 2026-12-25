@@ -44,16 +44,13 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
 /* The mat. */
 .contact-board { display: grid; gap: 1.5rem; padding: 3rem var(--edge) 3.25rem; background: var(--sage); }
 .contact-board ul { display: grid; gap: 1rem; }
-.contact-board li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; }
-.contact-board a { grid-column: 1 / -1; justify-self: start; padding-block: 0.25rem; text-decoration: underline; text-underline-offset: 0.25em; }
+/* The role goes below the name when they don't fit side by side. */
+.contact-board li { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; }
+.contact-board a { flex-basis: 100%; padding-block: 0.25rem; text-decoration: underline; text-underline-offset: 0.25em; }
 
-/* Large text on a phone: one thing per line. */
-@container page (max-width: 18rem) {
-  .contact-board li { grid-template-columns: minmax(0, 1fr); }
-}
 @container page (min-width: 37.5rem) {
   .contact-board ul { grid-template-columns: repeat(3, auto); gap: 0.5rem 1rem; }
-  .contact-board li { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+  .contact-board li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
   .contact-board a { grid-column: auto; }
 }
 @container page (min-width: 48rem) and (max-width: 63.99rem) {
@@ -74,7 +71,7 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
   .contact .page-head-cut i { --w: 1.75rem; height: calc(2.5rem + var(--i) * (var(--w) + 0.5rem) * var(--tan)); }
   .contact .page-head-cut + .page-head-text { padding: 0; }
   /* The title is the picture here: one word to a line, over the whole column. The form fills the other one, out to the edge of the bars. */
-  .contact .type-title { margin-top: -0.1em; font-size: min(9.2vw, 17svh, 10rem); line-height: 0.9; letter-spacing: -0.045em; }
+  .contact .type-title { hyphens: auto; margin-top: -0.1em; font-size: min(9.2vw, 17svh, 10rem); line-height: 0.9; letter-spacing: -0.045em; }
   .contact .type-title + p { margin-top: 2.25rem; }
   .contact :is(.form, .form-done) { max-width: none; }
   .contact-form { grid-area: 1 / 2 / 3; padding: 0; }
