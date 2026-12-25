@@ -111,9 +111,9 @@ export default async function ContactPage(props: Props) {
         <PageHead title={title} text={wantsTrial ? undefined : contactPage.text}>
           {wantsTrial ? (
             <p className="contact-facts">
-              <span>{trialText.after}</span>
               <strong>{trialText.when}</strong>
               <span>{trialText.where}</span>
+              <span>{trialText.after}</span>
             </p>
           ) : (
             <p>
