@@ -1,8 +1,6 @@
 name: Check
-on:
-  push:
-    branches: [main]
-  pull_request:
+# Every push to any branch. A pull request shows the result of the pushes to its branch, so it needs no run of its own.
+on: push
 
 permissions:
   contents: read
@@ -12,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
