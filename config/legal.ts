@@ -31,7 +31,7 @@ export const privacyPolicy: LegalPage = {
         'Vill ditt barn prova judo? Då frågar vi också hur gammalt barnet är, men inte vad barnet heter.',
         'Uppgifterna skickas som ett mejl till föreningen. De sparas inte på webbplatsen.',
         'Vi får använda uppgifterna för att vi behöver dem för att svara dig. Lagen kallar det berättigat intresse. Vill du att vi tar bort mejlet? Skriv till oss.',
-        'När du skickar ett formulär sparar vi en kod för din ip-adress i en timme, för att stoppa robotar.',
+        'När du skickar ett formulär sparar vi en kod för din ip-adress i en timme. Den stoppar robotar.',
         'Skriver du till oss sparar vi också en kod för meddelandet i tio minuter. Den hjälper oss att undvika dubbla mejl. Ingen kan läsa meddelandet i koden.',
         'Skriv inte känsliga uppgifter i formuläret, till exempel om hälsa.',
       ],
@@ -41,7 +41,7 @@ export const privacyPolicy: LegalPage = {
       text: [
         'Vi sparar din e-postadress för att berätta om nya aktiviteter. Du har sagt ja till mejlen. Lagen kallar det samtycke.',
         'Först får du ett välkomstmejl. Har någon annan skrivit din adress? Avsluta med länken i det mejlet.',
-        'Vi sparar adressen tills du slutar. Du kan sluta när du vill: tryck på ”Sluta\u00a0få\u00a0mejl” längst ner i ett mejl och sedan på knappen. Då tar vi bort din adress direkt.',
+        'Vi sparar adressen tills du slutar. Du kan sluta när du vill. Tryck på ”Sluta\u00a0få\u00a0mejl” längst ner i ett mejl och sedan på knappen. Då tar vi bort din adress direkt.',
       ],
     },
     {

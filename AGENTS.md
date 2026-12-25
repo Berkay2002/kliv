@@ -37,7 +37,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   `upload.ts` (pictures to Cloudinary), `layers.ts` (what Back closes: the form, the preview, a question).
   The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
   Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up: only what the club filled in, never guessed from the text),
-  never `lib/activities.ts`, which brings Google's client.
+  never code from `lib/activities.ts`, which brings Google's client. `import type` is fine.
 - `lib/subscribers.ts` (all of Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
   gets a welcome mail with a way out instead of a question to confirm, at most 30 mails an hour.
 - `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook, the renewal of its watch and
@@ -54,11 +54,12 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Everything else is black.
 - Only the start page pins a section. The header, and the contents of a legal page, stay in view. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
 - Shared layouts change with `@container page (…rem)`, not `@media`, so they also fit when the visitor has made the text larger. Test at 200 %.
-- Every form works without JavaScript. Plain Swedish: about 10 words per sentence, never over 18.
+- Every form works without JavaScript, except `/admin`. Plain Swedish: about 10 words per sentence, never over 18.
 
 ## Rules
 
 - Never invent facts about the club: no names, prices, times, numbers, results, partners or quotes that the repo lacks.
+  Left out until the club has confirmed them: the trainer's grade, parking, that the leaders are trained, and Maria's address. The git history has them.
 - The photos show real people, many of them children. Don't alter them, send them to an image model or another service,
   or add names to them. Never pass a generated picture off as the club.
 - Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret. Three are open to
