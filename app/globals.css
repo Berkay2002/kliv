@@ -163,7 +163,8 @@ dialog { border: 0; }
 .header-logo svg { flex: none; width: auto; height: 2.75rem; }
 .header-nav { display: none; }
 .header-trial { --cut: 0.75rem; min-width: min-content; line-height: 1.2; white-space: normal; margin-left: auto; min-height: 2.75rem; padding-left: 1rem; font-size: 1rem; transition: transform 140ms var(--ease-out), opacity 160ms ease, visibility 160ms; }
-.header-trial[data-hidden] { visibility: hidden; opacity: 0; }
+/* Not under the keyboard focus, which would be lost. */
+.header-trial[data-hidden]:not(:focus-visible) { visibility: hidden; opacity: 0; }
 .header-menu {
   display: flex;
   align-items: center;

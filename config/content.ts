@@ -97,7 +97,7 @@ export const navigation = [
 export const homePage = {
   // Rubrik och text i sökmotorer
   search: {
-    title: "Idrott för barn i Norsborg och Botkyrka",
+    title: "Idrott för barn i Norsborg, Botkyrka",
     description: "Kliv IF har gratis lovaktiviteter på skolloven och judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis.",
     // Visas i stället när någon kommande lovaktivitet kostar pengar
     descriptionWhenPriced: "Kliv IF har lovaktiviteter på skolloven och judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis.",

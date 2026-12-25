@@ -7,7 +7,7 @@
   /* How far the page scrolls while the bars step. The text has gone as far up when they stand still. */
   --pin: 34svh;
   /* Where the four bars end. They cover all of the text: the short side of a foot stands below its last line. */
-  --foot: max(var(--stage) * 0.72, 46vw, var(--stage) - var(--pin) + 25vw * var(--tan));
+  --foot: max(var(--stage) * 0.79, 46vw, var(--stage) - var(--pin) + 25vw * var(--tan));
 }
 @media (min-width: 1024px) {
   .home { font-size: clamp(1.375rem, 1.45vw, 1.75rem); }
@@ -48,7 +48,8 @@
   --l: var(--foot);
   /* The foot of the second bar rests just above the headline. The others follow the cut of the logo. */
   --rest: calc(100cqh - var(--text-h) - 0.75rem + (var(--i) - 1 + var(--ahead, 0)) * var(--slope));
-  --from: calc(var(--rest) - var(--l));
+  /* Never lower than its own length, or it would hang loose below the header. */
+  --from: min(0px, var(--rest) - var(--l));
 }
 .hero .bar img { left: calc(var(--i) * (var(--w) + var(--gap)) * -1 - var(--photo-x)) !important; object-position: 50% var(--photo-y, 100%); background: var(--blur) 50% var(--photo-y, 100%) / cover; }
 /* A tap on the photo must not reach the button behind it. */
@@ -86,10 +87,6 @@
   .hero-actions .btn { padding-inline: 0.75rem 1.6rem; font-size: 1rem; }
   .hero-actions .link { font-size: 0.9375rem; }
 }
-/* On a short screen the photo loses the mat at the bottom, never the heads: the ones at the back start 48cqw down in it. */
-@media (max-width: 767px) and (min-height: 501px) {
-  .hero { --text-h: calc(var(--line) * 2 + 12.5rem); }
-}
 @media (max-width: 767px) {
   .hero { --blur: url("data:image/webp;base64,UklGRgwCAABXRUJQVlA4IAACAACwCwCdASooADMAPxF4tFOsJySiqAqpgCIJYwDGvr1IYTmhBrWFuC7OBCkVaJmisYrJqibpVaoGCoZteceSpzkPjF9XIa05EU5AxaIS7BD/NpIfxRErsnXC8AoymLuCDHn4LlkJXgAAy0Ne3CJbH+noHuNbONgG6GHJ32koXnWFex8n72K61F5H5bDIoZGwfLEjOE5ZCNNEM+swSTqJaED8gs1OUIyNRv+ZJKL9mQmqVLkpe8BoDjrugzLoAAylYEZz6jvFu3gcg77U6x5roM+M6bV9rhd4YSgHdchTyhKt34Q3oyxfAiX3GsXuEf/Ln/OBkRzMBPPWtqHhBUHSFkLw6CRMw/FW2g87bsAISVnYpS1MIKVDQreOpx5q/jZ9KWAm01IX/Bf449V+nefTj2ALWFYt/onpDPaEqQjxL9m2+AbwMakigVQ1lNrEfiNm+f9Px9WjyyQrr1+/XlsP9+0mdHhrhYUEShluOYAxmN037dHguudGRI5iEPnH4xAH0USqXZkalM7m47Ndl6zPkZ+0lKJcFsOGMgjqa3YIUevOEds6Z6xt6h9iE9mWe+gQTHnJbnDDlcCe3BLJqWOEcicwvdff0v56N2oOQKpiEg30WkSVuYhpqbayadAQdypOClPi41xZW9AfvP9/4yYn/ot0n8AIGzt54IVhNigtJAQQAA=="); }
   .hero .bar { --photo-w: 114.4cqw; --photo-x: 4.4cqw; }
@@ -109,15 +106,15 @@
     --size: min(9.2vw, 16.5svh, (33.5vw - var(--edge)) / 3.48);
     --text-h: calc(var(--line) * 2 + 17rem);
   }
-  /* From the first child in the row to the last, and from just above the heads. The third bar, the first beside the
-     headline, starts between two heads at every width. Two bars have no room for a child above
-     the headline, so they wait behind the header. The others reach at least below the faces, also in a low window. */
+  /* The leader stands in the third bar, the first beside the headline, and a child in each of the next two.
+     Two bars have no room above the headline, so they wait behind the header. */
   .hero .bar { --photo-w: 160cqw; --photo-x: 0px; --photo-y: min(0px, max(-18cqw, var(--l) - 106.7cqw)); }
   .hero .bar:nth-child(n + 5) { display: block; }
   .hero .bar { --rest: calc(max(26.6cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
   .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0; }
-  .hero .bar:nth-child(4), .hero .bar:nth-child(6) { --ahead: -0.38; }
+  .hero .bar:nth-child(4) { --ahead: -0.1; }
+  .hero .bar:nth-child(6) { --ahead: -0.38; }
   /* With more space between the letters a line wraps instead. */
   .hero h1 { max-width: calc(33.5vw - var(--edge)); }
   .hero-facts { max-width: 58vw; font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
@@ -236,12 +233,12 @@
 }
 
 /* ---------- 5. The trainer ---------- */
-.trainer { padding-block: 3.5rem 0; }
+.trainer { padding-block: 3.5rem; }
 .trainer p { margin-top: 0.75rem; text-wrap: balance; }
 
 @container page (min-width: 48rem) {
   /* The photo gives way to a name that needs more room. */
-  .trainer { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 44vw); align-items: center; }
+  .trainer { padding-bottom: 0; display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 44vw); align-items: center; }
   .trainer img { order: 2; }
   .trainer > div { padding-block: 0; }
 }
@@ -285,7 +282,7 @@
   .hero-text { margin-bottom: 0; }
   .hero-facts { font-size: 1rem; line-height: 1.4rem; }
   .hero :is(.window, .still, .shadow) { --move: none; }
-  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 240cqw; --photo-x: 0px; --photo-y: -32cqw; }
+  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 158cqw; --photo-x: 0px; --photo-y: -40cqw; }
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
   .hero .bar:nth-child(3) { --rest: 92cqh; }
   .hero .bar:nth-child(4) { --rest: calc(92cqh + 0.6 * var(--slope)); }

@@ -23,7 +23,7 @@ export const revalidate = 300
 
 function HeroPhoto() {
   const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "(max-width: 1023px) 220vw, 160vw" }).props
-  const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "240vw" }).props
+  const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "158vw" }).props
   const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, quality: 50, sizes: "115vw" }).props
   return (
     <picture>
