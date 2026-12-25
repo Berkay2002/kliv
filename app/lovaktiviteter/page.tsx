@@ -22,7 +22,7 @@ export const revalidate = 300
 
 const pageOf = ({ id }: Activity) => `/aktivitet/${encodeURIComponent(id)}`
 
-function Head({ next }: { next?: Activity }) {
+function Head({ next, later }: { next?: Activity; later: Activity[] }) {
   if (next) {
     const [, hours] = daysAndHours(next)
     return (
@@ -36,6 +36,7 @@ function Head({ next }: { next?: Activity }) {
             <p>{hours && <strong>{hours.replace(/^k/, "K")}</strong>}{hours && next.location && ", "}{next.location}</p>
           )}
           {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
+          {later.length > 0 && <LaterDays later={later} />}
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
         </section>
       </PageHead>
@@ -76,12 +77,12 @@ function LaterDays({ later }: { later: Activity[] }) {
 }
 
 /** The rest of the activities, as compact rows with a small date tab each. */
-function Others({ activities }: { activities: Activity[] }) {
+function Others({ groups }: { groups: Activity[][] }) {
   return (
     <section className="holiday-others">
       <h2 className="type-large">{upcoming.others}</h2>
       <ul>
-        {groupSeries(activities).map(([activity, ...later]) => {
+        {groups.map(([activity, ...later]) => {
           const [, day, month] = shortDate(activity.start)
           const [days, hours] = daysAndHours(activity)
           const facts = factLine(activity)
@@ -106,13 +107,14 @@ function Others({ activities }: { activities: Activity[] }) {
 
 export default async function HolidayPage() {
   const activities = await getActivities()
-  const [next, ...rest] = activities ?? []
+  // The other days of the next activity stand with it, not as a row of their own.
+  const [[next, ...later] = [], ...others] = groupSeries(activities ?? [])
 
   return (
     <div className="holiday-page">
       <JsonLd data={breadcrumbData([title, path])} />
-      {activities ? <Head next={next} /> : <PageHead title={title} text={upcoming.unavailable} />}
-      {rest.length > 0 && <Others activities={rest} />}
+      {activities ? <Head next={next} later={later} /> : <PageHead title={title} text={upcoming.unavailable} />}
+      {others.length > 0 && <Others groups={others} />}
 
       {/* Giant Jenga is one of the things to try, so the photos are blocks in a tower. Each one is pushed in from its side. */}
       <section className="tower">
