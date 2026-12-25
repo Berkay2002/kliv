@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react"
 import { navigation, organizationInfo, trial } from "@/config/content"
 import { Logo } from "./Logo"
 
+/** Lets the browser open and close the menu by itself while scripts load, or if they fail. Older browsers need onClick. */
+const menuCommand = (command: "show-modal" | "close") => ({ command, commandfor: "meny" })
+
 export function Header() {
   const pathname = usePathname()
   const menu = useRef<HTMLDialogElement>(null)
@@ -13,7 +16,13 @@ export function Header() {
   const [otherTrial, setOtherTrial] = useState(pathname === "/")
 
   // Close when the visitor has gone to another page, not before, so the page never flashes behind.
-  useEffect(() => menu.current?.close(), [pathname])
+  const lastPath = useRef(pathname)
+  useEffect(() => {
+    // Not when the page has just loaded: the menu can be open already, because it works before the scripts have come.
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    menu.current?.close()
+  }, [pathname])
 
   // One trial button at a time: this one hides while the page shows its own.
   useEffect(() => {
@@ -49,19 +58,19 @@ export function Header() {
       <Link href={trial.href} className="btn btn-red header-trial" data-hidden={otherTrial || undefined}>
         <span>{trial.shortLabel}</span>
       </Link>
-      <button type="button" className="header-menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+      <button type="button" className="header-menu" aria-haspopup="dialog" {...menuCommand("show-modal")} onClick={() => menu.current?.showModal()}>
         Meny
       </button>
       {/* Without JavaScript the menu can't open, so css shows this instead. */}
       <a href="#sidor" className="header-menu">Meny</a>
 
-      <dialog ref={menu} className="menu" aria-label="Meny">
+      <dialog ref={menu} id="meny" className="menu" aria-label="Meny">
         <div className="menu-bars" aria-hidden="true">
           <i /><i /><i /><i />
         </div>
         <div className="menu-top">
           <Logo className="menu-logo" />
-          <button type="button" className="header-menu" onClick={() => menu.current?.close()}>
+          <button type="button" className="header-menu" {...menuCommand("close")} onClick={() => menu.current?.close()}>
             Stäng
           </button>
         </div>
