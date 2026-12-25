@@ -21,7 +21,7 @@
 .holiday-others li { min-height: 5rem; }
 .holiday-others li > a { position: relative; display: grid; align-content: start; padding-left: 4.25rem; }
 .holiday-others h3 { text-wrap: wrap; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
-.holiday-others p > span { white-space: nowrap; }
+.holiday-others a p > span { white-space: nowrap; }
 .holiday-others p::first-letter { text-transform: uppercase; }
 .holiday-later { padding-left: 4.25rem; line-height: 1.75; }
 .holiday-later a { text-decoration: underline; text-underline-offset: 0.25em; white-space: nowrap; }
