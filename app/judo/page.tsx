@@ -44,12 +44,12 @@ export default function JudoPage() {
               <Link href={trial.href} className="link">{training.age.link}</Link>
             </div>
             <p className="training-start"><strong className="type-huge">{startTime}</strong> {training.start}</p>
+            <p className="training-end"><strong className="type-huge">{endTime}</strong> {training.end}</p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>
               <a href="#hitta" className="link">{training.findUs}</a>
             </address>
-            <p className="training-end"><strong className="type-huge">{endTime}</strong> {training.end}</p>
           </div>
         </Week>
       </section>
