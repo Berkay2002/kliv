@@ -214,7 +214,8 @@
   .trainer { grid-template-columns: minmax(min-content, 1fr) minmax(0, 60vw); padding-top: 9rem; }
   /* The words about the belt stand level with the belt in the photo. Below them the paper is empty. */
   .trainer > div { align-self: start; padding: 4vw 1rem 0 var(--edge); }
-  .trainer h2 { font-size: 8vw; line-height: 0.9; }
+  /* The longest line is 4.17 times the size, and stands 3.25rem from the photo. */
+  .trainer h2 { font-size: min(8vw, (40vw - var(--edge) - 3.25rem) / 4.17); line-height: 0.9; }
   .trainer p { max-width: 21em; }
   .trainer h2 + p { margin-top: 2.5rem; }
 }
