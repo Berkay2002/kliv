@@ -41,7 +41,7 @@ export default async function ActivityPage(props: Props) {
   return (
     <ActivityArticle activity={activity} path={pathOf(activity)}>
       {data && <JsonLd data={data} />}
-      <JsonLd data={breadcrumbData([holidayPage.title, "/lovaktiviteter"], [activity.title, pathOf(activity)])} />
+      <JsonLd data={breadcrumbData([holidayPage.titleWhenPriced, "/lovaktiviteter"], [activity.title, pathOf(activity)])} />
     </ActivityArticle>
   )
 }

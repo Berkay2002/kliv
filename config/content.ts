@@ -101,6 +101,8 @@ export const homePage = {
   search: {
     title: "Judo för barn 7–12 år i Norsborg, Botkyrka",
     description: "Kliv IF har judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis. På loven har vi gratis lovaktiviteter.",
+    // Visas i stället när någon kommande lovaktivitet kostar pengar
+    descriptionWhenPriced: "Kliv IF har judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis. På loven har vi lovaktiviteter.",
   },
 
   hero: {
@@ -109,7 +111,7 @@ export const homePage = {
     where: "Kärsbyhallen i Norsborg",
     free: "Första träningen är gratis.",
     then: `Sedan ${judoFacts.price} per termin.`,
-    secondary: { label: "Gratis lovaktiviteter", href: "/lovaktiviteter" },
+    secondary: { label: "Gratis lovaktiviteter", labelWhenPriced: "Lovaktiviteter", href: "/lovaktiviteter" },
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",
     imagePortrait: "/images/judo/judo-rad-mobil.webp",
@@ -155,9 +157,12 @@ export const homePage = {
   },
 
   holiday: {
+    // Raderna med whenPriced visas i stället när någon kommande lovaktivitet kostar pengar. Då får det inte stå att allt är gratis.
     titleLines: ["Gratis", "på loven"],
+    titleLinesWhenPriced: ["På loven"],
     text: "På skolloven får barn prova olika idrotter. Utbildade ledare är med.",
     noDemands: "Det kostar ingenting och det finns inga krav.",
+    noDemandsWhenPriced: "Det finns inga krav.",
     // Fyra bilder, två på varje rad: först liggande och stående, sedan stående och liggande
     photos: [
       { image: "/images/events/hostlov.webp", alt: "En ledare med texten Ledare Kliv på ryggen pratar med barn vid boxningshandskar." },
@@ -286,8 +291,15 @@ export const holidayPage = {
     title: "Gratis lovaktiviteter i Norsborg och Botkyrka",
     description: "På skolloven får barn prova olika idrotter gratis med Kliv IF i Botkyrka. Utbildade ledare är med. Se nästa aktivitet.",
   },
-
   title: "Gratis lovaktiviteter",
+
+  // Visas i stället när någon kommande aktivitet kostar pengar. Då får det inte stå att allt är gratis.
+  searchWhenPriced: {
+    title: "Lovaktiviteter i Norsborg och Botkyrka",
+    description: "På skolloven får barn prova olika idrotter med Kliv IF i Botkyrka. Utbildade ledare är med. Se nästa aktivitet.",
+  },
+  titleWhenPriced: "Lovaktiviteter",
+
   upcoming: {
     more: "Mer om aktiviteten",
     title: "Kommande aktiviteter",
@@ -319,7 +331,9 @@ export const holidayPage = {
 
   about: {
     titleLines: ["Utbildade ledare är med.", "Det finns inga krav."],
-    text: "Vi vill att fler barn ska börja idrotta. Därför kostar det ingenting. Vi samarbetar med lokala föreningar.",
+    why: "Vi vill att fler barn ska börja idrotta.",
+    free: "Därför kostar det ingenting.", // Visas inte när någon kommande aktivitet kostar pengar
+    partners: "Vi samarbetar med lokala föreningar.",
   },
 };
 
