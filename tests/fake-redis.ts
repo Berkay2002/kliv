@@ -9,13 +9,14 @@ export function createFakeRedis() {
   const hash = (key: string) => hashes.get(key) ?? hashes.set(key, new Map()).get(key)!
 
   const commands = {
-    // Always NX, and it always ends: that is how the site uses it.
-    set: async (key: string, value: string, { expiration }: { expiration: { value: number } }) => {
-      if (values.has(key) && Date.now() < ends.get(key)!) return null
+    // It always ends: that is how the site uses it.
+    set: async (key: string, value: string, { condition, expiration }: { condition?: 'NX'; expiration: { value: number } }) => {
+      if (condition && values.has(key) && Date.now() < ends.get(key)!) return null
       ends.set(key, Date.now() + expiration.value * 1000)
       values.set(key, value)
       return 'OK'
     },
+    get: async (key: string) => values.get(key) ?? null,
     incr: async (key: string) => { const next = Number(values.get(key) ?? 0) + 1; values.set(key, String(next)); return next },
     expire: async () => 1,
     del: async (key: string) => Number([values, sets, hashes].filter(map => map.delete(key)).length),

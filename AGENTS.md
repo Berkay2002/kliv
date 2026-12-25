@@ -18,7 +18,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `config/holidays.ts`: the school holidays. **Add next school year's dates every summer.** The site mails the club monthly from three
   months before the list ends.
 - `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
-- `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `StepFallback` moves
+- `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TrainingWeek` (the trial that was booked), `TextPage`, `Form` with `Field` (`keep` for what must not be sent twice), `SignupForm`. `StepFallback` moves
   the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
 - `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
@@ -49,6 +49,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 
 - Bars cut at 30 degrees like the club's mark, on white, with planned empty space. No equal cards, icon tiles, pills, gradients or shadows elsewhere.
 - Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, errors and admin get the small cut.
+  On a wide screen the pages that only answer (404, `/tack`, `/skickades-inte`) carry the whole mark instead, in `not-found.css` and `answer.css`.
 - Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Everything else is black.
 - Only the start page pins a section. The header, and the contents of a legal page, stay in view. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
 - Shared layouts change with `@container page (…rem)`, not `@media`, so they also fit when the visitor has made the text larger. Test at 200 %.
@@ -62,6 +63,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret. Three are open to
   everyone by design, and never tell a visitor who subscribes:
   - `contact` mails only the club. `subscribers` adds one address and sends it at most one welcome mail, 30 an hour and 100 a day in all.
+    The same contact form sent twice within ten minutes is one mail (`startForm()`), recognised by a code that nobody can read.
     Both have a hidden field for robots, and `maySend()` in `lib/subscribers.ts` limits each network: 10 messages and 20 sign-ups an hour.
   - `subscribers/unsubscribe` removes one address, and only for the random token from that person's own mail.
 - Never log or return an email address or a key. `tests/no-secrets.test.ts` lets everything fail and reads the log.

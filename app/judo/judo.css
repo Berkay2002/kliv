@@ -3,13 +3,13 @@
   /*
    * The opening photo always has the shape of its file and only gets larger or smaller. So the gaps and the cuts fall
    * beside every face, on every screen. Never give it a height of its own. A new photo needs a new check of the faces.
-   * It leaves room for the text and the button on the first screen, but never gets narrower than 17rem.
+   * It leaves room for the text and the button on the first screen, but never gets narrower than 15.25rem.
    */
   --shape: 1464 / 1078;
-  --text-h: 18.5rem;
+  --text-h: 20.25rem;
   .page-head-photo {
     justify-self: end;
-    width: clamp(min(17rem, 100%), (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
+    width: clamp(min(15.25rem, 100%), (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
     height: auto;
     aspect-ratio: var(--shape);
   }
@@ -17,15 +17,23 @@
   .page-head-text { padding-block: 1.5rem 2.5rem; }
 
   .lines > * { display: block; }
+  .page-head-text .lines { text-wrap: wrap; }
+  .lines span span { display: inline-block; }
   p:not([class]) { text-wrap: pretty; }
   .coach-safety p, .training-freedom { text-wrap: balance; }
 
   /* ---------- When. The red bar is the session: its top is the start, its foot is the end. ---------- */
   .training { padding: 2rem var(--edge) 0; }
-  .training-facts { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 0 0.75rem; }
+  .training-head { grid-area: 2 / 2 / auto / -1; padding: 1.75rem 0 0 0.75rem; }
+  .training-facts { grid-area: 3 / 2 / auto / -1; padding: 1.5rem 0 0 0.75rem; }
+  .training .day[data-active]:first-child { grid-row: 1 / 4; }
+  /* Any other day than Monday: the headline stands beside the red bar, on the side with more room. The bar reaches as far down,
+   * and the times stand below its foot. Try every day in config/content.ts after a change here. */
+  .training { --reach: auto; --side: calc(var(--active) + 2) / -1; --side-pad: 0 0 0 0.75rem; }
+  .training[data-left] { --side: 1 / calc(var(--active) + 1); --side-pad: 0 0.75rem 0 0; }
+  .training .week:has(> .day[data-active]:not(:first-child)) > .training-head { grid-row: 2; grid-column: var(--side); padding: var(--side-pad); margin-top: 1.75rem; }
   .training .type-huge { display: block; }
   .training-age { margin-top: 1rem; text-wrap: balance; }
-  .training-start { margin-top: 1.5rem; }
   .training-end { margin-top: 1rem; }
   .training-place { margin-top: 2rem; }
   .training-freedom { margin-top: 1.5rem; }
@@ -104,8 +112,11 @@
 }
 /* Large text on a phone: the facts get the whole width below the bars. */
 @container page (max-width: 17rem) {
+  .judo-page .training { --reach: 3.5rem; }
   .judo-page .training .week { grid-template-rows: auto 3.5rem; }
-  .judo-page .training-facts { grid-area: 3 / 1 / auto / -1; padding-left: 0; }
+  .judo-page .training .week .day[data-active] { grid-row: 1 / 3; }
+  .judo-page .training .week:has(> .day[data-active]) > :is(.training-head, .training-facts):not(.day) { grid-area: 3 / 1 / auto / -1; padding-inline: 0; }
+  .judo-page .training .week:has(> .day[data-active]) > .training-facts:not(.day) { grid-row: 4; }
 }
 @media (hover: hover) and (pointer: fine) { .stairs a:hover { text-decoration-thickness: 4px; } }
 @media (scripting: none) { .copy { display: none; } }
@@ -115,7 +126,7 @@
 .hall-map path { fill: none; }
 .hall-map .hall-map-houses { fill: #929b85; }
 .hall-map-rails { stroke: #929b85; stroke-width: 7; }
-.hall-map-roads { stroke: var(--paper); stroke-width: 26; }
+.hall-map-roads { stroke: var(--paper); stroke-width: 26; stroke-linecap: round; }
 .hall-map .hall-map-hall { fill: var(--black); }
 .hall-map-walk { stroke: var(--black); stroke-width: 14; }
 .hall-map-station { stroke: var(--black); stroke-width: 14; fill: var(--paper); }
@@ -139,20 +150,30 @@
     .page-head > .page-head-text { align-self: center; padding-block: 1rem; }
   }
 }
-/* A phone lying down has little height left for the button. */
+/* A low screen has little height left for the button, and a phone lying down even less. */
+@media (max-height: 36rem) {
+  .judo-page .page-head-text { padding-top: 1rem; }
+  .judo-page .page-head-text > .btn { margin-top: 1.125rem; }
+}
 @media (max-height: 24rem) {
   .judo-page .page-head > .page-head-text { padding-block: 0.25rem; }
-  .judo-page .page-head-text > * + * { margin-top: 0.75rem; }
+  .judo-page .page-head-text > * + * { margin-top: 0.625rem; }
+  .judo-page h1 { font-size: min(2.75rem, 7vw); }
+  .judo-page .page-head-text > p { font-size: 1.0625rem; line-height: 1.3; }
+  .judo-page .page-head-text > .btn { min-height: 3rem; }
 }
 /* With large text the page keeps the layout for phones until the words fit side by side. */
 @container page (min-width: 768px) and (min-width: 42rem) {
   .judo-page {
-    .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
-    .training h2, .training-age { grid-column: 1 / -1; }
+    .training { --side-pad: 0 0 0 1.5rem; }
+    .training[data-left] { --side-pad: 0 1.5rem 0 0; }
+    .training-head { padding: 3.5rem 0 0 1.5rem; }
+    .training .day[data-active]:not(:first-child) ~ .training-head.training-head { margin-top: 3.5rem; }
+    .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3rem 0 0 1.5rem; }
     .training-start, .training-end, .training-place, .training-freedom { margin: 0; }
-    .training-end { grid-row: 4; }
-    .training-age { max-width: 34rem; margin-top: -1.75rem; }
-    .training-place { grid-area: 3 / 2; }
+    .training-end { grid-row: 2; }
+    .training-age { max-width: 34rem; margin-top: 1.25rem; }
+    .training-place { grid-area: 1 / 2; }
     .training-freedom { max-width: 24rem; }
     /* The promise fills the space beside the trainer's photo, from its top. The trainer stands at its foot. */
     .coach { display: grid; grid-template: auto 1fr / 50vw minmax(0, 1fr); gap: 3rem 2rem; }
@@ -167,12 +188,18 @@
     .slip-number strong { font-size: clamp(3rem, 5.4vw, 5.25rem); line-height: 1; }
   }
 }
+@container page (min-width: 17.01rem) and (max-width: 767px) {
+  .judo-page .training .day[data-active]:not(:first-child) ~ .training-head h2 { font-size: 9.2vw; }
+}
 @container page (min-width: 1024px) and (min-width: 54rem) {
   .judo-page {
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
     .training { padding-top: 7rem; }
-    .price { padding-top: 9rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
+    /* What it costs is as large as when it is. */
+    .price { padding-top: 6rem; padding-left: calc(var(--edge) + var(--column) + 1.5rem); }
+    .price strong { font-size: min(9.2vw, 17svh); line-height: 0.9; letter-spacing: -0.045em; }
+    .price h2 + p { margin-top: 1.5rem; }
 
     .trying { display: grid; padding-top: 9rem; }
     .trying > * { grid-area: 1 / 1; }
@@ -184,18 +211,41 @@
     .stairs li:first-child a::after { left: -0.5rem; }
     .stairs a:focus-visible::after { outline-offset: -3px; }
     .stairs li::before { inset: 0 0 auto; width: auto; height: var(--thick); }
+    /* The way comes in from one edge of the screen and leaves by the other. */
+    .stairs li:first-child::before { left: calc(var(--edge) * -1); }
+    .stairs li:last-child::before { right: calc(var(--edge) * -1); }
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
     .payment, .find { scroll-margin-top: -7rem; }
-    .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 9rem; }
-    .payment > div p { max-width: 20rem; }
+    /* The number to pay to is as large as the times and the price, and has the row to itself. */
+    .payment { gap: 3rem; padding-top: 9rem; }
+    .slip { display: grid; grid-template-columns: 1fr 2.2fr 1.8fr; column-gap: 0.875rem; }
+    .slip > div { display: block; padding-block: 1rem 0; }
+    .slip > div:first-child { grid-column: 1 / -1; padding-bottom: 2.75rem; border-top-width: 0.875rem; }
+    .slip-number { justify-content: start; column-gap: 2.5rem; }
+    .slip .slip-number strong { font-size: min(9.2vw, 17svh); letter-spacing: -0.045em; }
     p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
 
     .coach { column-gap: 4rem; padding-top: 9rem; }
 
-    .find { grid-template-columns: minmax(0, 1fr) 58vw; gap: 4rem; padding-top: 9rem; }
-    .find-text { align-content: start; padding-right: 0; }
-    .find-map figcaption { padding-left: 0; }
-    .ending { padding-block: 8rem; }
+    /* The map runs from edge to edge: the real streets continue outside the drawing's frame, and its top and foot are cut off. */
+    .find { gap: 3rem; padding-top: 9rem; }
+    .find-text { grid-template-columns: 2fr 1.2fr 1.4fr; column-gap: 2rem; }
+    .find-text h2 { grid-row: 1 / 4; }
+    .find-map > a { overflow: hidden; aspect-ratio: 1430 / 725; background: var(--sage); }
+    .hall-map { width: 93.01%; max-width: none; margin: -16.64% 0 0 5.59%; overflow: visible; }
+    .hall-map-street { font-size: 28px; }
+    /* The last word: the largest headline, and the button beside its last line. */
+    .ending { display: grid; grid-template: 1fr auto / auto minmax(0, 1fr); column-gap: 4rem; padding-block: 9rem; }
+    .ending h2 { grid-row: 1 / 3; max-width: 5.1em; font-size: min(11vw, 20svh); line-height: 0.9; letter-spacing: -0.05em; }
+    .ending p { align-self: end; margin: 0; }
+    .ending .btn { justify-self: start; min-height: 4.25rem; margin: 1.25rem 0 0.12em; padding: 0 3rem 0 1.625rem; font-size: 1.375rem; }
+  }
+}
+/* With room for the times beside it too, the bar is the whole session on every day but Thursday, which has three days on either side. */
+@container page (min-width: 80rem) {
+  .judo-page .training .week:has(> .day[data-active]:not(:first-child, :nth-child(4))) {
+    > .day[data-active] { grid-row: 1 / 4; }
+    > .training-facts { grid-column: var(--side); padding: var(--side-pad); margin-top: 3rem; }
   }
 }
