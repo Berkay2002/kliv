@@ -123,7 +123,7 @@ export default function Home() {
       </section>
 
       <section className="first">
-        <Image src={firstTime.image} alt={firstTime.alt} width={1309} height={834} sizes="(max-width: 1023px) 100vw, 56vw" />
+        <Image src={firstTime.image} alt={firstTime.alt} width={1309} height={834} sizes="100vw" />
         <div>
           <h2 className="type-title">{firstTime.title}</h2>
           <ol>
@@ -134,7 +134,7 @@ export default function Home() {
       </section>
 
       <section className="trainer">
-        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 44vw" />
+        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, (max-width: 1023px) 44vw, 60vw" />
         <div>
           <h2 className="type-title">{trainer.title}</h2>
           {trainer.text.map((text) => <p key={text}>{text}</p>)}
@@ -148,14 +148,18 @@ export default function Home() {
         <div className="holiday-photos">
           {holiday.photos.map(({ image, alt }, i) => (
             <div key={image}>
-              <Image src={image} alt={alt} fill sizes={i === 1 || i === 2 ? "(max-width: 1023px) 31vw, 18vw" : "(max-width: 1023px) 70vw, 39vw"} />
+              <Image src={image} alt={alt} fill sizes={i === 1 || i === 2 ? "(max-width: 1023px) 31vw, 15vw" : "(max-width: 1023px) 70vw, 35vw"} />
             </div>
           ))}
         </div>
         <div className="holiday-text">
-          <p className="type-medium">{holiday.text}</p>
-          <p>{holiday.noDemands}</p>
-          <NextActivity />
+          <div>
+            <p className="type-medium">{holiday.text}</p>
+            <p>{holiday.noDemands}</p>
+          </div>
+          <div>
+            <NextActivity />
+          </div>
         </div>
       </section>
     </div>
