@@ -351,6 +351,8 @@ export const contactPage = {
 
   title: "Kontakta oss",
   text: "Skriv till oss, så svarar vi inom 2–3 arbetsdagar.",
+  // Står före namnet och dagen, när någon har tryckt på "Skriv till oss" på sidan om en aktivitet
+  aboutActivity: "Det gäller",
   toTrial: { text: "Vill ditt barn prova judo?", link: "Boka en gratis träning" },
   // Visas där formuläret var, när meddelandet är skickat
   thanks: {

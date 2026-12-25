@@ -22,7 +22,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
-  `/kontakta-oss?amne=prova-judo` is the short form for the free trial. `/tack` and `/skickades-inte` answer forms sent without
+  `/kontakta-oss?amne=prova-judo` is the short form for the free trial, and `?aktivitet=<id>` tells which activity a question is about. `/tack` and `/skickades-inte` answer forms sent without
   JavaScript, and `/avsluta` ends the newsletter.
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.

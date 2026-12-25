@@ -19,6 +19,8 @@ export async function POST(request: Request) {
   // One line each, so that nobody can make up more lines in the mail to the club.
   const line = (name: string) => field(name).replace(/\s+/g, ' ')
   const input = { name: line('name'), email: field('email'), phone: line('phone'), message: field('message') }
+  // From the page of an activity. Anyone can send another text, so it is only told, like the message.
+  const activity = line('activity').slice(0, 200)
   const subject = fields.subject.options.find(option => option.value === field('subject'))
 
   const errors: Record<string, string> = {}
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
     text: [
       [
         `Ämne: ${subject.label}`,
+        activity && `Aktivitet: ${activity}`,
         `Namn: ${input.name}`,
         `E-post: ${input.email}`,
         input.phone && `Telefon: ${input.phone}`,
