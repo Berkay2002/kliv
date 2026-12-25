@@ -294,7 +294,7 @@ a.header-menu { display: none; }
 }
 
 /* ---------- The week (components/Week.tsx) ---------- */
-.week { --gap: 0.375rem; display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); column-gap: var(--gap); }
+.week { --gap: min(0.375rem, 1.9vw); display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); column-gap: var(--gap); }
 .day { container-type: inline-size; position: relative; grid-row: 1; overflow: clip; color: var(--paper); }
 .day-bar {
   /* The label needs its own height above the cut, however wide the bar is. */
@@ -328,6 +328,11 @@ a.header-menu { display: none; }
 /* The training that someone has just booked (components/TrainingWeek.tsx). The button in the header would only book it again. */
 .first-training > div { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
 .first-training p { margin-bottom: 0.25rem; }
+/* Large text on a phone: no room beside the bar. */
+@container page (max-width: 18rem) {
+  .first-training { grid-template-rows: auto 3rem; }
+  .first-training > div { grid-area: 3 / 1 / auto / -1; padding-left: 0; }
+}
 body:has(.first-training) .header-trial { visibility: hidden; }
 
 /* ---------- Top of the inner pages (components/PageHead.tsx) ---------- */
