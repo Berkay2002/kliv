@@ -1,6 +1,7 @@
 import { organizationInfo } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { formatDays, formatTime, isWholeDate, TIME_ZONE } from "@/lib/activity-dates"
+import { isSafeLink } from "@/lib/site"
 
 /** The form's fields as the browser gives them: days `2027-03-01`, times `10:00`, and `allDay` is "on" or empty. */
 export interface Draft {
@@ -55,12 +56,13 @@ function toMoment(local: string): string {
   return new Date(2 * asUtc - Date.parse(`${swedish(asUtc).replace(" ", "T")}Z`)).toISOString()
 }
 
-/** The activity as visitors would meet it, or null until the days and times make sense. */
+/** The activity as visitors would meet it, or null until the days and times make sense. Without what can't be saved. */
 export function toPreview(draft: Draft): Omit<Activity, "id"> | null {
   const { start, end: givenEnd, ...rest } = fromDraft(draft)
   const end = givenEnd || start
   if (![start, end].every((value) => isWholeDate(value, rest.allDay)) || end < start) return null
-  return draft.allDay ? { ...rest, start, end } : { ...rest, start: toMoment(start), end: toMoment(end) }
+  const whole = { ...rest, title: rest.title || "Namn saknas", text: rest.text.trim(), link: rest.linkText && isSafeLink(rest.link) ? rest.link : "" }
+  return draft.allDay ? { ...whole, start, end } : { ...whole, start: toMoment(start), end: toMoment(end) }
 }
 
 /** `måndag 1 mars 2027, 10.00–15.00`. The year is left out when it is this year. */

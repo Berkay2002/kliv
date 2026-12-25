@@ -18,6 +18,9 @@ export const isWholeDate = (value: string, allDay: boolean) =>
 /** The day in Sweden, as `2027-03-01`. */
 export const dayOf = (value: string) => format({ dateStyle: 'short' }, value)
 
+export const shiftDay = (date: string, days: number) =>
+  new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
 /** The last moment that counts: something that ends at midnight is over the day before. */
 export const lastMoment = ({ start, end }: Pick<Activity, 'start' | 'end'>) =>
   end.length > 10 && Date.parse(end) > Date.parse(start) ? new Date(Date.parse(end) - 1).toISOString() : end

@@ -1,11 +1,11 @@
 "use client"
 
 import Image from "next/image"
-import { use, useEffect, useRef, useState, type ChangeEvent } from "react"
+import { use, useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from "react"
 import { flushSync } from "react-dom"
+import { ActivityArticle } from "@/app/aktivitet/[id]/ActivityArticle"
 import { Field } from "@/components/Field"
 import { Form, FormErrors } from "@/components/Form"
-import { PageHead } from "@/components/PageHead"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import type { Answer } from "@/lib/send-form"
@@ -96,7 +96,7 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
   const endAtTime = !allDay && !(draft.end && draft.endTime)
 
   return (
-    <fieldset className="activity-part activity-when">
+    <fieldset className="activity-part form-when">
       <legend>När</legend>
       <label className="activity-check">
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
@@ -183,11 +183,14 @@ export function Picture({ name, src, isChosen, onChoose }: PictureProps) {
   )
 }
 
-/** The top of the activity's own page, full screen so that it gets the same size as for a visitor. */
+/** The activity's own page, full screen so that it gets the same size as for a visitor. */
 function Preview({ draft }: { draft: Draft }) {
   const [isOpen, setOpen] = useState(false)
+  /** Said when someone tries what this page can't do. */
+  const [message, setMessage] = useState("")
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
+  const activity = toPreview(draft)
 
   // A step of its own in the history, so that the phone's back button closes the preview and not the form under it.
   useEffect(() => {
@@ -202,34 +205,37 @@ function Preview({ draft }: { draft: Draft }) {
   }, [isOpen])
 
   function show() {
+    setMessage(activity ? "" : "Fyll i rätt dag och tid först. Sedan kan du se sidan.")
+    if (!activity) return
     history.pushState({ form: history.state?.form }, "")
     setOpen(true)
   }
 
-  const activity = toPreview(draft)
-  const { title, location, text, image, linkText, link } = draft
+  /** The map and the button can be tried, but nothing may leave the form or point to a page that doesn't exist yet. */
+  function press(event: MouseEvent) {
+    const pressed = (event.target as Element).closest("a, button")
+    if (!pressed) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (pressed.matches(".activity-head a, .activity-link a")) window.open((pressed as HTMLAnchorElement).href, "_blank", "noopener")
+    else setMessage("Det fungerar när aktiviteten är sparad.")
+  }
 
   return (
-    <>
+    <div>
       <button type="button" ref={opener} className="link activity-show" onClick={show}>Visa hur sidan blir</button>
-      {isOpen && (
+      <p role="status">{!isOpen && !activity && message}</p>
+      {isOpen && activity && (
         <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => history.back()}>
           <div className="preview-top">
-            <p>Så blir sidan</p>
+            <p role="status">{message || "Så blir sidan"}</p>
             <button type="button" className="link" onClick={() => dialog.current?.close()}>Stäng</button>
           </div>
-          <PageHead
-            title={title || "Namn saknas"}
-            text={activity ? formatWhen(activity) : "Dag och tid saknas"}
-            photo={image ? { src: image, alt: adminPage.pictures.find(({ src }) => src === image)?.alt ?? "Aktivitetens bild" } : undefined}
-          />
-          <div className="text">
-            <p><strong>{location}</strong></p>
-            <p className="preview-text">{text}</p>
-            {link && linkText && <p><span className="btn btn-black"><span>{linkText}</span></span></p>}
+          <div onClickCapture={press}>
+            <ActivityArticle activity={activity} path="" />
           </div>
         </dialog>
       )}
-    </>
+    </div>
   )
 }
