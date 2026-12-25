@@ -20,7 +20,11 @@ export async function POST(request: Request) {
   if (!input.email) errors.email = fields.email.required
   else if (!isEmailAddress(input.email)) errors.email = fields.email.invalid
   if (!subject) errors.subject = fields.subject.required
-  if (!input.message) errors.message = fields.message.required
+  // The trial has its own short form: the child's age instead of a message.
+  const isTrial = subject?.value === 'prova-judo'
+  const age = field('age')
+  if (isTrial && !/^[1-9]\d?$/.test(age)) errors.age = fields.age.required
+  if (!isTrial && !input.message) errors.message = fields.message.required
   for (const [name, limit] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
     if (input[name].length > limit) errors[name] = `Skriv högst ${limit} tecken.`
   }
@@ -35,7 +39,8 @@ export async function POST(request: Request) {
       `Namn: ${input.name}`,
       `E-post: ${input.email}`,
       input.phone && `Telefon: ${input.phone}`,
-      `\n${input.message}\n`,
+      isTrial && `Barnets ålder: ${age} år`,
+      input.message ? `\n${input.message}\n` : '\n',
       'Skickat från formuläret på webbplatsen. Svara på mejlet för att svara personen.',
     ].filter(Boolean).join('\n'),
   })

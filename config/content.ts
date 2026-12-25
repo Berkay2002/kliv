@@ -288,19 +288,39 @@ export const holidayPage = {
 export const contactPage = {
   search: {
     title: "Kontakta oss",
-    description: "Skriv till Kliv IF om judo, medlemskap eller lovaktiviteter. Vi svarar inom 2–3 arbetsdagar.",
+    description: "Skriv till Kliv IF om medlemskap, lovaktiviteter eller samarbete. Vi svarar inom 2–3 arbetsdagar.",
   },
 
   title: "Kontakta oss",
   text: "Skriv till oss, så svarar vi inom 2–3 arbetsdagar.",
+  toTrial: { text: "Vill ditt barn prova judo?", link: "Boka en gratis träning" },
+  // Visas där formuläret var, när meddelandet är skickat
+  thanks: {
+    title: "Tack! Vi har fått ditt meddelande.",
+    text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
+  },
+
   // Visas i stället när någon har tryckt på "Prova judo gratis"
   trial: {
+    search: {
+      title: "Prova judo gratis i Norsborg",
+      description: `Boka en gratis träning i judo för barn 7–12 år. ${judoFacts.days} ${judoFacts.time} i Kärsbyhallen i Norsborg.`,
+    },
     title: "Prova judo gratis",
-    text: "Skriv ditt namn och din e-post. Vi svarar inom 2–3 arbetsdagar.",
+    when: `${judoFacts.days} ${judoFacts.time}`,
+    where: "Kärsbyhallen i Norsborg",
+    button: "Boka gratis träning",
+    answer: "Vi svarar inom 2–3 arbetsdagar.",
+    thanks: {
+      title: "Tack! Vi har fått ditt meddelande.",
+      text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
+      wait: "Vänta på vårt svar innan ni kommer.",
+      training: "Då tränar vi",
+    },
   },
 
   email: { title: "Mejla" },
-  visit: { title: "Besök oss", map: "Visa på karta" },
+  visit: { title: "Hitta till hallen", walk: "3 minuters promenad från Norsborgs tunnelbana.", map: "Visa på karta" },
   board: { title: "Styrelsen" },
 };
 
@@ -323,6 +343,48 @@ export const adminPage = {
 };
 
 // =============================================================================
+// SMÅ SIDOR: tack, fel och avsluta mejl
+// =============================================================================
+
+// För den som skickar ett formulär utan JavaScript. Texten gäller både kontakt och mejl om lovaktiviteter.
+export const sentPage = {
+  title: "Tack!",
+  text: "Vi har fått det du skickade.",
+  contact: "Har du skrivit till oss? Då svarar vi inom 2–3 arbetsdagar.",
+  trial: "Ska ditt barn prova judo? Vänta på vårt svar innan ni kommer.",
+  signup: "Vill du få mejl om lovaktiviteter? Då mejlar vi när nästa är klar.",
+  link: "Till startsidan",
+};
+
+export const notSentPage = {
+  title: "Det gick inte att skicka",
+  text: "Gå tillbaka till formuläret i din webbläsare. Titta på fälten och försök igen.",
+  email: "Går det inte ändå? Mejla oss.",
+};
+
+export const unsubscribePage = {
+  title: "Sluta få mejl",
+  text: "Tryck på knappen, så får du inga fler mejl om lovaktiviteter.",
+  button: "Sluta få mejl",
+  // Svaren. Rubriken byts mot `title` när sidan har ett svar.
+  done: { title: "Klart", text: "Du får inga fler mejl från oss." },
+  noToken: { title: "Länken är inte hel", text: "Öppna länken från mejlet igen." },
+  oldLink: { title: "Länken gäller inte längre", text: "Du kan redan ha slutat få mejl. Får du ändå mejl? Skriv till oss." },
+  error: { title: "Det gick inte just nu", text: "Du får fortfarande mejl. Öppna länken i mejlet igen om en stund." },
+};
+
+export const notFoundPage = {
+  title: "Sidan finns inte",
+  text: "Den kan ha flyttats eller tagits bort.",
+};
+
+export const errorPage = {
+  title: "Något gick fel",
+  text: "Sidan kunde inte visas just nu.",
+  button: "Försök igen",
+};
+
+// =============================================================================
 // FORMULÄR
 // =============================================================================
 
@@ -335,11 +397,18 @@ export const contactForm = {
       invalid: "Skriv en e-postadress, till exempel namn@exempel.se.",
     },
     phone: { label: "Ditt telefonnummer" },
+    // Bara när ett barn ska prova judo
+    age: {
+      label: "Barnets ålder",
+      hint: "Judon är för barn 7–12 år. Är barnet yngre eller äldre? Skriv ändå, så svarar vi.",
+      required: "Skriv barnets ålder med siffror, till exempel 8.",
+    },
     subject: {
       label: "Vad gäller det?",
       required: "Välj vad det gäller.",
       // Ändra bara `label`. `value` används av webbplatsen.
       options: [
+        // Har ett eget formulär, och finns därför inte i listan på sidan.
         { value: "prova-judo", label: "Prova judo gratis" },
         { value: "membership", label: "Medlemskap" },
         { value: "activities", label: "Lovaktiviteter" },
@@ -349,7 +418,7 @@ export const contactForm = {
         { value: "other", label: "Något annat" },
       ],
     },
-    message: { label: "Meddelande", required: "Skriv ett meddelande." },
+    message: { label: "Meddelande", required: "Skriv ett meddelande.", trialHint: "Vill fler barn prova? Skriv deras ålder här." },
   },
   button: "Skicka",
   messages: {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { unsubscribePage } from '@/config/content'
 import { readForm } from '@/lib/forms'
 import { unsubscribe } from '@/lib/subscribers'
 
@@ -19,14 +20,14 @@ export async function POST(request: Request) {
     return new NextResponse(null, { status })
   }
 
-  const { field, reply } = await readForm(request)
+  const { field, reply } = await readForm(request, '/avsluta')
+  const { done, noToken, oldLink, error } = unsubscribePage
   const token = field('token')
-  if (!token) return reply(400, 'Länken är inte hel. Öppna den från mejlet igen.')
+  if (!token) return reply(400, noToken.text)
 
   try {
-    if (await unsubscribe(token)) return reply(200, 'Klart. Du får inga fler mejl från oss.')
-    return reply(404, 'Länken gäller inte längre. Du kan redan ha slutat prenumerera. Får du ändå mejl, skriv till oss.')
+    return await unsubscribe(token) ? reply(200, done.text) : reply(404, `${oldLink.title}. ${oldLink.text}`)
   } catch {
-    return reply(503, 'Det gick inte just nu. Försök igen senare.')
+    return reply(503, `${error.title}. ${error.text}`)
   }
 }

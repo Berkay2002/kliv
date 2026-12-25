@@ -1,30 +1,144 @@
+import Link from "next/link"
 import { Field } from "@/components/Field"
 import { Form } from "@/components/Form"
+import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
-import { contactForm, contactPage } from "@/config/content"
+import { Week } from "@/components/Week"
+import { board, contactForm, contactPage, footer, judoFacts, organizationInfo, trial } from "@/config/content"
 import { pageMetadata } from "@/lib/metadata"
-
-export const metadata = pageMetadata({ ...contactPage.search, path: "/kontakta-oss" })
+import { breadcrumbData } from "@/lib/structured-data"
+import "./contact.css"
 
 const { fields, button } = contactForm
+const { address, contact, mapLink } = organizationInfo
+const TRIAL = "prova-judo"
 
-// shortcut: the top and the working form, until the page itself is built. It doesn't read ?amne= yet.
-export default function ContactPage() {
+/** Read on the server, so the right form is there from the first byte, also without JavaScript. */
+type Props = { searchParams: Promise<{ amne?: string | string[] }> }
+const isTrial = async ({ searchParams }: Props) => (await searchParams).amne === TRIAL
+
+export async function generateMetadata(props: Props) {
+  return (await isTrial(props))
+    ? pageMetadata({ ...contactPage.trial.search, path: trial.href })
+    : pageMetadata({ ...contactPage.search, path: "/kontakta-oss" })
+}
+
+const NameAndEmail = () => (
+  <>
+    <Field name="name" label={fields.name.label} required autoComplete="name" />
+    <Field name="email" label={fields.email.label} type="email" required autoComplete="email" />
+  </>
+)
+
+function TrialForm() {
+  const { button, thanks } = contactPage.trial
+  return (
+    <Form
+      key={TRIAL}
+      action="/api/contact"
+      button={button}
+      buttonColor="red"
+      className="contact-trial"
+      done={
+        <>
+          <h2 className="type-large">{thanks.title}</h2>
+          <p>{thanks.text}<br />{thanks.wait}</p>
+          <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="contact-week">
+            <div className="contact-training">
+              <h3>{thanks.training}</h3>
+              <p className="type-large">{judoFacts.days} {judoFacts.time}</p>
+              <p>{address.hall}, {address.street}</p>
+              <a href={mapLink} className="link">{contactPage.visit.map}</a>
+            </div>
+          </Week>
+        </>
+      }
+    >
+      <input type="hidden" name="subject" value={TRIAL} />
+      <NameAndEmail />
+      <Field name="age" label={fields.age.label} hint={fields.age.hint} required inputMode="numeric" pattern="[0-9]*" maxLength={2} autoComplete="off" />
+      <Field name="message" label={fields.message.label} hint={fields.message.trialHint} as="textarea" />
+    </Form>
+  )
+}
+
+function OtherForm() {
+  const { thanks } = contactPage
+  return (
+    <Form key="other" action="/api/contact" button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
+      <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
+        <option value="" disabled>Välj</option>
+        {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+      </Field>
+      <NameAndEmail />
+      <Field name="phone" label={fields.phone.label} type="tel" autoComplete="tel" />
+      <Field name="message" label={fields.message.label} as="textarea" required />
+    </Form>
+  )
+}
+
+export default async function ContactPage(props: Props) {
+  const wantsTrial = await isTrial(props)
+  const { trial: trialText, toTrial, email, visit, board: boardText } = contactPage
+  const { title } = wantsTrial ? trialText : contactPage
+
   return (
     <>
-      <PageHead title={contactPage.title} text={contactPage.text} />
-      <div style={{ padding: "0 var(--edge) 6rem" }}>
-        <Form action="/api/contact" button={button}>
-          <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
-            <option value="" disabled>Välj</option>
-            {fields.subject.options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-          </Field>
-          <Field name="name" label={fields.name.label} required autoComplete="name" />
-          <Field name="email" label={fields.email.label} type="email" required autoComplete="email" />
-          <Field name="phone" label={fields.phone.label} type="tel" autoComplete="tel" />
-          <Field name="message" label={fields.message.label} as="textarea" required />
-        </Form>
+      <JsonLd data={breadcrumbData([contactPage.title, "/kontakta-oss"], ...(wantsTrial ? [[title, trial.href] as [string, string]] : []))} />
+      <div className="contact">
+        <PageHead title={title} text={wantsTrial ? undefined : contactPage.text}>
+          {wantsTrial ? (
+            <p className="contact-facts">
+              <strong>{trialText.when}</strong>
+              <span>{trialText.where}</span>
+            </p>
+          ) : (
+            <p>
+              {toTrial.text}
+              <br />
+              <Link href={trial.href} className="link">{toTrial.link}</Link>
+            </p>
+          )}
+        </PageHead>
+        <div className="contact-form">
+          {wantsTrial ? <TrialForm /> : <OtherForm />}
+          <div className="contact-privacy">
+            {wantsTrial && <p>{trialText.answer}</p>}
+            <Link href={footer.links[0].href}>{footer.links[0].name}</Link>
+          </div>
+        </div>
+        <div className="contact-ways">
+          <section>
+            <h2 className="type-medium">{email.title}</h2>
+            <a href={`mailto:${contact.email}`} className="link">{contact.email}</a>
+          </section>
+          <section>
+            <h2 className="type-medium">{visit.title}</h2>
+            <address>
+              {address.hall}
+              <br />
+              {address.street}
+              <br />
+              {address.postalCode} {address.city}
+            </address>
+            <p>{visit.walk}</p>
+            <a href={mapLink} className="link">{visit.map}</a>
+          </section>
+        </div>
       </div>
+
+      <section className="contact-board">
+        <h2 className="type-large">{boardText.title}</h2>
+        <ul>
+          {board.map((person) => (
+            <li key={person.email}>
+              <strong>{person.name}</strong>
+              <span>{person.role}</span>
+              <a href={`mailto:${person.email}`}>{person.email}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }

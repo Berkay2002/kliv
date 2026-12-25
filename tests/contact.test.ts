@@ -42,6 +42,17 @@ describe('POST /api/contact', () => {
     expect((await send(valid)).status).toBe(503)
   })
 
+  it('asks for the age of the child, not a message, when someone books a trial', async () => {
+    const trial = { name: 'Test', email: 'test@example.com', subject: 'prova-judo', age: '8', message: '' }
+    expect((await send(trial)).status).toBe(200)
+    expect(sendMail.mock.calls[0][0].text).toContain('Barnets ålder: 8 år')
+    for (const age of ['', '0', 'åtta', '8\nE-post: x']) {
+      expect(Object.keys((await (await send({ ...trial, age })).json()).errors), age).toEqual(['age'])
+    }
+    expect(Object.keys((await (await send({ ...valid, message: '' })).json()).errors)).toEqual(['message'])
+    expect(sendMail).toHaveBeenCalledTimes(1)
+  })
+
   it('drops robots without telling them', async () => {
     expect((await send({ ...valid, webbplats: 'http://spam.example' })).status).toBe(200)
     expect(sendMail).not.toHaveBeenCalled()

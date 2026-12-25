@@ -13,6 +13,8 @@ interface FormProps {
   /** One of our API routes. Also the address of the plain form when JavaScript is missing. */
   action: string
   button: string
+  /** Only the trial button is red. */
+  buttonColor?: "black" | "red"
   /** The fields, and a heading if the form needs one. */
   children: ReactNode
   className?: string
@@ -26,10 +28,14 @@ interface FormProps {
   onFail?: (answer: Answer) => void
   /** How long to wait for an answer, in milliseconds. */
   timeout?: number
+  /** Takes the place of the form after the server has said yes, so it can't be sent twice. The focus moves there. */
+  done?: ReactNode
 }
 
+const takeFocus = (element: HTMLElement | null) => element?.focus()
+
 /** Sends its fields to our API, shows what the server answers, and keeps what was typed when something is wrong. */
-export function Form({ action, button, children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout }: FormProps) {
+export function Form({ action, button, buttonColor = "black", children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout, done }: FormProps) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
   const busy = useRef(false)
@@ -52,10 +58,15 @@ export function Form({ action, button, children, className = "", method = "POST"
       form.reset()
       onDone?.()
     } else {
-      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+      if (wrong) wrong.focus()
+      // The message stands under the button, which can be the last thing on a small screen.
+      else form.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
       onFail?.(result)
     }
   }
+
+  if (done && answer?.ok) return <div ref={takeFocus} tabIndex={-1} className="form-done">{done}</div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
   const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
@@ -71,7 +82,7 @@ export function Form({ action, button, children, className = "", method = "POST"
         </label>
       </div>
       {/* Not `disabled`: that would drop the keyboard focus. */}
-      <button type="submit" className="btn btn-black" aria-disabled={sending}>
+      <button type="submit" className={`btn btn-${buttonColor}`} aria-disabled={sending}>
         <span>{sending ? formTexts.sending : button}</span>
       </button>
       <p role="status" className="form-answer">{message}</p>

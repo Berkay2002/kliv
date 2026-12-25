@@ -1,0 +1,17 @@
+/* The mark hangs from the header like the bars on the other pages, and one bar has left. */
+.missing { display: grid; }
+.missing-logo { width: min(100% - 2 * var(--edge), 37svh); margin-inline: var(--edge); }
+.missing-logo path:nth-child(3) { transform: translateY(-1800px); }
+.missing-text { padding: 2rem var(--edge) 4rem; }
+.missing-text p { text-wrap: balance; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
+.missing-text ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin-top: 1rem; }
+@media (min-width: 1024px) {
+  .missing { grid-template-columns: minmax(0, 1fr) auto; align-items: end; min-height: calc(100svh - var(--head)); }
+  .missing-logo { order: 2; width: min(44vw, (100svh - var(--head) - 5rem) * 0.795); align-self: start; }
+  .missing-text { padding-bottom: 5rem; }
+  .missing-text p { font-size: 1.5rem; margin-top: 1.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .missing-logo path:nth-child(3) { animation: bar-leaves 900ms var(--ease-step) 400ms backwards; }
+}
+@keyframes bar-leaves { from { transform: none; } }
