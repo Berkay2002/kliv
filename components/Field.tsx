@@ -44,7 +44,7 @@ export function Field({ as: Control = "input", label, hint, error, ...props }: F
           {message}
         </p>
       )}
-      <Tag onInput={() => setCorrectedAfter(errors)} {...(props as ComponentProps<"input">)} id={id} aria-invalid={isWrong || undefined} aria-describedby={describedBy} />
+      <Tag onInput={() => setCorrectedAfter(errors)} {...(props as ComponentProps<"input">)} id={id} aria-invalid={isWrong} aria-describedby={describedBy} />
     </div>
   )
 }
