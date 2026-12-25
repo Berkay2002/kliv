@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Picture } from '@/app/admin/ActivityForm'
 import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
 
@@ -38,6 +39,17 @@ describe('the form of an activity', () => {
     const one = activity('2027-03-01T10:00:00+01:00', '2027-03-01T15:00:00+01:00')
     expect(formatWhen(one, new Date('2026-12-25'))).toBe('måndag 1 mars 2027, 10.00–15.00')
     expect(formatWhen(one, new Date('2027-02-01'))).toBe('måndag 1 mars, 10.00–15.00')
+  })
+})
+
+describe('the pictures', () => {
+  // The repo has no browser for tests, so this calls what the browser would call.
+  it.each(['/images/events/hostlov.webp', ''])('tells the form that "%s" is chosen', src => {
+    const onChoose = vi.fn()
+    const [input] = Picture({ name: 'Bild', src, isChosen: false, onChoose }).props.children
+    expect(input.props).toMatchObject({ type: 'radio', value: src, checked: false })
+    input.props.onChange()
+    expect(onChoose).toHaveBeenCalledWith(src)
   })
 })
 

@@ -146,12 +146,7 @@ function Pictures({ draft, onChoose, uploading, setUploading }: PicturesProps) {
       <legend>Bild</legend>
       <div className="activity-pictures">
         {pictures.map(({ name, src }) => (
-          <label key={src}>
-            {/* The form's onInput does the change. */}
-            <input type="radio" name="image" value={src} checked={draft.image === src} readOnly className="visually-hidden" />
-            <span className="activity-picture">{src && <Image src={src} alt="" fill sizes="180px" />}</span>
-            {name}
-          </label>
+          <Picture key={src} name={name} src={src} isChosen={draft.image === src} onChoose={onChoose} />
         ))}
       </div>
       {canUpload && (
@@ -166,6 +161,24 @@ function Pictures({ draft, onChoose, uploading, setUploading }: PicturesProps) {
         </div>
       )}
     </fieldset>
+  )
+}
+
+interface PictureProps {
+  name: string
+  src: string
+  isChosen: boolean
+  onChoose: (src: string) => void
+}
+
+/** Has its own onChange: React puts a choice that it isn't told about back at once, before the form's onInput hears of it. */
+export function Picture({ name, src, isChosen, onChoose }: PictureProps) {
+  return (
+    <label>
+      <input type="radio" name="image" value={src} checked={isChosen} onChange={() => onChoose(src)} className="visually-hidden" />
+      <span className="activity-picture">{src && <Image src={src} alt="" fill sizes="180px" />}</span>
+      {name}
+    </label>
   )
 }
 
