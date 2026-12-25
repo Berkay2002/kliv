@@ -13,7 +13,7 @@ it('gives every public page a title and a description of its own, so that pages 
       Object.entries(files).map(async ([file, load]) => {
         const page = await load()
         // The trial form shares its page with the contact form, but has its own address in search.
-        const addresses = page.generateMetadata ? [{}, Object.fromEntries(new URL(trial.href, 'https://x').searchParams)] : [{}]
+        const addresses = page.generateMetadata && file.startsWith(`/app${new URL(trial.href, 'https://x').pathname}/`) ? [{}, Object.fromEntries(new URL(trial.href, 'https://x').searchParams)] : [{}]
         return Promise.all(addresses.map(async query => ({
           file, ...(page.metadata ?? (await page.generateMetadata!({ searchParams: Promise.resolve(query) }))),
         })))

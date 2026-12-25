@@ -25,6 +25,9 @@ export const readFacts = ({ age, price, signup }: Facts): Facts => ({
   signup: ['no', 'yes'].includes(signup) ? signup : '',
 })
 
+/** One such activity, and the pages can't say that all of them are free. */
+export const costsMoney = ({ price }: Pick<Facts, 'price'>) => Number(price) > 0
+
 /** `7–12 år. Gratis. Anmälan behövs inte.` No line ends inside "7–12 år". Empty when the club has filled in nothing. */
 export function factLine({ age, price, signup }: Facts): string {
   const texts = activityPage.facts

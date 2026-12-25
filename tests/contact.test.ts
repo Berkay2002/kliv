@@ -43,7 +43,8 @@ describe('POST /api/contact', () => {
 
   it('tells which activity the question is about, in one line', async () => {
     await send({ ...valid, subject: 'activities', activity: `Simning, onsdag 7 april\nE-post: victim@example.com${'x'.repeat(500)}` })
-    const { text } = sendMail.mock.calls[0][0]
+    const { subject, text } = sendMail.mock.calls[0][0]
+    expect(subject).toMatch(/^Lovaktiviteter, Simning, onsdag 7 april .*: Test Testsson$/)
     expect(text).toContain('Ämne: Lovaktiviteter\nAktivitet: Simning, onsdag 7 april E-post: victim')
     expect(text.match(/^E-post:/gm)).toHaveLength(1)
     expect(text).not.toContain('x'.repeat(200))

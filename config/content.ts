@@ -104,6 +104,8 @@ export const homePage = {
   search: {
     title: "Judo för barn 7–12 år i Norsborg, Botkyrka",
     description: "Kliv IF har judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis. På loven har vi gratis lovaktiviteter.",
+    // Visas i stället när någon kommande lovaktivitet kostar pengar
+    descriptionWhenPriced: "Kliv IF har judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis. På loven har vi lovaktiviteter.",
   },
 
   hero: {
@@ -112,11 +114,11 @@ export const homePage = {
     where: "Kärsbyhallen i Norsborg",
     free: "Första träningen är gratis.",
     then: `Sedan ${judoFacts.price} per termin.`,
-    secondary: { label: "Gratis lovaktiviteter", href: "/lovaktiviteter" },
+    secondary: { label: "Gratis lovaktiviteter", labelWhenPriced: "Lovaktiviteter", href: "/lovaktiviteter" },
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",
     imagePortrait: "/images/judo/judo-rad-mobil.webp",
-    alt: "Barn i judodräkt står på rad på mattan.",
+    alt: "Barn står på rad på mattan. De flesta har judodräkt.",
   },
 
   safety: {
@@ -154,18 +156,21 @@ export const homePage = {
       "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
     ],
     image: "/images/judo/raja-klar.webp",
-    alt: "Raja Fernando i vit judodräkt med rött och vitt bälte och en blombukett.",
+    alt: "Raja Fernando i vit judodräkt med rött och vitt bälte. Han ler och håller en blomma.",
   },
 
   holiday: {
+    // Raderna med whenPriced visas i stället när någon kommande lovaktivitet kostar pengar. Då får det inte stå att allt är gratis.
     titleLines: ["Gratis", "på loven"],
+    titleLinesWhenPriced: ["På loven"],
     text: "På skolloven får barn prova olika idrotter. Utbildade ledare är med.",
     noDemands: "Det kostar ingenting och det finns inga krav.",
+    noDemandsWhenPriced: "Det finns inga krav.",
     // Fyra bilder, två på varje rad: först liggande och stående, sedan stående och liggande
     photos: [
-      { image: "/images/events/hostlov.webp", alt: "En ledare med texten Ledare Kliv på ryggen pratar med barn vid boxningshandskar." },
+      { image: "/images/events/hostlov.webp", alt: "Två ledare och två barn står vid boxningshandskar på golvet. På den ena ledarens rygg står Ledare." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", alt: "En flicka siktar med pilbåge bredvid en ledare." },
-      { image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", alt: "Två pojkar hoppar från en plint." },
+      { image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", alt: "Ett barn har hoppat från en plint. Ett annat klättrar upp." },
       { image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "En ledare ler och håller en mits medan en flicka boxas." },
     ],
     // Aktiviteterna hämtas från kalendern och loven från config/holidays.ts
@@ -289,8 +294,15 @@ export const holidayPage = {
     title: "Gratis lovaktiviteter i Norsborg och Botkyrka",
     description: "På skolloven får barn prova olika idrotter gratis med Kliv IF i Botkyrka. Utbildade ledare är med. Se nästa aktivitet.",
   },
-
   title: "Gratis lovaktiviteter",
+
+  // Visas i stället när någon kommande aktivitet kostar pengar. Då får det inte stå att allt är gratis.
+  searchWhenPriced: {
+    title: "Lovaktiviteter i Norsborg och Botkyrka",
+    description: "På skolloven får barn prova olika idrotter med Kliv IF i Botkyrka. Utbildade ledare är med. Se nästa aktivitet.",
+  },
+  titleWhenPriced: "Lovaktiviteter",
+
   upcoming: {
     more: "Mer om aktiviteten",
     title: "Kommande aktiviteter",
@@ -311,18 +323,20 @@ export const holidayPage = {
     // Ett hörn klipps bort: uppe till höger på bild 1, 3, 5 och 7, uppe till vänster på de andra. Där ska ingen ha sitt ansikte.
     photos: [
       { name: "Boxning", image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", focus: "50% 45%", alt: "En ledare håller en mits medan en flicka boxas." },
-      { name: "Bågskytte", image: "/images/sportstruck-06-25-25/Landscape/DSC00488.webp", focus: "50% 25%", alt: "En flicka siktar med pilbåge bredvid en ledare." },
-      { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Barn hänger i romerska ringar bredvid en ledare." },
+      { name: "Bågskytte", image: "/images/sportstruck-06-25-25/Landscape/DSC00488.webp", focus: "50% 25%", alt: "En flicka håller en pilbåge bredvid en ledare." },
+      { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Två barn sträcker sig mot romerska ringar. En ledare står med ett annat barn." },
       { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "50% 80%", alt: "Två barn spelar innebandy." },
-      { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En ledare och en pojke spelar schack på golvet." },
-      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "95% 54%", zoom: 1.84, alt: "En ledare rör vid en kloss i ett högt torn. Några barn är med." },
+      { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En man och en pojke sitter vid ett stort schackspel på golvet." },
+      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "95% 54%", zoom: 1.84, alt: "En hand rör vid ett torn av träklossar. Några barn är nära." },
       { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "50% 60%", alt: "En pojke sparkar en gul fotboll mot en ledare." },
     ],
   },
 
   about: {
     titleLines: ["Utbildade ledare är med.", "Det finns inga krav."],
-    text: "Vi vill att fler barn ska börja idrotta. Därför kostar det ingenting. Vi samarbetar med lokala föreningar.",
+    why: "Vi vill att fler barn ska börja idrotta.",
+    free: "Därför kostar det ingenting.", // Visas inte när någon kommande aktivitet kostar pengar
+    partners: "Vi samarbetar med lokala föreningar.",
   },
 };
 
@@ -405,16 +419,16 @@ export const contactPage = {
 // =============================================================================
 
 export const adminPage = {
-  // Föreningens egna bilder att välja mellan. `name` syns under bilden, `alt` beskriver den för den som inte ser den.
+  // Föreningens egna bilder att välja mellan. `name` syns under bilden.
   pictures: [
-    { name: "Ledare", src: "/images/events/hostlov.webp", alt: "Ledare och barn tar på sig boxningshandskar." },
-    { name: "Bågskytte", src: "/images/sportstruck-06-25-25/Landscape/DSC00488.webp", alt: "En flicka siktar med pilbåge." },
-    { name: "Boxning", src: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "Barn provar boxning med en ledare." },
-    { name: "Gymnastik", src: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", alt: "Barn provar romerska ringar." },
-    { name: "Fotboll", src: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", alt: "En pojke sparkar en gul fotboll." },
-    { name: "Innebandy", src: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", alt: "Två barn spelar innebandy." },
-    { name: "Schack", src: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", alt: "En pojke spelar schack på golvet." },
-    { name: "Spel", src: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", alt: "Barn och ledare bygger ett torn av träklossar." },
+    { name: "Ledare", src: "/images/events/hostlov.webp" },
+    { name: "Bågskytte", src: "/images/sportstruck-06-25-25/Landscape/DSC00488.webp" },
+    { name: "Boxning", src: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp" },
+    { name: "Gymnastik", src: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp" },
+    { name: "Fotboll", src: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp" },
+    { name: "Innebandy", src: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp" },
+    { name: "Schack", src: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp" },
+    { name: "Spel", src: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp" },
   ],
 };
 

@@ -5,7 +5,8 @@ import { JsonLd } from "@/components/JsonLd"
 import { PhotoBars } from "@/components/PhotoBars"
 import { SignupForm } from "@/components/SignupForm"
 import { Week } from "@/components/Week"
-import { formatDays, formatTime, getActivities, holidayNews } from "@/lib/activities"
+import { formatDays, formatTime, getActivities, holidayNews, type Activity } from "@/lib/activities"
+import { costsMoney, factLine } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { clubData } from "@/lib/structured-data"
 import "./home.css"
@@ -13,7 +14,10 @@ import "./home.css"
 const { search, hero, safety, judo, trainer, firstTime, holiday } = homePage
 const { address, mapLink } = organizationInfo
 
-export const metadata = pageMetadata({ ...search, path: "/" })
+export async function generateMetadata() {
+  const isPriced = (await getActivities())?.some(costsMoney)
+  return pageMetadata({ title: search.title, description: isPriced ? search.descriptionWhenPriced : search.description, path: "/" })
+}
 // The calendar can change at any time.
 export const revalidate = 300
 
@@ -41,8 +45,7 @@ const MoreNews = () => (
 )
 
 /** The next activity, or the next holiday and a way to hear more. Without an answer from the calendar only the link is shown. */
-async function NextActivity() {
-  const activities = await getActivities()
+function NextActivity({ activities }: { activities: Activity[] | null }) {
   if (!activities) return <><AllActivities /><MoreNews /></>
 
   const [next] = activities
@@ -63,13 +66,16 @@ async function NextActivity() {
       <h3 className="type-medium">{holiday.nextTitle} <span className="next-date">{formatDays(next)}</span></h3>
       <Link href={`/aktivitet/${encodeURIComponent(next.id)}`} className="link type-medium next-title">{next.title}</Link>
       <p>{[time && `Kl.\u00a0${time}`, next.location].filter(Boolean).join(". ")}</p>
+      {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
       {activities.length > 1 && <AllActivities />}
       <MoreNews />
     </>
   )
 }
 
-export default function Home() {
+export default async function Home() {
+  const activities = await getActivities()
+  const isPriced = activities?.some(costsMoney)
   return (
     <div className="home">
       <JsonLd data={clubData} />
@@ -89,7 +95,7 @@ export default function Home() {
           </p>
           <div className="hero-actions">
             <TrialButton />
-            <Link href={hero.secondary.href} className="link">{hero.secondary.label}</Link>
+            <Link href={hero.secondary.href} className="link">{isPriced ? hero.secondary.labelWhenPriced : hero.secondary.label}</Link>
           </div>
         </div>
       </section>
@@ -143,7 +149,7 @@ export default function Home() {
 
       <section className="holiday">
         <h2 className="type-huge">
-          {holiday.titleLines.map((line) => <span key={line}>{line} </span>)}
+          {(isPriced ? holiday.titleLinesWhenPriced : holiday.titleLines).map((line) => <span key={line}>{line} </span>)}
         </h2>
         <div className="holiday-photos">
           {holiday.photos.map(({ image, alt }, i) => (
@@ -155,10 +161,10 @@ export default function Home() {
         <div className="holiday-text">
           <div>
             <p className="type-medium">{holiday.text}</p>
-            <p>{holiday.noDemands}</p>
+            <p>{isPriced ? holiday.noDemandsWhenPriced : holiday.noDemands}</p>
           </div>
           <div>
-            <NextActivity />
+            <NextActivity activities={activities} />
           </div>
         </div>
       </section>

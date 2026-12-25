@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   const mail = {
     to: organizationInfo.contact.email,
     replyTo: input.email,
-    subject: `${subject.label}${isTrial ? `, ${age} år` : ''}: ${input.name}`,
+    subject: `${subject.label}${isTrial ? `, ${age} år` : activity && `, ${activity}`}: ${input.name}`,
     text: [
       [
         `Ämne: ${subject.label}`,
