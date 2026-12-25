@@ -23,7 +23,7 @@ export function PageHead({ title, text, photo, cut, children }: PageHeadProps) {
     <header className="page-head">
       {photo ? (
         <PhotoBars count={3} alt={photo.alt} className="page-head-photo">
-          <Image src={photo.src} alt="" fill preload sizes="(max-width: 1023px) 150vw, 75vw" style={{ objectPosition: photo.focus }} />
+          <Image src={photo.src} alt="" fill preload fetchPriority="high" sizes="(max-width: 1023px) 150vw, 75vw" style={{ objectPosition: photo.focus }} />
         </PhotoBars>
       ) : cut ?? (
         <div className="page-head-cut" aria-hidden="true">
