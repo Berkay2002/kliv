@@ -110,13 +110,11 @@ async function asServiceAccount<T>(method: string, url: string, body?: object): 
   )
 }
 
-/** Upcoming events straight from the calendar, for the administrator. */
-export async function listEvents(filter: { updatedMin?: Date } = {}): Promise<CalendarEvent[]> {
+/** Upcoming events straight from the calendar, for the administrator and the webhook. */
+export async function listEvents(): Promise<CalendarEvent[]> {
   const query = new URLSearchParams({
-    timeMin: new Date().toISOString(), timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', maxResults: '250',
+    timeMin: new Date().toISOString(), timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
   })
-  if (filter.updatedMin) query.set('updatedMin', filter.updatedMin.toISOString())
-  else query.set('orderBy', 'startTime')
   return (await asServiceAccount<{ items?: CalendarEvent[] }>('GET', `${eventsUrl()}?${query}`)).items ?? []
 }
 

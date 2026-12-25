@@ -43,8 +43,8 @@ const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers, uns
 
 const post = (body: unknown, headers = {}) =>
   new Request('https://example.com/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } })
-const calendarChanged = async () => {
-  const response = await webhook(post({}, { 'X-Goog-Channel-Token': calendarWebhookToken(), 'X-Goog-Resource-State': 'exists' }))
+const calendarChanged = async (state = 'exists') => {
+  const response = await webhook(post({}, { 'X-Goog-Channel-Token': calendarWebhookToken(), 'X-Goog-Resource-State': state }))
   await Promise.all(mocks.after.splice(0))
   return response
 }
@@ -137,6 +137,15 @@ describe('a new event in the calendar', () => {
     calendar.works = true
     expect((await calendarChanged()).status).toBe(200)
     expect((await getPendingEventIds()).has('sportlov')).toBe(true)
+  })
+
+  it('is found when a new watch begins, if the last one was down when it was made', async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    calendar.events = [{ ...event, created: daysAgo(6) }, { ...event, id: 'old', created: daysAgo(30) }]
+    await calendarChanged('sync')
+    await calendarChanged('sync')
+    expect([...(await getPendingEventIds())]).toEqual(['sportlov'])
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
   })
 
   it('is one question for a whole weekly series', async () => {
