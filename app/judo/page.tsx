@@ -26,7 +26,7 @@ export default function JudoPage() {
     <div className="judo-page">
       <JsonLd data={breadcrumbData(["Judo", "/judo"])} />
 
-      <PageHead title={title} photo={{ ...photo, focus: "var(--focus)" }}>
+      <PageHead title={title} photo={photo}>
         <p className="lines">
           <strong>{judoFacts.days} {judoFacts.time}</strong>
           <span>{where}</span>

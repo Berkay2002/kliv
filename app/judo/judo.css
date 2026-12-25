@@ -1,10 +1,19 @@
 /* Only the page about judo. The shared pieces are in globals.css. */
 .judo-page {
-  /* The heads are at the top of the photo and the floor at the bottom, where the bars are cut. */
-  --focus: 50% 0;
-
-  /* Almost square, like the photo. Lower, and the cut would run through the children's faces. */
-  .page-head-photo { height: max(17rem, min(84vw, 39svh)); }
+  /*
+   * The opening photo always has the shape of its file and only gets larger or smaller. So the gaps and the cuts fall
+   * beside every face, on every screen. Never give it a height of its own. A new photo needs a new check of the faces.
+   * It leaves room for the text and the button on the first screen, but never gets narrower than 17rem.
+   */
+  --shape: 1427 / 1075;
+  --text-h: 18.5rem;
+  .page-head-photo {
+    justify-self: end;
+    width: clamp(17rem, (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
+    height: auto;
+    aspect-ratio: var(--shape);
+  }
+  .page-head-text { padding-block: 1.5rem 2.5rem; }
 
   .lines > * { display: block; }
   p:not([class]) { text-wrap: pretty; }
@@ -92,11 +101,24 @@
 .hall-map-wide { display: none; }
 
 @media (min-width: 600px) {
-  .judo-page .page-head-photo { height: 84vw; }
   .hall-map-name { font-size: 54px; }
   .hall-map-label { font-size: 40px; }
   .hall-map-street { font-size: 32px; }
   .hall-map-wide { display: inline; }
+}
+/* Text and photo side by side: on computers, and on phones lying down. */
+@media (min-width: 1024px), (min-width: 30rem) and (min-aspect-ratio: 5/6) {
+  .judo-page {
+    --text-h: 0rem;
+    .page-head { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+    .page-head-photo { order: 2; width: min(52vw, (100svh - var(--head)) * var(--shape)); }
+    .page-head-text { align-self: center; padding-block: 1rem; }
+  }
+}
+/* A phone lying down has little height left for the button. */
+@media (max-height: 24rem) {
+  .judo-page .page-head > .page-head-text { padding-block: 0.25rem; }
+  .judo-page .page-head-text > * + * { margin-top: 0.75rem; }
 }
 @media (min-width: 768px) {
   .judo-page {
@@ -111,8 +133,6 @@
 }
 @media (min-width: 1024px) {
   .judo-page {
-    .page-head { min-height: max(min(40rem, 78svh), min(44vw, 100svh - var(--head))); }
-    .page-head-photo { height: auto; }
     --column: calc((100vw - 2 * var(--edge) + 0.875rem) / 7);
 
     .training { padding-top: 7rem; }
