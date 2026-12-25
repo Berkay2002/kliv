@@ -31,7 +31,8 @@ export async function POST(request: Request) {
   if (isTrial && !/^[1-9]\d?$/.test(age)) errors.age = fields.age.required
   if (!isTrial && !input.message) errors.message = fields.message.required
   for (const [name, limit] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
-    if (input[name].length > limit) errors[name] = `Skriv högst ${limit} tecken.`
+    const over = input[name].length - limit
+    if (over > 0) errors[name] = `Skriv högst ${limit} tecken. Ta bort ${over}.`
   }
   if (!subject || Object.keys(errors).length > 0) return reply(400, messages.invalid, errors)
 

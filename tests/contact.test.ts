@@ -29,6 +29,11 @@ describe('POST /api/contact', () => {
     expect(sendMail).not.toHaveBeenCalled()
   })
 
+  it('says how much to cut from a text that is too long', async () => {
+    const response = await send({ ...valid, message: 'å'.repeat(5012) })
+    expect((await response.json()).errors).toEqual({ message: 'Skriv högst 5000 tecken. Ta bort 12.' })
+  })
+
   it('keeps line breaks out of the subject and the lines about the sender', async () => {
     await send({ ...valid, name: 'A\r\nE-post: victim@example.com' })
     const { subject, text } = sendMail.mock.calls[0][0]

@@ -453,7 +453,7 @@ export const contactForm = {
   button: "Skicka",
   messages: {
     success: "Tack! Vi har fått ditt meddelande och svarar inom 2–3 arbetsdagar.",
-    invalid: "Något saknas. Titta på fälten som är markerade.",
+    invalid: "Något behöver ändras. Titta på fälten som är markerade.",
   },
 };
 
