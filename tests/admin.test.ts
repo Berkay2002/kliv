@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview } from '@/app/admin/draft'
+import { Picture } from '@/app/admin/ActivityForm'
+import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview } from '@/app/admin/draft'
 import type { Activity } from '@/lib/activities'
 
 const createEvent = vi.hoisted(() => vi.fn())
@@ -34,6 +35,32 @@ describe('the form of an activity', () => {
     expect(toPreview({ ...day, allDay: 'on' })).toMatchObject({ start: '2027-03-01', end: '2027-03-01' })
   })
 
+  it('makes one line of a place that is written on several', () => {
+    expect(fromDraft({ ...emptyDraft, location: 'Hallen,\nGatan 1\n' }).location).toBe('Hallen, Gatan 1')
+  })
+
+  it('knows what is already saved', () => {
+    const saved = toDraft(activity('2027-06-14T09:00:00Z', '2027-06-14T13:30:00Z'))
+    expect(isSame({ ...saved, end: saved.start, text: ' Kom.\n' }, saved)).toBe(true)
+    for (const change of [{ title: 'Go' }, { start: '2027-06-13' }, { endTime: '' }, { allDay: 'on' }, { image: '/images/a.webp' }, { linkText: 'Mer' }]) {
+      expect(isSame({ ...saved, ...change }, saved)).toBe(false)
+    }
+    expect(isSame({ ...emptyDraft }, emptyDraft)).toBe(true)
+  })
+
+  it('takes a date that is typed key by key', () => {
+    // What Chromium's date field gives after each key of 05 01 2027.
+    const keys = ['', '', '', '', '0002-05-01', '0020-05-01', '0202-05-01', '2027-05-01']
+    for (const allDay of ['', 'on']) {
+      const read = (dates: object) => toPreview({ ...emptyDraft, allDay, startTime: '10:00', endTime: '11:00', ...dates })?.start.slice(0, 10)
+      expect(keys.map(start => read({ start }))).toEqual([...Array(7), '2027-05-01'])
+      expect(keys.map(end => read({ start: '2027-05-01', end }))).toEqual([...Array(4).fill('2027-05-01'), ...Array(3), '2027-05-01'])
+    }
+    // Years with six digits, and times without minutes.
+    expect(toPreview({ ...emptyDraft, start: '20270-05-01', startTime: '10:00' })).toBeNull()
+    expect(toPreview({ ...emptyDraft, start: '2027-05-01', startTime: '1' })).toBeNull()
+  })
+
   it('names the year only when it is another one', () => {
     const one = activity('2027-03-01T10:00:00+01:00', '2027-03-01T15:00:00+01:00')
     expect(formatWhen(one, new Date('2026-12-25'))).toBe('måndag 1 mars 2027, 10.00–15.00')
@@ -41,8 +68,19 @@ describe('the form of an activity', () => {
   })
 })
 
+describe('the pictures', () => {
+  // The repo has no browser for tests, so this calls what the browser would call.
+  it.each(['/images/events/hostlov.webp', ''])('tells the form that "%s" is chosen', src => {
+    const onChoose = vi.fn()
+    const [input] = Picture({ name: 'Bild', src, isChosen: false, onChoose }).props.children
+    expect(input.props).toMatchObject({ type: 'radio', value: src, checked: false })
+    input.props.onChange()
+    expect(onChoose).toHaveBeenCalledWith(src)
+  })
+})
+
 describe('saving an activity', () => {
-  beforeEach(() => createEvent.mockReset())
+  beforeEach(() => createEvent.mockReset().mockResolvedValue({ id: 'ny1' }))
   const save = async (fields: object) => {
     const { POST } = await import('@/app/api/admin/events/route')
     const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: '2099-03-01', ...fields }) }))
@@ -57,6 +95,10 @@ describe('saving an activity', () => {
     expect(Object.keys(await save({ start: '2020-03-01' }))).toEqual(['start'])
     expect(Object.keys(await save({ start: '2020-03-01', end: '2020-03-04' }))).toEqual(['end'])
     expect(Object.keys(await save({ allDay: false, start: '2020-03-01T10:00:00' }))).toEqual(['start'])
+  })
+  it('refuses a year that is only half typed', async () => {
+    expect(Object.keys(await save({ start: '0202-03-01', end: '2099-03-01' }))).toEqual(['start'])
+    expect(Object.keys(await save({ allDay: false, start: '0202-03-01T10:00:00', end: '2099-03-01T10:00:00' }))).toEqual(['start'])
   })
   it('takes what has begun but is not over', async () => expect(await save({ start: '2020-03-01', end: '2099-03-04' })).toEqual({}))
   it('refuses a button without a link, which would disappear', async () => expect(Object.keys(await save({ linkText: 'Anmäl dig' }))).toEqual(['link']))

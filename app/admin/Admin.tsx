@@ -7,15 +7,22 @@ import { PageHead } from "@/components/PageHead"
 import { holidayPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { sendForm, type Answer } from "@/lib/send-form"
-import { ActivityForm } from "./ActivityForm"
+import { ActivityForm, keptDraft, storageKey } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
-import { formatWhen } from "./draft"
+import { formatWhen, isSame, toDraft } from "./draft"
 
 const { upcoming } = holidayPage
 const NEW = "ny"
+type Listed = AdminOverview["activities"][number]
 /** One day of a weekly activity. Google names each day after the series. */
 const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
 const people = (count: number) => (count === 1 ? "1 prenumerant" : `${count} prenumeranter`)
+
+/** Safari doesn't scroll to what gets the focus. */
+function goTo(element: HTMLElement | null) {
+  element?.focus()
+  element?.scrollIntoView({ block: "nearest" })
+}
 
 const WIDE = "(min-width: 1024px)"
 function useIsWide() {
@@ -38,17 +45,34 @@ export function Admin() {
   const [open, setOpen] = useState<Activity | typeof NEW | null>(null)
   const [question, setQuestion] = useState<Question | null>(null)
   const [notice, setNotice] = useState("")
+  /** The activity that was just saved. Google tells the site about it a little later, and only then can the mail be decided. */
+  const [latestSaved, setLatestSaved] = useState<{ activity: Activity; mail: "soon" | "ready" | "late" }>()
   /** Counted up to get a fresh form. */
   const [round, setRound] = useState(0)
   const noticeLine = useRef<HTMLParagraphElement>(null)
   const latest = useRef(0)
+  const isFirst = useRef(true)
+  /** The open form's own step in the browser's history. The preview adds one more on top of it. */
+  const step = useRef(0)
+  /** What is open right now. An answer can come after the administrator has left the form it belongs to. */
+  const shown = useRef(open)
 
   const load = useCallback(async () => {
     const mine = ++latest.current
     const answer = await sendForm("/api/admin/events", undefined, "GET", 20_000)
-    if (mine !== latest.current) return
-    setProblem(answer.ok ? undefined : answer)
-    if (answer.ok) setOverview(answer.data as unknown as AdminOverview)
+    const fresh = answer.ok ? answer.data as unknown as AdminOverview : undefined
+    if (mine === latest.current) {
+      setProblem(answer.ok ? undefined : answer)
+      if (fresh) {
+        // The tab can have been thrown away before anyone knew that the activity was saved. No form is on the screen yet.
+        const kept = isFirst.current && keptDraft()
+        if (kept && fresh.activities.some((item) => isSame(kept, toDraft(item)))) sessionStorage.removeItem(storageKey())
+        isFirst.current = false
+        setOverview(fresh)
+        setLatestSaved((now) => (now && fresh.activities.some(({ id, pending }) => pending && id === now.activity.id) ? { ...now, mail: "ready" } : now))
+      }
+    }
+    return fresh?.activities
   }, [])
 
   // Also when the administrator comes back to the tab, for example after signing in or changing the calendar itself.
@@ -61,18 +85,21 @@ export function Admin() {
 
   // The phone's back button leaves the form, not the page.
   useEffect(() => {
-    const back = () => {
+    const back = ({ state }: PopStateEvent) => {
       const from = open
+      if (!from || state?.form === step.current) return // Only the preview was closed.
+      shown.current = null
       flushSync(() => setOpen(null))
-      if (noticeLine.current?.textContent) noticeLine.current.focus()
-      else if (from) document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
+      if (noticeLine.current?.textContent) goTo(noticeLine.current)
+      else document.getElementById(`rad-${from === NEW ? NEW : from.id}`)?.focus()
     }
     addEventListener("popstate", back)
     return () => removeEventListener("popstate", back)
   }, [open])
 
   function show(next: Activity | typeof NEW) {
-    if (!open) history.pushState(null, "")
+    shown.current = next
+    if (!open) history.pushState({ form: step.current = Date.now() }, "")
     flushSync(() => {
       setNotice("")
       setOpen(next)
@@ -80,47 +107,66 @@ export function Admin() {
     document.getElementById("formular")?.focus()
   }
 
+  function leaveForm() {
+    step.current = 0 // Whatever the browser goes back to, the form closes.
+    history.back()
+  }
+
   function finish(text: string) {
+    load()
+    if (shown.current !== open) return setNotice(text)
     flushSync(() => {
       setNotice(text)
       setRound((now) => now + 1)
     })
-    if (open) history.back()
-    else noticeLine.current?.focus()
-    load()
+    if (open) leaveForm()
+    else goTo(noticeLine.current)
   }
 
-  function saved() {
+  function saved(activity: Activity, wasLost: boolean) {
     const isNew = !open || open === NEW
-    finish(!isNew ? "Ändringen är sparad." : subscribers ? "Sparat. Snart kommer frågan om prenumeranterna ska få ett mejl." : "Sparat.")
-    // Google tells the site about new activities a little later.
-    if (isNew) [5, 20, 60].forEach((seconds) => setTimeout(load, seconds * 1000))
+    finish(
+      isNew ? (wasLost ? "Aktiviteten sparades ändå. Den finns i listan." : "Aktiviteten är sparad.")
+      : wasLost ? "Ändringen sparades ändå." : "Ändringen är sparad.",
+    )
+    if (!isNew || !subscribers) return
+    setLatestSaved({ activity, mail: "soon" })
+    ;[5, 20, 60].forEach((seconds) => setTimeout(async () => {
+      await load()
+      if (seconds === 60) setLatestSaved((now) => (now?.activity.id === activity.id && now.mail === "soon" ? { ...now, mail: "late" } : now))
+    }, seconds * 1000))
   }
 
   const decide = (id: string, send: boolean) => () => sendForm("/api/admin/notify", { id, send }, "POST", 65_000)
 
-  const askToSend = (activity: Activity, count: number) => setQuestion({
-    title: `Skicka mejl till ${people(count)}?`,
-    text: `Mejlet handlar om ”${activity.title}”. Du kan inte ångra dig sedan.`,
-    button: "Skicka mejl",
-    busy: "Mejlen skickas. Det kan ta en minut. Låt sidan vara öppen.",
-    run: async () => {
-      const answer = await decide(activity.id, true)()
-      return answer.status ? answer : { ...answer, message: "Vi vet inte om alla fick mejlet. Försök igen om en stund. Ingen får samma mejl två gånger." }
-    },
-    onDone: ({ data }) => {
-      const { sent, total } = data as { sent: number; total: number }
-      finish(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
-    },
-  })
+  const askToSend = (activity: Listed, total: number) => {
+    const { id, title, mailed } = activity
+    const left = total - mailed
+    setQuestion({
+      title: !mailed ? `Skicka mejl till ${people(total)}?` : left === 1 ? "Skicka mejlet till den som är kvar?" : `Skicka mejlet till de ${left} som är kvar?`,
+      text: `Mejlet handlar om ”${title}”. ${mailed ? `${mailed} av ${people(total)} har redan fått det.` : "Du kan inte ångra dig sedan."}`,
+      button: "Skicka mejl",
+      busy: "Mejlen skickas. Det kan ta en minut. Låt sidan vara öppen.",
+      run: async () => {
+        const answer = await decide(id, true)()
+        // The question itself must also say how many are left.
+        if (!answer.ok && answer.data.mailed) askToSend({ ...activity, mailed: answer.data.mailed as number }, answer.data.total as number)
+        return answer.status ? answer : { ...answer, message: "Vi vet inte om alla fick mejlet. Försök igen om en stund. Ingen får samma mejl två gånger." }
+      },
+      onDone: ({ data }) => {
+        const { sent, total } = data as { sent: number; total: number }
+        finish(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
+      },
+    })
+  }
 
-  const askToSkip = (activity: Activity) => setQuestion({
-    title: "Ska ingen få mejl?",
-    text: `”${activity.title}” syns ändå på webbplatsen. Du kan inte ångra dig sedan.`,
-    button: "Skicka inte",
+  const askToSkip = ({ id, title, mailed }: Listed, total: number) => setQuestion({
+    title: mailed ? "Ska inga fler få mejlet?" : "Ska ingen få mejl?",
+    text: `${mailed ? `${mailed} av ${people(total)} har redan fått mejlet om ”${title}”.` : `”${title}” syns ändå på webbplatsen.`} Du kan inte ångra dig sedan.`,
+    button: mailed ? "Skicka inte fler" : "Skicka inte",
     busy: "Sparar.",
-    run: decide(activity.id, false),
-    onDone: () => finish("Klart. Inget mejl skickas."),
+    run: decide(id, false),
+    onDone: () => finish(mailed ? "Klart. Inga fler mejl skickas." : "Klart. Inget mejl skickas."),
   })
 
   const askToRemove = (activity: Activity) => setQuestion({
@@ -130,26 +176,47 @@ export function Admin() {
     busy: "Tar bort aktiviteten.",
     run: () => sendForm(`/api/admin/events?id=${encodeURIComponent(activity.id)}`, undefined, "DELETE", 20_000),
     onDone: () => {
-      sessionStorage.removeItem(`aktivitet:${activity.id}`)
+      sessionStorage.removeItem(storageKey(activity))
+      setLatestSaved((now) => (now?.activity.id === activity.id ? undefined : now))
       finish(`”${activity.title}” är borttagen.`)
     },
   })
 
+  const askToRestart = (activity?: Activity) => setQuestion({
+    title: "Vill du börja om?",
+    text: `Det du har ${activity ? "ändrat" : "skrivit"} försvinner. Du kan inte ångra dig sedan.`,
+    button: "Börja om",
+    busy: "Börjar om.",
+    run: async () => ({ ok: true, status: 200, message: "", errors: {}, data: {} }),
+    onDone: () => {
+      sessionStorage.removeItem(storageKey(activity))
+      flushSync(() => setRound((now) => now + 1))
+      document.querySelector<HTMLElement>(".activity-form [name=title]")?.focus()
+    },
+  })
+
   const { activities = [], subscribers = null } = overview ?? {}
-  const waiting = subscribers ? activities.filter(({ pending }) => pending) : []
+  const waiting = subscribers ? activities.filter(({ pending, mailed }) => pending && mailed < subscribers) : []
+  // Its question stands in its place from the start, so that nothing moves under a finger when it can be answered.
+  if (latestSaved && latestSaved.mail !== "ready") {
+    waiting.push(activities.find(({ id }) => id === latestSaved.activity.id) ?? { ...latestSaved.activity, pending: false, mailed: 0 })
+    waiting.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+  }
   const [first] = waiting
   const isFormShown = overview && (open || isWide)
   const isListShown = isWide || !open
   const activity = open && open !== NEW ? open : undefined
   const FormTitle = isWide ? "h2" : "h1"
+  // Not while its form is on the screen.
+  const unsaved = isFormShown && !activity ? undefined : overview && keptDraft()
 
   return (
     <>
       <p ref={noticeLine} role="status" tabIndex={-1} className="admin-notice">{notice}</p>
 
       {isListShown && (
-        <Head {...{ overview, problem, first, more: waiting.length - 1, load }}
-          onSend={() => askToSend(first, subscribers!)} onSkip={() => askToSkip(first)} />
+        <Head {...{ overview, problem, first, more: waiting.length - 1, load }} mail={first && first.id === latestSaved?.activity.id ? latestSaved.mail : undefined}
+          onSend={() => askToSend(first, subscribers!)} onSkip={() => askToSkip(first, subscribers!)} />
       )}
 
       {overview && (
@@ -163,6 +230,12 @@ export function Admin() {
                   {isSignedOut(problem) ? <SignIn then="Kom sedan tillbaka hit." /> : <button type="button" className="link" onClick={load}>Försök igen</button>}
                 </div>
               )}
+              {unsaved && (
+                <p className="admin-unsaved">
+                  <strong>{unsaved.title ? `”${unsaved.title}” är inte sparad än.` : "Du har en ny aktivitet som inte är sparad."}</strong>{" "}
+                  <button type="button" className="link" onClick={() => show(NEW)}>Fortsätt skriva</button>
+                </p>
+              )}
               {!isWide && (
                 <button type="button" id={`rad-${NEW}`} className="btn btn-black" onClick={() => show(NEW)}><span>Ny aktivitet</span></button>
               )}
@@ -174,6 +247,7 @@ export function Admin() {
                       <span className="admin-row-title">{item.title}</span>
                       <span>{formatWhen(item)}</span>
                       <span className="admin-row-place">{item.location || "Ingen plats"}</span>
+                      {activity?.id !== item.id && keptDraft(item) && <span><strong>Ändringen är inte sparad än.</strong> <u>Fortsätt skriva</u></span>}
                     </button>
                   </li>
                 ))}
@@ -183,13 +257,13 @@ export function Admin() {
 
           {isFormShown && (
             <section className="admin-form" aria-labelledby="formular">
-              {!isWide && <button type="button" className="link" onClick={() => history.back()}>Tillbaka till listan</button>}
+              {!isWide && <button type="button" className="link" onClick={leaveForm}>Tillbaka till listan</button>}
               <div className="admin-form-top">
                 <FormTitle id="formular" tabIndex={-1} className={isWide ? "type-medium" : "type-large"}>{activity ? "Ändra aktivitet" : "Ny aktivitet"}</FormTitle>
                 {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
               </div>
               {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
-              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} onRestart={() => setRound(round + 1)} />
+              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} loadList={load} onRestart={() => askToRestart(activity)} />
               {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
             </section>
           )}
@@ -214,14 +288,16 @@ interface HeadProps {
   overview?: AdminOverview
   problem?: Answer
   /** The first activity that waits for a decision, and how many wait after it. */
-  first?: Activity
+  first?: Listed
   more: number
+  /** Whether the question can be answered yet, when the activity was saved just now. */
+  mail?: "soon" | "ready" | "late"
   load: () => void
   onSend: () => void
   onSkip: () => void
 }
 
-function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProps) {
+function Head({ overview, problem, first, more, mail, load, onSend, onSkip }: HeadProps) {
   if (!overview) {
     if (!problem) return <PageHead title="Hämtar aktiviteterna" />
     if (isSignedOut(problem)) return <PageHead title="Du är utloggad"><p><a className="admin-signin" href="/admin">Logga in igen</a></p></PageHead>
@@ -233,6 +309,7 @@ function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProp
   }
 
   const { subscribers } = overview
+  const isTooEarly = mail && mail !== "ready"
   if (!first || !subscribers) {
     return (
       <PageHead
@@ -246,16 +323,17 @@ function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProp
     )
   }
   return (
-    <PageHead title={`Ny aktivitet. Ska ${people(subscribers)} få ett mejl?`}>
+    <PageHead title={first.mailed ? `${first.mailed} av ${people(subscribers)} har fått mejlet. Ska resten få det?` : `Ny aktivitet. Ska ${people(subscribers)} få ett mejl?`}>
       <div className="admin-first">
         <p className="type-medium">{first.title}</p>
         <p>{formatWhen(first)}</p>
         <p>{first.location}</p>
       </div>
       <div className="admin-actions">
-        <button type="button" className="btn btn-black" onClick={onSend}><span>Skicka mejl</span></button>
-        <button type="button" className="btn btn-line" onClick={onSkip}><span>Skicka inte</span></button>
+        <button type="button" className="btn btn-black" aria-disabled={isTooEarly} onClick={isTooEarly ? undefined : onSend}><span>{first.mailed ? "Skicka till resten" : "Skicka mejl"}</span></button>
+        <button type="button" className="btn btn-line" aria-disabled={isTooEarly} onClick={isTooEarly ? undefined : onSkip}><span>{first.mailed ? "Skicka inte fler" : "Skicka inte"}</span></button>
       </div>
+      {mail && <p role="status" className="type-small">{mail === "ready" ? "Nu kan du svara." : mail === "soon" ? "Du kan svara om en liten stund." : "Det dröjer. Ladda om sidan senare."}</p>}
       {more > 0 && <p className="type-small">{more === 1 ? "En aktivitet till väntar" : `${more} aktiviteter till väntar`} på svar efter den här.</p>}
     </PageHead>
   )

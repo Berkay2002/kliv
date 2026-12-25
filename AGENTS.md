@@ -21,7 +21,9 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   `lib/week.ts` turns a period into the days of `Week`. `lib/calendar-file.ts` writes `/aktivitet/[id]/kalender.ics`.
   The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
-  `upload.ts` (pictures to Cloudinary). Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up, read from the text), never `lib/activities.ts`, which brings Google's client.
+  `upload.ts` (pictures to Cloudinary).
+  The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
+  Browser code imports `lib/activity-dates.ts` and `lib/activity-facts.ts` (age, price and sign-up, read from the text), never `lib/activities.ts`, which brings Google's client.
 - `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing.
 - `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook, the renewal of its watch and `refresh-pages`, which
   opens the pages just after midnight. `vercel.json` schedules the last two (UTC). `lib/forms.ts` answers both fetch and forms without JavaScript.

@@ -1,48 +1,105 @@
 "use client"
 
 import Image from "next/image"
-import { use, useEffect, useRef, useState, type ChangeEvent } from "react"
+import { use, useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react"
+import { flushSync } from "react-dom"
+import { ActivityArticle } from "@/app/aktivitet/[id]/ActivityArticle"
 import { Field } from "@/components/Field"
 import { Form, FormErrors } from "@/components/Form"
-import { PageHead } from "@/components/PageHead"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import type { Answer } from "@/lib/send-form"
 import { isSignedOut, SignIn } from "./Ask"
-import { emptyDraft, formatWhen, fromDraft, toDraft, toPreview, type Draft } from "./draft"
+import { emptyDraft, formatWhen, fromDraft, isSame, toDraft, toPreview, type Draft } from "./draft"
 import { canUpload, uploadPicture } from "./upload"
 
-const storageKey = (activity?: Activity) => `aktivitet:${activity?.id ?? "ny"}`
+/** Where the tab keeps what is typed. */
+export const storageKey = (activity?: Activity) => `aktivitet:${activity?.id ?? "ny"}`
+
+const savedDraft = (activity?: Activity) => (activity ? toDraft(activity) : emptyDraft)
+
+/** What was typed and not saved, if anything. Leave out the activity for a new one. */
+export function keptDraft(activity?: Activity): Draft | undefined {
+  const kept = sessionStorage.getItem(storageKey(activity))
+  if (!kept) return
+  const draft: Draft = { ...savedDraft(activity), ...JSON.parse(kept) }
+  return isSame(draft, savedDraft(activity)) ? undefined : draft
+}
+
+/** For a new activity, and for a change. */
+const listTexts = {
+  looking: ["Vänta lite. Vi tittar om aktiviteten sparades ändå.", "Vänta lite. Vi tittar om ändringen sparades ändå."],
+  missing: ["Aktiviteten finns inte i listan. Du kan spara igen.", "Ändringen syns inte i listan. Du kan spara igen."],
+  unknown: ["Aktiviteten kan vara sparad, men listan går inte att hämta. Titta i listan innan du sparar igen.", "Listan går inte att hämta. Spara igen om en stund."],
+}
+
+const showOnScreen = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" })
 
 interface ActivityFormProps {
   /** Leave out for a new one. */
   activity?: Activity
-  onSaved: () => void
-  /** Throws away what is written. The parent then shows a fresh form. */
+  /** `wasLost`: no yes came, but the activity is in the list. */
+  onSaved: (saved: Activity, wasLost: boolean) => void
+  /** Fetches the list again and gives it, or nothing when that fails. */
+  loadList: () => Promise<Activity[] | undefined>
+  /** Wants to throw away what is written. The parent asks first, and then shows a fresh form. */
   onRestart: () => void
 }
 
 /** What is typed is also kept in the tab's own storage: a phone can throw the page away while someone signs in elsewhere. */
-export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps) {
+export function ActivityForm({ activity, onSaved, loadList, onRestart }: ActivityFormProps) {
   const key = storageKey(activity)
   const [{ initial, isRestored }] = useState(() => {
-    const kept = sessionStorage.getItem(key)
-    const initial: Draft = { ...(activity ? toDraft(activity) : emptyDraft), ...(kept && JSON.parse(kept)) }
-    return { initial, isRestored: Boolean(kept) }
+    const kept = keptDraft(activity)
+    return { initial: kept ?? savedDraft(activity), isRestored: Boolean(kept) }
   })
   const [draft, setDraft] = useState(initial)
   const [failed, setFailed] = useState<Answer>()
   const [uploading, setUploading] = useState(false)
+  /** What the list says after a save without a yes: we are looking, it isn't there, or the list can't be read. */
+  const [inList, setInList] = useState<"looking" | "missing" | "unknown">()
 
   useEffect(() => {
     if (draft !== initial) sessionStorage.setItem(key, JSON.stringify(draft))
   }, [draft, initial, key])
 
   const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
-  const forget = (then: () => void) => () => {
+  function saved(item: Activity, wasLost: boolean) {
+    const typed = sessionStorage.getItem(key)
     sessionStorage.removeItem(key)
-    then()
+    // What was typed after the save becomes a change that waits.
+    if (typed && !isSame(JSON.parse(typed), toDraft(item))) sessionStorage.setItem(storageKey(item), typed)
+    onSaved(item, wasLost)
   }
+
+  /** A save can have worked although no yes came. Then a second save would give two of the same. */
+  async function lookInList(answer: Answer) {
+    setFailed(answer)
+    if ([400, 401, 403].includes(answer.status)) return setInList(undefined)
+    setInList("looking")
+    // Twice, because the calendar can still be busy with it the first time.
+    for (const wait of [0, 5000]) {
+      await new Promise((done) => setTimeout(done, wait))
+      const list = await loadList()
+      if (!list) return setInList("unknown")
+      const found = list.find((item) => (!activity || item.id === activity.id) && isSame(draft, toDraft(item)))
+      if (found) return saved(found, true)
+    }
+    setInList("missing")
+  }
+
+  /** What the main button does before it can save. */
+  function holdBack(event: SyntheticEvent) {
+    const mustLook = !activity && inList === "unknown"
+    if (!uploading && inList !== "looking" && !mustLook) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (mustLook) lookInList(failed!)
+  }
+
+  const button = uploading ? "Laddar upp bilden" : inList === "looking" ? "Tittar i listan"
+    : !activity && inList === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
+
 
   return (
     <div
@@ -51,26 +108,26 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
         const { form, type } = target as HTMLInputElement
         if (form && type !== "file") setDraft(read(new FormData(form)))
       }}
-      // The picture must be in place before it can be saved.
-      onSubmitCapture={(event) => { if (uploading) { event.preventDefault(); event.stopPropagation() } }}
+      onSubmitCapture={holdBack}
     >
       {isRestored && (
         <p className="activity-kept">
-          Här är det du skrev förut. <button type="button" className="link" onClick={forget(onRestart)}>Börja om</button>
+          Här är det du skrev förut. <button type="button" className="link" onClick={onRestart}>Börja om</button>
         </p>
       )}
       <Form
         action="/api/admin/events"
         method={activity ? "PUT" : "POST"}
-        button={uploading ? "Laddar upp bilden" : activity ? "Spara ändringen" : "Spara aktiviteten"}
+        button={button}
         values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
         timeout={20_000}
-        onDone={forget(onSaved)}
-        onFail={setFailed}
+        onDone={({ data }) => saved({ ...toPreview(draft)!, id: data.id as string }, false)}
+        onFail={lookInList}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
         <When draft={draft} initial={initial} />
-        <Field name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
+        {/* An address is wider than a phone, so the field can grow. A new line in it counts as a space. */}
+        <Field as="textarea" rows={2} name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
         <Field as="textarea" name="text" label="Text" hint="Vad får barnen göra? Vad ska de ta med?" required defaultValue={initial.text} />
         <Pictures draft={draft} onChoose={(image) => setDraft((now) => ({ ...now, image }))} uploading={uploading} setUploading={setUploading} />
         <fieldset className="activity-part">
@@ -81,7 +138,9 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
         <Preview draft={draft} />
       </Form>
       {failed && isSignedOut(failed) && <SignIn then="Kom sedan tillbaka hit och spara igen." />}
-      {failed?.status === 0 && !activity && <p>Titta i listan först. Aktiviteten kan ha blivit sparad ändå.</p>}
+      <div role="status">
+        {inList && <p key={inList} ref={showOnScreen} className="activity-in-list">{listTexts[inList][activity ? 1 : 0]}</p>}
+      </div>
     </div>
   )
 }
@@ -95,7 +154,7 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
   const endAtTime = !allDay && !(draft.end && draft.endTime)
 
   return (
-    <fieldset className="activity-part activity-when">
+    <fieldset className="activity-part form-when">
       <legend>När</legend>
       <label className="activity-check">
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
@@ -146,12 +205,7 @@ function Pictures({ draft, onChoose, uploading, setUploading }: PicturesProps) {
       <legend>Bild</legend>
       <div className="activity-pictures">
         {pictures.map(({ name, src }) => (
-          <label key={src}>
-            {/* The form's onInput does the change. */}
-            <input type="radio" name="image" value={src} checked={draft.image === src} readOnly className="visually-hidden" />
-            <span className="activity-picture">{src && <Image src={src} alt="" fill sizes="180px" />}</span>
-            {name}
-          </label>
+          <Picture key={src} name={name} src={src} isChosen={draft.image === src} onChoose={onChoose} />
         ))}
       </div>
       {canUpload && (
@@ -169,35 +223,77 @@ function Pictures({ draft, onChoose, uploading, setUploading }: PicturesProps) {
   )
 }
 
-/** The top of the activity's own page, full screen so that it gets the same size as for a visitor. */
+interface PictureProps {
+  name: string
+  src: string
+  isChosen: boolean
+  onChoose: (src: string) => void
+}
+
+/** Has its own onChange: React puts a choice that it isn't told about back at once, before the form's onInput hears of it. */
+export function Picture({ name, src, isChosen, onChoose }: PictureProps) {
+  return (
+    <label>
+      <input type="radio" name="image" value={src} checked={isChosen} onChange={() => onChoose(src)} className="visually-hidden" />
+      <span className="activity-picture">{src && <Image src={src} alt="" fill sizes="180px" />}</span>
+      {name}
+    </label>
+  )
+}
+
+/** The activity's own page, full screen so that it gets the same size as for a visitor. */
 function Preview({ draft }: { draft: Draft }) {
   const [isOpen, setOpen] = useState(false)
+  /** Said when someone tries what this page can't do. */
+  const [message, setMessage] = useState("")
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (isOpen) dialog.current?.showModal() }, [isOpen])
+  const opener = useRef<HTMLButtonElement>(null)
   const activity = toPreview(draft)
-  const { title, location, text, image, linkText, link } = draft
+
+  // A step of its own in the history, so that the phone's back button closes the preview and not the form under it.
+  useEffect(() => {
+    if (!isOpen) return
+    dialog.current?.showModal()
+    const back = () => {
+      flushSync(() => setOpen(false))
+      opener.current?.focus()
+    }
+    addEventListener("popstate", back)
+    return () => removeEventListener("popstate", back)
+  }, [isOpen])
+
+  function show() {
+    setMessage(activity ? "" : "Fyll i rätt dag och tid först. Sedan kan du se sidan.")
+    if (!activity) return
+    history.pushState({ form: history.state?.form }, "")
+    setOpen(true)
+  }
+
+  /** The map and the button can be tried, but nothing may leave the form or point to a page that doesn't exist yet. */
+  function press(event: MouseEvent) {
+    const pressed = (event.target as Element).closest("a, button")
+    if (!pressed) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (pressed.matches(".activity-head a, .activity-link a")) window.open((pressed as HTMLAnchorElement).href, "_blank", "noopener")
+    else setMessage("Det fungerar när aktiviteten är sparad.")
+  }
 
   return (
-    <>
-      <button type="button" className="link activity-show" onClick={() => setOpen(true)}>Visa hur sidan blir</button>
-      {isOpen && (
-        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => setOpen(false)}>
+    <div>
+      <button type="button" ref={opener} className="link activity-show" onClick={show}>Visa hur sidan blir</button>
+      <p role="status">{!isOpen && !activity && message}</p>
+      {isOpen && activity && (
+        <dialog ref={dialog} className="preview" aria-label="Så blir sidan" onClose={() => history.back()}>
           <div className="preview-top">
-            <p>Så blir sidan</p>
+            <p role="status">{message || "Så blir sidan"}</p>
             <button type="button" className="link" onClick={() => dialog.current?.close()}>Stäng</button>
           </div>
-          <PageHead
-            title={title || "Namn saknas"}
-            text={activity ? formatWhen(activity) : "Dag och tid saknas"}
-            photo={image ? { src: image, alt: adminPage.pictures.find(({ src }) => src === image)?.alt ?? "Aktivitetens bild" } : undefined}
-          />
-          <div className="text">
-            <p><strong>{location}</strong></p>
-            <p className="preview-text">{text}</p>
-            {link && linkText && <p><span className="btn btn-black"><span>{linkText}</span></span></p>}
+          <div onClickCapture={press}>
+            <ActivityArticle activity={activity} path="" />
           </div>
         </dialog>
       )}
-    </>
+    </div>
   )
 }
