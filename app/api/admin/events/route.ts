@@ -84,7 +84,7 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   return Object.keys(errors).length > 0 ? { errors } : { activity }
 }
 
-async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<unknown>, needsId: boolean) {
+async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id: string) => Promise<{ id: string }>, needsId: boolean) {
   const denied = await requireAdminAuth()
   if (denied) return denied
 
@@ -95,9 +95,9 @@ async function save(request: Request, write: (activity: Omit<Activity, 'id'>, id
   const result = readActivity(body)
   if ('errors' in result) return NextResponse.json({ error: 'Rätta fälten som är markerade.', errors: result.errors }, { status: 400 })
   try {
-    await write(result.activity, id)
+    const saved = await write(result.activity, id)
     revalidateTag('activities', 'max')
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, id: saved.id })
   } catch (error) {
     return failed(error)
   }

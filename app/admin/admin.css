@@ -10,6 +10,7 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .admin > .page-head .page-head-text { padding-bottom: 2rem; }
 .admin-signin { display: inline-block; padding-block: 0.35rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.5rem; }
+.admin-actions .btn-line[aria-disabled="true"] { color: var(--grey); }
 .page-head-text > .admin-first { margin-top: 1.25rem; }
 .page-head-text > .type-small { font-size: 1rem; }
 

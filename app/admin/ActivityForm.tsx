@@ -38,8 +38,8 @@ const showOnScreen = (element: HTMLElement | null) => element?.scrollIntoView({ 
 interface ActivityFormProps {
   /** Leave out for a new one. */
   activity?: Activity
-  /** Gets the activity from the list when the answer was lost and it turned out to be saved. */
-  onSaved: (found?: Activity) => void
+  /** `wasLost`: no yes came, but the activity is in the list. */
+  onSaved: (saved: Activity, wasLost: boolean) => void
   /** Fetches the list again and gives it, or nothing when that fails. */
   loadList: () => Promise<Activity[] | undefined>
   /** Wants to throw away what is written. The parent asks first, and then shows a fresh form. */
@@ -64,12 +64,12 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
   }, [draft, initial, key])
 
   const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
-  function saved(found?: Activity) {
+  function saved(item: Activity, wasLost: boolean) {
     const typed = sessionStorage.getItem(key)
     sessionStorage.removeItem(key)
     // What was typed after the save becomes a change that waits.
-    if (found && typed && !isSame(JSON.parse(typed), toDraft(found))) sessionStorage.setItem(storageKey(found), typed)
-    onSaved(found)
+    if (typed && !isSame(JSON.parse(typed), toDraft(item))) sessionStorage.setItem(storageKey(item), typed)
+    onSaved(item, wasLost)
   }
 
   /** A save can have worked although no yes came. Then a second save would give two of the same. */
@@ -83,7 +83,7 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
       const list = await loadList()
       if (!list) return setInList("unknown")
       const found = list.find((item) => (!activity || item.id === activity.id) && isSame(draft, toDraft(item)))
-      if (found) return saved(found)
+      if (found) return saved(found, true)
     }
     setInList("missing")
   }
@@ -121,7 +121,7 @@ export function ActivityForm({ activity, onSaved, loadList, onRestart }: Activit
         button={button}
         values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
         timeout={20_000}
-        onDone={() => saved()}
+        onDone={({ data }) => saved({ ...toPreview(draft)!, id: data.id as string }, false)}
         onFail={lookInList}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />

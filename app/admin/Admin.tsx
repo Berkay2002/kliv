@@ -45,6 +45,8 @@ export function Admin() {
   const [open, setOpen] = useState<Activity | typeof NEW | null>(null)
   const [question, setQuestion] = useState<Question | null>(null)
   const [notice, setNotice] = useState("")
+  /** The activity that was just saved. Google tells the site about it a little later, and only then can the mail be decided. */
+  const [latestSaved, setLatestSaved] = useState<{ activity: Activity; mail: "soon" | "ready" | "late" }>()
   /** Counted up to get a fresh form. */
   const [round, setRound] = useState(0)
   const noticeLine = useRef<HTMLParagraphElement>(null)
@@ -67,6 +69,7 @@ export function Admin() {
         if (kept && fresh.activities.some((item) => isSame(kept, toDraft(item)))) sessionStorage.removeItem(storageKey())
         isFirst.current = false
         setOverview(fresh)
+        setLatestSaved((now) => (now && fresh.activities.some(({ id, pending }) => pending && id === now.activity.id) ? { ...now, mail: "ready" } : now))
       }
     }
     return fresh?.activities
@@ -120,12 +123,18 @@ export function Admin() {
     else goTo(noticeLine.current)
   }
 
-  function saved(found?: Activity) {
+  function saved(activity: Activity, wasLost: boolean) {
     const isNew = !open || open === NEW
-    if (found) return finish(isNew ? "Aktiviteten sparades ändå. Den finns i listan." : "Ändringen sparades ändå.")
-    finish(!isNew ? "Ändringen är sparad." : subscribers ? "Sparat. Snart kommer frågan om prenumeranterna ska få ett mejl." : "Sparat.")
-    // Google tells the site about new activities a little later.
-    if (isNew) [5, 20, 60].forEach((seconds) => setTimeout(load, seconds * 1000))
+    finish(
+      isNew ? (wasLost ? "Aktiviteten sparades ändå. Den finns i listan." : "Aktiviteten är sparad.")
+      : wasLost ? "Ändringen sparades ändå." : "Ändringen är sparad.",
+    )
+    if (!isNew || !subscribers) return
+    setLatestSaved({ activity, mail: "soon" })
+    ;[5, 20, 60].forEach((seconds) => setTimeout(async () => {
+      await load()
+      if (seconds === 60) setLatestSaved((now) => (now?.activity.id === activity.id && now.mail === "soon" ? { ...now, mail: "late" } : now))
+    }, seconds * 1000))
   }
 
   const decide = (id: string, send: boolean) => () => sendForm("/api/admin/notify", { id, send }, "POST", 65_000)
@@ -168,6 +177,7 @@ export function Admin() {
     run: () => sendForm(`/api/admin/events?id=${encodeURIComponent(activity.id)}`, undefined, "DELETE", 20_000),
     onDone: () => {
       sessionStorage.removeItem(storageKey(activity))
+      setLatestSaved((now) => (now?.activity.id === activity.id ? undefined : now))
       finish(`”${activity.title}” är borttagen.`)
     },
   })
@@ -187,6 +197,11 @@ export function Admin() {
 
   const { activities = [], subscribers = null } = overview ?? {}
   const waiting = subscribers ? activities.filter(({ pending, mailed }) => pending && mailed < subscribers) : []
+  // Its question stands in its place from the start, so that nothing moves under a finger when it can be answered.
+  if (latestSaved && latestSaved.mail !== "ready") {
+    waiting.push(activities.find(({ id }) => id === latestSaved.activity.id) ?? { ...latestSaved.activity, pending: false, mailed: 0 })
+    waiting.sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+  }
   const [first] = waiting
   const isFormShown = overview && (open || isWide)
   const isListShown = isWide || !open
@@ -200,7 +215,7 @@ export function Admin() {
       <p ref={noticeLine} role="status" tabIndex={-1} className="admin-notice">{notice}</p>
 
       {isListShown && (
-        <Head {...{ overview, problem, first, more: waiting.length - 1, load }}
+        <Head {...{ overview, problem, first, more: waiting.length - 1, load }} mail={first && first.id === latestSaved?.activity.id ? latestSaved.mail : undefined}
           onSend={() => askToSend(first, subscribers!)} onSkip={() => askToSkip(first, subscribers!)} />
       )}
 
@@ -275,12 +290,14 @@ interface HeadProps {
   /** The first activity that waits for a decision, and how many wait after it. */
   first?: Listed
   more: number
+  /** Whether the question can be answered yet, when the activity was saved just now. */
+  mail?: "soon" | "ready" | "late"
   load: () => void
   onSend: () => void
   onSkip: () => void
 }
 
-function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProps) {
+function Head({ overview, problem, first, more, mail, load, onSend, onSkip }: HeadProps) {
   if (!overview) {
     if (!problem) return <PageHead title="Hämtar aktiviteterna" />
     if (isSignedOut(problem)) return <PageHead title="Du är utloggad"><p><a className="admin-signin" href="/admin">Logga in igen</a></p></PageHead>
@@ -292,6 +309,7 @@ function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProp
   }
 
   const { subscribers } = overview
+  const isTooEarly = mail && mail !== "ready"
   if (!first || !subscribers) {
     return (
       <PageHead
@@ -312,9 +330,10 @@ function Head({ overview, problem, first, more, load, onSend, onSkip }: HeadProp
         <p>{first.location}</p>
       </div>
       <div className="admin-actions">
-        <button type="button" className="btn btn-black" onClick={onSend}><span>{first.mailed ? "Skicka till resten" : "Skicka mejl"}</span></button>
-        <button type="button" className="btn btn-line" onClick={onSkip}><span>{first.mailed ? "Skicka inte fler" : "Skicka inte"}</span></button>
+        <button type="button" className="btn btn-black" aria-disabled={isTooEarly} onClick={isTooEarly ? undefined : onSend}><span>{first.mailed ? "Skicka till resten" : "Skicka mejl"}</span></button>
+        <button type="button" className="btn btn-line" aria-disabled={isTooEarly} onClick={isTooEarly ? undefined : onSkip}><span>{first.mailed ? "Skicka inte fler" : "Skicka inte"}</span></button>
       </div>
+      {mail && <p role="status" className="type-small">{mail === "ready" ? "Nu kan du svara." : mail === "soon" ? "Du kan svara om en liten stund." : "Det dröjer. Ladda om sidan senare."}</p>}
       {more > 0 && <p className="type-small">{more === 1 ? "En aktivitet till väntar" : `${more} aktiviteter till väntar`} på svar efter den här.</p>}
     </PageHead>
   )

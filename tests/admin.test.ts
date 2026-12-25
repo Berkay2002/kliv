@@ -80,7 +80,7 @@ describe('the pictures', () => {
 })
 
 describe('saving an activity', () => {
-  beforeEach(() => createEvent.mockReset())
+  beforeEach(() => createEvent.mockReset().mockResolvedValue({ id: 'ny1' }))
   const save = async (fields: object) => {
     const { POST } = await import('@/app/api/admin/events/route')
     const response = await POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ ...rest, allDay: true, start: '2099-03-01', ...fields }) }))
