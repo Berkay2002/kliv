@@ -202,7 +202,7 @@
 
 /* ---------- 4. The trainer: the high point of the lower half ---------- */
 .trainer { padding-block: 3.5rem 0; }
-.trainer p { margin-top: 0.75rem; text-wrap: pretty; }
+.trainer p { margin-top: 0.75rem; text-wrap: balance; }
 
 @container page (min-width: 48rem) {
   /* The photo gives way to a name that needs more room. */
