@@ -143,7 +143,7 @@ export const homePage = {
     secondary: { label: "Lovaktiviteter", href: "/lovaktiviteter" },
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",
-    imagePortrait: "/images/judo/judo-rad-staende.webp",
+    imagePortrait: "/images/judo/judo-rad-mobil.webp",
     imageAlt: "Barn i judodräkt står på rad framför tränaren.",
   },
 

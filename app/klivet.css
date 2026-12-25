@@ -80,7 +80,7 @@ a, button { touch-action: manipulation; }
 
 .lank {
   display: inline-block;
-  padding-block: 0.5rem;
+  padding-block: 0.6rem;
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -116,10 +116,9 @@ a, button { touch-action: manipulation; }
 @media (min-width: 768px) {
   .huvud-meny { display: none; }
   .huvud { gap: 2.25rem; }
-  .huvud-nav { display: flex; gap: 2.25rem; margin-left: auto; font-size: 1.125rem; font-weight: 600; }
+  .huvud-nav { display: flex; gap: 2.25rem; margin-left: 0.75rem; font-size: 1.125rem; font-weight: 600; }
   .huvud-nav a { padding-block: 0.75rem; text-underline-offset: 0.4em; text-decoration-thickness: 3px; }
   .huvud-nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--rod); }
-  .huvud-prova { margin-left: 0; }
 }
 @media (min-width: 1024px) {
   .huvud-logo svg { height: 3.5rem; }
@@ -201,11 +200,11 @@ a, button { touch-action: manipulation; }
 .fonster {
   --snedd: calc(var(--w) * var(--tan));
   position: relative;
-  width: calc(var(--w) + var(--g));
+  width: calc(var(--w) + var(--g) + 1px);
   height: var(--l);
   overflow: hidden;
-  background: var(--papper);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1rem), var(--w) calc(100% - 1rem), var(--w) 100%, 0 calc(100% - var(--snedd)));
+  background: linear-gradient(var(--papper) calc(100% - 7rem), transparent calc(100% - 2rem));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--w) 100%, 0 calc(100% - var(--snedd)));
 }
 /* The bars stand in front of the paper. The shadow is a blurred copy of the foot that takes the same steps. */
 .skugga { position: absolute; top: 0; left: 0; width: var(--w); height: var(--l); }
@@ -219,7 +218,7 @@ a, button { touch-action: manipulation; }
   transform-origin: 100% 100%;
   filter: blur(12px);
 }
-.motvikt { position: absolute; inset: 0 var(--g) 0 0; overflow: hidden; background: var(--matta); }
+.motvikt { position: absolute; inset: 0 calc(var(--g) + 1px) 0 0; overflow: hidden; background: var(--matta); }
 .stolpe img {
   position: absolute !important;
   top: 0;
@@ -287,6 +286,7 @@ a, button { touch-action: manipulation; }
 .hero-knappar { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
 /* A covered button must show when someone reaches it with the keyboard. */
 .hero-text:has(:focus-visible) { z-index: 3; }
+.hero-text:has(:focus-visible) :is(h1 span, .hero-fakta > *, .knapp-linje) { width: fit-content; background: var(--papper); }
 .hero-trygg { position: relative; z-index: 3; align-self: end; padding: 0 var(--kant) 1.75rem; }
 .hero-trygg .stor { max-width: 15ch; margin-bottom: 0.5rem; font-size: clamp(2.125rem, 4vw, 4rem); }
 
@@ -302,13 +302,14 @@ a, button { touch-action: manipulation; }
     --f: min(9.2vw, 17svh);
     --texthojd: calc(var(--rad) * 3 + 14.5rem);
   }
-  .hero .stolpe { --l: calc(100cqh + var(--w) * var(--tan)); }
+  /* 102% puts every face in the front row inside a bar, not in a gap. */
+  .hero .stolpe { --l: calc(100cqh + var(--w) * var(--tan)); --bredd: 102cqw; }
   .hero .stolpe:nth-child(n + 5) { display: block; }
   .hero .stolpe:nth-child(1), .hero .stolpe:nth-child(3), .hero .stolpe:nth-child(5) { --fore: 0.38; }
   .hero .stolpe:nth-child(4) { --fore: 0; }
   .hero-fakta { font-size: 1.375rem; line-height: 1.875rem; margin-top: 1.25rem; }
   .hero-knappar { margin-top: 1.5rem; }
-  .hero-trygg { padding-bottom: 3rem; }
+  .hero-trygg { padding-bottom: 3rem; font-size: 1.375rem; }
 }
 
 /* ---------- 2. Judo ---------- */
@@ -489,7 +490,7 @@ a, button { touch-action: manipulation; }
 .fot-text { display: grid; gap: 1.5rem; }
 .fot-namn { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; }
 .fot address { font-style: normal; }
-.fot a { display: inline-block; padding-block: 0.4rem; text-decoration: underline; text-underline-offset: 0.25em; }
+.fot a { display: inline-block; padding-block: 0.55rem; text-decoration: underline; text-underline-offset: 0.25em; }
 .fot-org { color: #b8b8b8; font-size: 1rem; }
 @media (min-width: 768px) {
   .fot { grid-template-columns: 34vw 1fr; align-items: end; gap: 3rem 6vw; padding-top: 6rem; }
