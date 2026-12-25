@@ -394,6 +394,7 @@ body:has(.first-training) .header-trial { visibility: hidden; }
 /* ---------- Forms (components/Form.tsx, components/Field.tsx) ---------- */
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; max-width: 34rem; }
 .form > .btn { justify-self: start; }
+.field, .field :is(input, textarea, select) { scroll-margin-bottom: 2rem; }
 .field label { display: block; font-weight: 700; }
 .field-hint { color: var(--grey); font-size: 1rem; font-weight: 400; }
 .field-error { display: flex; gap: 0.5rem; margin-top: 0.25rem; font-weight: 700; }
