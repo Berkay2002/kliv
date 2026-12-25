@@ -1,5 +1,6 @@
 import { isEmailAddress } from '@/lib/email'
-import { HONEYPOT, readForm } from '@/lib/forms'
+import { readForm } from '@/lib/forms'
+import { HONEYPOT } from '@/lib/honeypot'
 import { addSubscriber } from '@/lib/subscribers'
 
 const THANKS = 'Tack! Vi mejlar dig när det finns en ny aktivitet.'

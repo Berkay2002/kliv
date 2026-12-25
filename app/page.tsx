@@ -1,13 +1,19 @@
 import Image, { getImageProps } from "next/image"
 import Link from "next/link"
 import type { CSSProperties } from "react"
-import { homePage } from "@/config/content"
-import { Fonster } from "@/components/klivet/Fonster"
-import { KlivFallback } from "@/components/klivet/KlivFallback"
-import { MejlForm } from "@/components/klivet/MejlForm"
-import { Vecka } from "@/components/klivet/Vecka"
+import { homePage, judoFacts, organizationInfo, trial } from "@/config/content"
+import { JsonLd } from "@/components/JsonLd"
+import { PhotoBars, Window } from "@/components/PhotoBars"
+import { SignupForm } from "@/components/SignupForm"
+import { Week } from "@/components/Week"
+import { pageMetadata } from "@/lib/metadata"
+import { clubData } from "@/lib/structured-data"
+import "./home.css"
 
-const { hero, safety, judo, trainer, firstTime, holiday } = homePage
+const { search, hero, safety, judo, trainer, firstTime, holiday } = homePage
+const { address, mapLink } = organizationInfo
+
+export const metadata = pageMetadata({ ...search, path: "/" })
 
 const i = (index: number) => ({ "--i": index }) as CSSProperties
 
@@ -19,6 +25,7 @@ const SAMPLE_ACTIVITY = {
   time: "10.00–15.00",
   place: "Kärsbyhallen, Norsborg",
 }
+const SAMPLE_HOLIDAY = "Nästa lov är sportlovet, 1–5 mars."
 
 function HeroPhoto() {
   const wide = getImageProps({ src: hero.image, alt: "", fill: true, sizes: "max(100vw, 134svh)", quality: 75 }).props
@@ -26,7 +33,6 @@ function HeroPhoto() {
   return (
     <picture>
       <source media="(max-width: 767px)" srcSet={tall.srcSet} sizes={tall.sizes} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="async" />
     </picture>
   )
@@ -36,58 +42,52 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const activity = (await searchParams).tomt === "1" ? null : SAMPLE_ACTIVITY
 
   return (
-    <div className="klivet">
-      <KlivFallback />
+    <>
+      <JsonLd data={clubData} />
 
-      <section className="hero" data-kliv="">
-        <div className="hero-scen" role="img" aria-label={hero.imageAlt}>
-          {[0, 1, 2, 3, 4, 5].map((n) => (
-            <div key={n} className="stolpe" style={i(n)}>
-              <Fonster>
-                <HeroPhoto />
-              </Fonster>
-            </div>
-          ))}
-        </div>
+      <section className="hero" data-step="">
+        <PhotoBars count={6} alt={hero.alt} className="hero-stage">
+          <HeroPhoto />
+        </PhotoBars>
         <div className="hero-text">
           <h1>
             {hero.titleLines.map((line) => (
               <span key={line}>{line} </span>
             ))}
           </h1>
-          <p className="hero-fakta">
-            <strong>{hero.when}</strong>
+          <p className="hero-facts">
+            <strong>{judoFacts.days} {judoFacts.time}</strong>
             <span>{hero.where}</span>
             <span>{hero.free}</span>
           </p>
-          <div className="hero-knappar">
-            <Link href={hero.primary.href} className="knapp knapp-rod">
-              <span>{hero.primary.label}</span>
+          <div className="hero-actions">
+            <Link href={trial.href} className="btn btn-red">
+              <span>{trial.label}</span>
             </Link>
-            <Link href={hero.secondary.href} className="knapp knapp-linje">
+            <Link href={hero.secondary.href} className="btn btn-line">
               <span>{hero.secondary.label}</span>
             </Link>
           </div>
         </div>
-        <div className="hero-trygg">
-          <p className="stor">{safety.title}</p>
+        <div className="hero-safety">
+          <p className="type-large">{safety.title}</p>
           <p>{safety.text}</p>
         </div>
       </section>
 
-      <section className="judo" id="judo" data-kliv="">
-        <Vecka days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="judo-vecka">
-          <div className="judo-fakta">
+      <section className="judo" id="judo" data-step="">
+        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="judo-week">
+          <div className="judo-facts">
             <h2>
-              {judo.day} <span>{judo.time}</span>
+              {judoFacts.days} <span>{judoFacts.time}</span>
             </h2>
-            <address className="judo-plats">
-              <p className="mellan">{judo.venue}</p>
-              <p>{judo.address}</p>
+            <address className="judo-place">
+              <p className="type-medium">{address.hall}</p>
+              <p>{address.street}, {address.city}</p>
               <p>{judo.walk}</p>
-              <a href={judo.map.href} className="lank">{judo.map.label}</a>
+              <a href={mapLink} className="link">{judo.map}</a>
             </address>
-            <dl className="judo-pris">
+            <dl className="judo-prices">
               {judo.prices.map((price) => (
                 <div key={price.amount}>
                   <dt>{price.amount}</dt>
@@ -96,64 +96,58 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
               ))}
             </dl>
           </div>
-        </Vecka>
-        <p className="stor judo-fritt">
+        </Week>
+        <p className="type-large judo-freedom">
           {judo.freedom.map((line) => (
             <span key={line}>{line} </span>
           ))}
         </p>
       </section>
 
-      <section className="tranare" data-kliv="">
-        <div className="tranare-bild" role="img" aria-label={trainer.imageAlt}>
-          {[0, 1, 2].map((n) => (
-            <div key={n} className="stolpe" style={i(n)}>
-              <Fonster>
-                  <Image src={trainer.image} alt="" fill sizes="(max-width: 767px) 120vw, 50vw" />
-                </Fonster>
-            </div>
-          ))}
-        </div>
-        <div className="tranare-text">
-          <h2 className="jatte">
+      <section className="trainer" data-step="">
+        <PhotoBars count={3} alt={trainer.alt} className="trainer-photo">
+          <Image src={trainer.image} alt="" fill sizes="(max-width: 767px) 120vw, 50vw" />
+        </PhotoBars>
+        <div className="trainer-text">
+          <h2 className="type-huge">
             {trainer.nameLines.map((line) => (
               <span key={line}>{line} </span>
             ))}
           </h2>
-          <p className="mellan">{trainer.role}</p>
+          <p className="type-medium">{trainer.role}</p>
           {trainer.text.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>
       </section>
 
-      <section className="forsta" data-kliv="">
-        <h2 className="rubrik">{firstTime.title}</h2>
-        <ol className="forsta-steg">
+      <section className="first" data-step="">
+        <h2 className="type-title">{firstTime.title}</h2>
+        <ol className="first-steps">
           {firstTime.steps.map((step, n) => (
             <li key={step.title} style={i(n)}>
-              <span className="forsta-stolpe" aria-hidden="true">
+              <span className="first-bar" aria-hidden="true">
                 <i />
                 <span>{n + 1}</span>
               </span>
               <div>
-                <h3 className="mellan">{step.title}</h3>
+                <h3 className="type-medium">{step.title}</h3>
                 <p>{step.text}</p>
               </div>
             </li>
           ))}
         </ol>
-        <Link href={hero.primary.href} className="knapp knapp-rod forsta-knapp">
-          <span>{hero.primary.label}</span>
+        <Link href={trial.href} className="btn btn-red first-action">
+          <span>{trial.label}</span>
         </Link>
       </section>
 
-      <section className="lov" id="lov" data-kliv="">
-        <div className="lov-scen">
-          <ul className="lov-stolpar">
+      <section className="holiday" id="lov" data-step="">
+        <div className="holiday-stage">
+          <ul className="holiday-bars">
             {holiday.sports.map((sport, n) => (
-              <li key={sport.name} className="lov-stolpe" style={{ ...i(n), "--k": n % 3 } as CSSProperties}>
-                <Fonster>
+              <li key={sport.name} className="holiday-bar" style={{ ...i(n), "--col": n % 3 } as CSSProperties}>
+                <Window>
                   <Image
                     src={sport.image}
                     alt={sport.alt}
@@ -161,12 +155,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
                     sizes={sport.image.includes("Landscape") ? "(max-width: 1023px) 190vw, 80vw" : "(max-width: 1023px) 85vw, 36vw"}
                     style={{ objectPosition: sport.focus }}
                   />
-                </Fonster>
-                <span className="lov-namn">{sport.name}</span>
+                </Window>
+                <span className="holiday-name">{sport.name}</span>
               </li>
             ))}
           </ul>
-          <h2 className="jatte lov-rubrik">
+          <h2 className="type-huge holiday-title">
             {holiday.titleLines.map((line) => (
               <span key={line}>{line} </span>
             ))}
@@ -174,48 +168,48 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         </div>
       </section>
 
-      <section className="nasta" data-kliv="">
-        <div className="nasta-om">
-          <p className="stor nasta-intro">{holiday.text}</p>
-          <div className="nasta-ledare">
-            <p className="stor">{holiday.leaders}</p>
+      <section className="next" data-step="">
+        <div className="next-about">
+          <p className="type-large next-intro">{holiday.text}</p>
+          <div className="next-leaders">
+            <p className="type-large">{holiday.leaders}</p>
             <p>{holiday.noDemands}</p>
           </div>
-          <div className="stolpe ledare-stolpe" style={i(0)}>
-            <Fonster>
-                <Image src={holiday.leaderImage} alt={holiday.leaderAlt} fill sizes="(max-width: 767px) 170vw, 65vw" />
-              </Fonster>
+          <div className="bar leader-bar" style={i(0)}>
+            <Window>
+              <Image src={holiday.leaderImage} alt={holiday.leaderAlt} fill sizes="(max-width: 767px) 170vw, 65vw" />
+            </Window>
           </div>
         </div>
-        <div className="nasta-aktivitet">
-          <Vecka days={["mån 1", "tis 2", "ons 3", "tor 4", "fre 5"]} active={activity?.weekday} className="nasta-vecka" />
-          <div className="nasta-text">
+        <div className="next-activity">
+          <Week days={["mån 1", "tis 2", "ons 3", "tor 4", "fre 5"]} active={activity?.weekday} className="next-week" />
+          <div className="next-text">
             {activity ? (
               <>
-                <h3 className="rubrik">
+                <h3 className="type-title">
                   {holiday.nextTitle} {activity.date}
                 </h3>
-                <p className="mellan">
+                <p className="type-medium">
                   {activity.title}, {activity.time}
                 </p>
                 <p>{activity.place}</p>
-                <p className="exempel">Exempel. Inte en riktig aktivitet.</p>
+                <p className="type-small">Exempel. Inte en riktig aktivitet.</p>
               </>
             ) : (
               <>
-                <h3 className="rubrik">{holiday.emptyTitle}</h3>
-                <p className="mellan">
-                  Nästa lov är {holiday.nextBreak.name}, {holiday.nextBreak.dates}.
+                <h3 className="type-title">{holiday.emptyTitle}</h3>
+                <p className="type-medium">
+                  {SAMPLE_HOLIDAY}
                 </p>
               </>
             )}
-            <Link href={holiday.all.href} className="lank">
+            <Link href={holiday.all.href} className="link">
               {holiday.all.label}
             </Link>
           </div>
-          <MejlForm />
+          <SignupForm />
         </div>
       </section>
-    </div>
+    </>
   )
 }
