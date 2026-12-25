@@ -20,13 +20,15 @@ const contentSecurityPolicy = [
 
 const list = entries => Object.entries(entries).map(([key, value]) => ({ key, value }))
 
+const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+
 /** @type {import('next').NextConfig} */
 module.exports = {
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
-    // Pictures that the administrator uploads.
-    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+    // Pictures that the administrator uploads, and nobody else's. The same as isAllowedImage() in lib/activities.ts.
+    remotePatterns: cloud ? [{ protocol: 'https', hostname: 'res.cloudinary.com', pathname: `/${cloud}/image/upload/**` }] : [],
   },
   // Addresses from before 2027, in bookmarks, search engines, shared links and phones.
   redirects: async () =>

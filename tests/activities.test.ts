@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto'
+import { hasRemoteMatch } from 'next/dist/shared/lib/match-remote-pattern'
 import { describe, expect, it, vi } from 'vitest'
 import { formatDays, formatDescription, formatTime, getActivities, parseDescription, toActivity, toCalendarEvent } from '@/lib/activities'
 import { listEvents } from '@/lib/google'
@@ -29,6 +30,20 @@ describe('the description of a calendar event', () => {
     expect([link, image]).toEqual(['', ''])
     expect(['//evil.example', '/\\evil.example'].map(url => parseDescription(`ctaLink: ${url}\ncontent: x`).link)).toEqual(['', ''])
   })
+})
+
+it.each([
+  ['kliv', ['https://res.cloudinary.com/kliv/image/upload/v1/a.jpg']],
+  ['', []],
+])('only pictures of the club are shown, and only they use our image service, when the cloud is "%s"', async (cloud, allowed) => {
+  vi.stubEnv('NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME', cloud)
+  vi.resetModules()
+  const { images } = (await import('../next.config.js')).default
+  const { isAllowedImage } = await import('@/lib/activities')
+  const pictures = ['kliv/image/upload/v1/a.jpg', 'kliv/image/fetch/https://evil.example/a.jpg', 'someone/image/upload/v1/a.jpg', 'kliv2/image/upload/a.jpg'].map(path => `https://res.cloudinary.com/${path}`)
+  expect(pictures.filter(isAllowedImage)).toEqual(allowed)
+  expect(pictures.filter(url => hasRemoteMatch([], images!.remotePatterns!, new URL(url)))).toEqual(allowed)
+  expect(isAllowedImage('/images/events/hostlov.webp')).toBe(true)
 })
 
 describe('dates', () => {
