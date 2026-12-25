@@ -8,7 +8,7 @@ import { PageHead } from "@/components/PageHead"
 import { holidayPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { sendForm, type Answer } from "@/lib/send-form"
-import { ActivityForm, forgetDraft, keptDraft, newId, SAVE_MS, storageKey, type SaveState } from "./ActivityForm"
+import { ActivityForm, forgetDraft, isBusy, keptDraft, newId, SAVE_MS, storageKey, type SaveState } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
 import { formatWhen, isSame, toDraft, toPreview, type Draft } from "./draft"
 import { followHistory, holdPage, openLayer } from "./layers"
@@ -18,7 +18,6 @@ const NEW = "ny"
 type Listed = AdminOverview["activities"][number]
 /** One day of a weekly activity. Google names each day after the series. */
 const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
-const isBusy = (state?: SaveState) => state === "saving" || state === "looking"
 /** After the name of the activity, or "Ändringen". */
 const soFar = (state?: SaveState) =>
   state === "saving" ? "sparas nu." : state === "looking" ? "kan vara sparad. Vi tittar i listan."
@@ -197,6 +196,7 @@ export function Admin() {
 
   // After the page was loaded again in the middle of a save, and when the list can be read again.
   const lookForUnanswered = useEffectEvent(() => {
+    if (question) return // It can be about throwing that text away.
     for (const activity of [undefined, ...overview!.activities]) {
       if (!sessionStorage.getItem(startKey(activity)) || isBusy(saves[storageKey(activity)])) continue
       // A change without a draft is in the list already.
