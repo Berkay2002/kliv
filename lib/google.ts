@@ -1,4 +1,5 @@
 import { createHmac, createSign, randomUUID } from 'node:crypto'
+import { siteUrl } from './site'
 
 /**
  * The few Google Calendar calls the site needs, over plain fetch.
@@ -10,6 +11,13 @@ const TIMEOUT_MS = 8000
 /** Shorter, because someone waits for a page, and Next.js tries twice before it shows the error page. */
 const PAGE_TIMEOUT_MS = 4000
 
+/** A whole day has `date`, a fixed time has `dateTime`. When an event is changed, null removes the other one. */
+interface EventTime {
+  date?: string | null
+  dateTime?: string | null
+  timeZone?: string
+}
+
 /** The parts of a Google Calendar event that the site reads or writes. */
 export interface CalendarEvent {
   id: string
@@ -18,8 +26,8 @@ export interface CalendarEvent {
   description?: string
   location?: string
   created?: string
-  start?: { date?: string; dateTime?: string; timeZone?: string }
-  end?: { date?: string; dateTime?: string; timeZone?: string }
+  start?: EventTime
+  end?: EventTime
 }
 
 /** Each day of a weekly event has its own id, `<series>_20270301T163000Z`. This gives the id they share. */
@@ -105,13 +113,11 @@ async function asServiceAccount<T>(method: string, url: string, body?: object): 
   )
 }
 
-/** Upcoming events straight from the calendar, for the administrator. */
-export async function listEvents(filter: { updatedMin?: Date } = {}): Promise<CalendarEvent[]> {
+/** Upcoming events straight from the calendar, for the administrator and the webhook. */
+export async function listEvents(): Promise<CalendarEvent[]> {
   const query = new URLSearchParams({
-    timeMin: new Date().toISOString(), timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', maxResults: '250',
+    timeMin: new Date().toISOString(), timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
   })
-  if (filter.updatedMin) query.set('updatedMin', filter.updatedMin.toISOString())
-  else query.set('orderBy', 'startTime')
   return (await asServiceAccount<{ items?: CalendarEvent[] }>('GET', `${eventsUrl()}?${query}`)).items ?? []
 }
 
@@ -134,7 +140,8 @@ export function calendarWebhookToken(): string | undefined {
 
 /** Asks Google to call our webhook when the calendar changes. A watch lives for a week at most. */
 export async function watchCalendar(): Promise<{ expiration: string }> {
-  const address = process.env.GOOGLE_WEBHOOK_URL ?? `${setting('NEXT_PUBLIC_SITE_URL')}/api/google-calendar-webhook`
+  // An empty line in the settings, as in .env.example, counts as missing.
+  const address = process.env.GOOGLE_WEBHOOK_URL || `${siteUrl}/api/google-calendar-webhook`
   return asServiceAccount('POST', eventsUrl('/watch'), {
     id: randomUUID(),
     type: 'web_hook',

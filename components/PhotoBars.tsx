@@ -23,7 +23,7 @@ export function PhotoBars({ count, alt, className, children }: PhotoBarsProps) {
 }
 
 /** The inside of a bar: its shadow, the window that steps, and the photo that stands still behind it. */
-export function Window({ children }: { children: ReactNode }) {
+function Window({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="shadow" />

@@ -4,7 +4,7 @@ import { createFakeRedis } from './fake-redis'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
 vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail, close() {} }) } }))
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
 vi.mock('next/server', async original => ({
   ...(await original<typeof import('next/server')>()),
@@ -36,14 +36,15 @@ vi.stubGlobal('fetch', vi.fn(async (url: string | URL) =>
 const { POST: notify } = await import('@/app/api/admin/notify/route')
 const { GET: overview } = await import('@/app/api/admin/events/route')
 const { POST: webhook } = await import('@/app/api/google-calendar-webhook/route')
+const { POST: signUp } = await import('@/app/api/subscribers/route')
 const { GET: openLink, POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
 const { calendarWebhookToken } = await import('@/lib/google')
 const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers, unsubscribe: unsubscribeToken } = await import('@/lib/subscribers')
 
 const post = (body: unknown, headers = {}) =>
   new Request('https://example.com/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } })
-const calendarChanged = async () => {
-  const response = await webhook(post({}, { 'X-Goog-Channel-Token': calendarWebhookToken(), 'X-Goog-Resource-State': 'exists' }))
+const calendarChanged = async (state = 'exists') => {
+  const response = await webhook(post({}, { 'X-Goog-Channel-Token': calendarWebhookToken(), 'X-Goog-Resource-State': state }))
   await Promise.all(mocks.after.splice(0))
   return response
 }
@@ -138,12 +139,62 @@ describe('a new event in the calendar', () => {
     expect((await getPendingEventIds()).has('sportlov')).toBe(true)
   })
 
+  it('is found when a new watch begins, if the last one was down when it was made', async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    calendar.events = [{ ...event, created: daysAgo(6) }, { ...event, id: 'old', created: daysAgo(30) }]
+    await calendarChanged('sync')
+    await calendarChanged('sync')
+    expect([...(await getPendingEventIds())]).toEqual(['sportlov'])
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+  })
+
   it('is one question for a whole weekly series', async () => {
     calendar.events = ['20990301', '20990308'].map(day => ({ ...event, id: `serie_${day}` }))
     await calendarChanged()
     expect([...(await getPendingEventIds())]).toEqual(['serie'])
     expect((await notify(post({ id: 'serie_20990301', send: false }))).status).toBe(200)
     expect(await getPendingEventIds()).toEqual(new Set())
+  })
+})
+
+describe('a sign-up', () => {
+  const send = async (email: string) => {
+    const response = await signUp(post({ email }))
+    const answer = [response.status, (await response.json()).message]
+    await Promise.all(mocks.after.splice(0))
+    return answer
+  }
+
+  it('welcomes a new address once, with a way out for someone who never asked', async () => {
+    const first = await send('New@example.com')
+    expect(await send('new@example.com')).toEqual(first)
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+    const mail = mocks.sendMail.mock.calls[0][0]
+    const { token } = (await getSubscribers()).find(({ email }) => email === 'new@example.com')!
+    expect(mail.to.address).toBe('new@example.com')
+    expect(mail.text).toContain(`Var det inte du? Avsluta här: https://www.klivif.se/avsluta?token=${token}`)
+    expect(mail.html).toContain(`/avsluta?token=${token}`)
+    expect(mail.headers['List-Unsubscribe']).toContain(token)
+    expect((await unsubscribe(post({ token }))).status).toBe(200)
+    expect(await countSubscribers()).toBe(2)
+  })
+
+  it('counts at once, also when the mail server is slow or down', async () => {
+    mocks.sendMail.mockImplementation(() => new Promise(() => {}))
+    expect((await signUp(post({ email: 'slow@example.com' }))).status).toBe(200)
+    mocks.after.length = 0
+    mocks.sendMail.mockRejectedValue(new Error('no server'))
+    expect((await send('down@example.com'))[0]).toBe(200)
+    expect(await countSubscribers()).toBe(4)
+  })
+})
+
+describe('a robot that signs up many strangers', () => {
+  it('soon gets no more mails out, but everyone is on the list and can leave with the next mail', async () => {
+    for (let n = 0; n < 40; n++) await signUp(post({ email: `victim+${n}@example.com` }))
+    await Promise.all(mocks.after.splice(0))
+    expect(mocks.sendMail).toHaveBeenCalledTimes(30)
+    expect(await countSubscribers()).toBe(42)
   })
 })
 

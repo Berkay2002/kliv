@@ -89,8 +89,8 @@ export function toCalendarEvent(activity: Omit<Activity, 'id'>): Omit<CalendarEv
   // null tells Google to drop the other kind of date when an event changes between whole day and fixed time.
   const moment = (value: string) =>
     activity.allDay
-      ? { date: value, dateTime: null as unknown as undefined }
-      : { dateTime: value, date: null as unknown as undefined, timeZone: TIME_ZONE }
+      ? { date: value, dateTime: null }
+      : { dateTime: value, date: null, timeZone: TIME_ZONE }
   return {
     summary: activity.title,
     location: activity.location,
