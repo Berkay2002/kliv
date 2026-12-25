@@ -7,9 +7,10 @@ export function Footer() {
   return (
     <footer className="footer" data-step="">
       <Logo className="footer-logo" />
+      {/* No prefetch: the footer is on every page, and few who see it follow a link. */}
       <nav id="sidor" className="footer-pages" aria-label="Sidor">
         <ul>
-          {navigation.map((item) => <li key={item.href}><Link href={item.href}>{item.name}</Link></li>)}
+          {navigation.map((item) => <li key={item.href}><Link href={item.href} prefetch={false}>{item.name}</Link></li>)}
         </ul>
       </nav>
       <div className="footer-facts">
@@ -28,7 +29,7 @@ export function Footer() {
         <ul>
           <li><a href={socialMedia.instagram}>Instagram</a></li>
           <li><a href={socialMedia.facebook}>Facebook</a></li>
-          {footer.links.map((item) => <li key={item.href}><Link href={item.href}>{item.name}</Link></li>)}
+          {footer.links.map((item) => <li key={item.href}><Link href={item.href} prefetch={false}>{item.name}</Link></li>)}
         </ul>
       </div>
     </footer>
