@@ -85,8 +85,8 @@ export const trial = {
 
 // Menyn högst upp och längst ner
 export const navigation = [
-  { name: "Judo", href: "/judo" },
   { name: "Lovaktiviteter", href: "/lovaktiviteter" },
+  { name: "Judo", href: "/judo" },
   { name: "Kontakta oss", href: "/kontakta-oss" },
 ];
 
@@ -97,31 +97,28 @@ export const navigation = [
 export const homePage = {
   // Rubrik och text i sökmotorer
   search: {
-    title: "Judo för barn 7–12 år i Norsborg, Botkyrka",
-    description: "Kliv IF har judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis. På loven har vi gratis lovaktiviteter.",
+    title: "Idrott för barn i Norsborg och Botkyrka",
+    description: "Kliv IF har gratis lovaktiviteter på skolloven och judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis.",
     // Visas i stället när någon kommande lovaktivitet kostar pengar
-    descriptionWhenPriced: "Kliv IF har judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis. På loven har vi lovaktiviteter.",
+    descriptionWhenPriced: "Kliv IF har lovaktiviteter på skolloven och judo för barn 7–12 år i Kärsbyhallen i Norsborg. Första träningen är gratis.",
   },
 
   hero: {
     // Varje rad i rubriken är kort, för att den ska få plats under bilderna
-    titleLines: ["Judo", "för barn", ages],
-    where: "Kärsbyhallen i Norsborg",
-    free: "Första träningen är gratis.",
-    then: `Sedan ${judoFacts.price} per termin.`,
-    secondary: { label: "Gratis lovaktiviteter", labelWhenPriced: "Lovaktiviteter", href: "/lovaktiviteter" },
-    // Samma foto, beskuret för dator och för mobil
-    image: "/images/judo/judo-rad.webp",
-    imagePortrait: "/images/judo/judo-rad-mobil.webp",
-    alt: "Barn står på rad på mattan. De flesta har judodräkt.",
-  },
-
-  safety: {
-    title: "I judo finns inga slag eller sparkar.",
-    text: "Barnen lär sig falla på ett säkert sätt.",
+    titleLines: ["Idrott", "för barn"],
+    where: "Kliv IF i Norra Botkyrka",
+    // En rad för varje sak vi gör
+    offers: ["Lovaktiviteter på skolloven.", `Judo på ${judoFacts.days.toLowerCase()}.`],
+    primary: { label: "Gratis lovaktiviteter", labelWhenPriced: "Lovaktiviteter", href: "/lovaktiviteter" },
+    // Samma foto, beskuret för dator och för mobil. Byter ni foto: inget ansikte får hamna mellan bilderna.
+    image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp",
+    imagePortrait: "/images/events/boxning-mobil.webp",
+    alt: "En ledare håller mitsar medan en flicka boxas. Fler barn tränar runt dem.",
   },
 
   judo: {
+    titleLines: ["Judo", "för barn", ages],
+    safety: "I judo finns inga slag eller sparkar. Barnen lär sig falla på ett säkert sätt.",
     walk: "3 minuters promenad från Norsborgs tunnelbana.",
     map: "Visa på karta",
     prices: [
@@ -162,10 +159,10 @@ export const homePage = {
     noDemandsWhenPriced: "Det finns inga krav.",
     // Fyra bilder, två på varje rad: först liggande och stående, sedan stående och liggande
     photos: [
-      { image: "/images/events/hostlov.webp", alt: "Två ledare och två barn står vid boxningshandskar på golvet. På den ena ledarens rygg står Ledare." },
+      { image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", alt: "Två barn spelar innebandy." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", alt: "En flicka siktar med pilbåge bredvid en ledare." },
       { image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", alt: "Ett barn har hoppat från en plint. Ett annat klättrar upp." },
-      { image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", alt: "En ledare ler och håller en mits medan en flicka boxas." },
+      { image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", alt: "En pojke sparkar en gul fotboll mot en ledare." },
     ],
     // Aktiviteterna hämtas från kalendern och loven från config/holidays.ts
     nextTitle: "Nästa lovaktivitet", // sedan kommer dagen, till exempel "måndag 1 mars"

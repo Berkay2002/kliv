@@ -1,5 +1,5 @@
 /* Only the start page. The shared pieces are in globals.css. */
-:is(.hero h1, .holiday .type-huge) > span { display: block; }
+:is(.hero h1, .holiday .type-huge, .judo-intro h2) > span { display: block; }
 /* A bar speeds up and slows down gently: at most 1.33 times its mean speed. */
 .home {
   --ease-step: cubic-bezier(0.25, 0, 0.75, 1);
@@ -11,20 +11,20 @@
 }
 @media (min-width: 1024px) {
   .home { font-size: clamp(1.375rem, 1.45vw, 1.75rem); }
-  .home .btn-red { min-height: 4.25rem; padding: 0 3rem 0 1.625rem; font-size: 1.1em; }
+  .home :is(.btn-red, .hero-actions .btn) { min-height: 4.25rem; padding: 0 3rem 0 1.625rem; font-size: 1.1em; }
   .home .type-medium { font-size: max(1.75rem, 2.1vw); }
 }
 
 /* ---------- 1. First screen: the page's one large cut, and the only part that is pinned ---------- */
 .hero {
   --bars: 4;
-  --size: min(19.5vw, 14svh);
+  --size: min(24vw, 17svh);
   --line: calc(var(--size) * 0.9);
-  --text-h: calc(var(--line) * 3 + 12.5rem);
+  --text-h: calc(var(--line) * 2 + 12.5rem);
   --gap: 0.375rem;
   --phase: contain;
   /* The photo, 40 px wide. It stands in the bars until the real one is here. Make it again if the photo changes. */
-  --blur: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAABQBgCdASooABsAPu1srVCppiQiqqgBMB2JZwDHby/pAJh1CA9Qy7qt88E3neSLY+3ATgRFSUfQ/hJPsADK4d10jugEi18+UhvFTWqdF5RqLRGZ/2cx/nRBCdg2lTHXt/h7H4HBGvw/qladlfaXGIKgBLcg39um5+QFy4/MJnuPwCfvMyRBBSKj3cSvOa+8PU+zxa5zTPyqXRiz5ht1dQyrT9x25vMR9PA4tVi6LPcRKnqnxdv07hkFiBavMEACM5n1O/4DxqvRDXqltG7HT04pbIM7w98q6/grqHagwQxcJOHjOsj1osDyk52mGazHAAA=");
+  --blur: url("data:image/webp;base64,UklGRl4BAABXRUJQVlA4IFIBAADwBwCdASooABsAPxF2s1CsJ6SiqqwBgCIJYwDH6bRlJhwErtb/Cdf2US8BxviR7cZSyfIAMpy1Be/L5Ojj+yuBypLGN8HiJQAA4OYJzlngh5wq5klrQo9MBIs2fvC61eTN/IjUmyJNNk0c47T/NogWZQWJsXReeAEifDnWOGCJjoFBfk8yX9uo1psXzjJrOF++55RbnZF3JGQs+kvkgqaqu/u7/twSt91t/pCwgGD1iitLp0M/wtOZLTFDmvHgPTtSbOvuoXA10r+IL4ZyhPKqeGTwACa4qLkoTUU42+CmHXiGCtz1hLptPaglkhnEEpHVh59hPeXL82nICN99ZB9q2yyPA0tsgbIhzkYombhOLwW0Uxy74wUBh1+C9fg/TfojWUjjBKCIyhoJYWzD3vRFibnc8ERCGiWYMK82lKyFyAbaJXKWNxgbsoO4SqfZk2AAAA==");
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -39,9 +39,10 @@
   pointer-events: none;
 }
 .hero .bar {
-  /* Size and place of the photo are measured, so that the gaps fall between the children. */
-  --photo-w: 135.2cqw;
-  --photo-x: 35.2cqw;
+  /* Size and place of the photo are measured, so that no face falls in a gap. */
+  --photo-w: 220cqw;
+  --photo-x: 22cqw;
+  --photo-y: min(0px, max(-22cqw, var(--l) - 146.7cqw));
   --w: calc((100cqw - (var(--bars) - 1) * var(--gap)) / var(--bars));
   --slope: calc((var(--w) + var(--gap)) * var(--tan));
   --l: var(--foot);
@@ -78,9 +79,6 @@
 /* A covered button must show when someone reaches it with the keyboard. */
 .hero-text:has(:focus-visible) { z-index: 3; }
 .hero-text:has(:focus-visible) :is(h1 span, .hero-facts > *, .link) { width: fit-content; background: var(--paper); }
-/* Four bars leave the lowest part of the screen white, and this stands there. */
-.safety { position: relative; z-index: 3; margin-top: calc(var(--foot) - var(--stage) + 3.25rem); padding: 0 var(--edge) 2rem; }
-.safety .type-large { margin-bottom: 0.5rem; font-size: clamp(2.125rem, 4.6vw, 5rem); }
 
 /* The narrowest phones: both links must fit beside each other. */
 @media (max-width: 379px) {
@@ -90,15 +88,11 @@
 }
 /* On a short screen the photo loses the mat at the bottom, never the heads: the ones at the back start 48cqw down in it. */
 @media (max-width: 767px) and (min-height: 501px) {
-  .hero { --text-h: calc(var(--line) * 3 + 14.125rem); }
-  .hero-facts span span { display: block; }
+  .hero { --text-h: calc(var(--line) * 2 + 12.5rem); }
 }
 @media (max-width: 767px) {
-  .hero { --blur: url("data:image/webp;base64,UklGRuAAAABXRUJQVlA4INQAAACwBQCdASoYACMAPu1ork8ppiSiKrgMATAdiWcAuwAKu/JLDid7pePqAKIfncB1Mu8elaqoPYAA/HIP5L/4mx/IYHxBLOuB/71KG1gajMatrvvamFwzGXXrobZav74optOIcPkZZ0eMO7o0zldM6e16ieRHDTGL7/t5bYDQastnvm1AedwIvRxb9JeIXhPPvdypRVozoB+5LoQvSIuX4sT/tWgHm6vlRWBY497XlgldFJVxvlKINRbcTSHeK9CX4dn+0Pacogz8stHqgU354qTDIKlAAA=="); }
-  .hero .bar { --photo-y: min(0px, max(-46cqw, var(--l) - 194.8cqw)); }
-}
-@media (min-width: 768px) {
-  .hero .bar { --photo-w: 158.3cqw; --photo-x: 55.3cqw; }
+  .hero { --blur: url("data:image/webp;base64,UklGRgwCAABXRUJQVlA4IAACAACwCwCdASooADMAPxF4tFOsJySiqAqpgCIJYwDGvr1IYTmhBrWFuC7OBCkVaJmisYrJqibpVaoGCoZteceSpzkPjF9XIa05EU5AxaIS7BD/NpIfxRErsnXC8AoymLuCDHn4LlkJXgAAy0Ne3CJbH+noHuNbONgG6GHJ32koXnWFex8n72K61F5H5bDIoZGwfLEjOE5ZCNNEM+swSTqJaED8gs1OUIyNRv+ZJKL9mQmqVLkpe8BoDjrugzLoAAylYEZz6jvFu3gcg77U6x5roM+M6bV9rhd4YSgHdchTyhKt34Q3oyxfAiX3GsXuEf/Ln/OBkRzMBPPWtqHhBUHSFkLw6CRMw/FW2g87bsAISVnYpS1MIKVDQreOpx5q/jZ9KWAm01IX/Bf449V+nefTj2ALWFYt/onpDPaEqQjxL9m2+AbwMakigVQ1lNrEfiNm+f9Px9WjyyQrr1+/XlsP9+0mdHhrhYUEShluOYAxmN037dHguudGRI5iEPnH4xAH0USqXZkalM7m47Ndl6zPkZ+0lKJcFsOGMgjqa3YIUevOEds6Z6xt6h9iE9mWe+gQTHnJbnDDlcCe3BLJqWOEcicwvdff0v56N2oOQKpiEg30WkSVuYhpqbayadAQdypOClPi41xZW9AfvP9/4yYn/ot0n8AIGzt54IVhNigtJAQQAA=="); }
+  .hero .bar { --photo-w: 114.4cqw; --photo-x: 4.4cqw; }
 }
 /* A tall tablet keeps four bars. */
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
@@ -113,12 +107,12 @@
     --gap: 0.5rem;
     /* The headline ends before the first bar beside it, also when the text around it is made larger. */
     --size: min(9.2vw, 16.5svh, (33.5vw - var(--edge)) / 3.48);
-    --text-h: calc(var(--line) * 3 + 17rem);
+    --text-h: calc(var(--line) * 2 + 17rem);
   }
   /* From the first child in the row to the last, and from just above the heads. The third bar, the first beside the
      headline, starts between two heads at every width. Two bars have no room for a child above
      the headline, so they wait behind the header. The others reach at least below the faces, also in a low window. */
-  .hero .bar { --photo-w: 165cqw; --photo-x: calc(93.4cqw - 2 * (var(--w) + var(--gap))); --photo-y: min(0px, max(-27.2cqw, var(--l) - 111.7cqw)); }
+  .hero .bar { --photo-w: 160cqw; --photo-x: 0px; --photo-y: min(0px, max(-18cqw, var(--l) - 106.7cqw)); }
   .hero .bar:nth-child(n + 5) { display: block; }
   .hero .bar { --rest: calc(max(26.6cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
@@ -139,11 +133,46 @@
     .hero .bar:nth-child(3) { --rest: -3rem; }
     .hero .bar:nth-child(4) { --ahead: -0.55; }
   }
-  /* Here the text waits on the paper below the feet. */
-  .safety { margin-top: 0; padding-block: calc(var(--foot) - var(--stage) + 3rem) 6rem; }
 }
 
-/* ---------- 2. The week, on the green of the mat ---------- */
+/* ---------- 2. Holiday activities ---------- */
+/* Four bars leave the lowest part of the first screen white, and the headline stands there. */
+.holiday { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: calc(var(--foot) - var(--stage) + 3.25rem); padding-bottom: 4rem; }
+.holiday > :is(.type-huge, .holiday-text) { padding-inline: var(--edge); }
+/* A lying photo is 2.25 times as wide as a standing one, so each row gets one height and nothing is cropped. */
+.holiday-photos { display: grid; align-content: start; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: var(--gap); }
+.holiday-photos > div { position: relative; }
+.holiday-photos > :is(:first-child, :last-child) { grid-column: span 9; aspect-ratio: 3 / 2; }
+.holiday-photos > :nth-child(2), .holiday-photos > :nth-child(3) { grid-column: span 4; }
+.holiday-photos img { object-fit: cover; }
+.holiday-text { display: grid; gap: 2rem; overflow-wrap: anywhere; }
+.holiday-text > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 0.5rem; }
+.holiday-text > div > * { max-width: 100%; }
+.holiday-text .form { margin-top: 1rem; }
+.holiday-news { width: 100%; }
+.holiday-news summary { cursor: pointer; list-style: none; }
+.holiday-news summary::-webkit-details-marker { display: none; }
+.next-date { display: block; margin-top: 0.25rem; }
+.next-title { overflow-wrap: anywhere; }
+
+/* One line of type, one row of photos, and the text below in two columns. */
+@container page (min-width: 60rem) {
+  .holiday { gap: 2.5rem; padding-bottom: 9rem; }
+  .holiday .type-huge > span { display: inline; }
+  .holiday-photos { grid-template-columns: repeat(26, minmax(0, 1fr)); }
+  .holiday-text { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; margin-top: 1rem; }
+}
+/* Six bars fill the screen, so here the headline waits on the paper below them. */
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  .holiday { margin-top: 0; padding-top: calc(var(--foot) - var(--stage) + 5rem); }
+}
+
+/* ---------- 3. Judo: what it is, and then the week on the green of the mat ---------- */
+.judo-intro { display: grid; gap: 1.25rem; padding: 0 var(--edge) 2.5rem; }
+.judo-intro p { max-width: 24em; text-wrap: balance; }
+@container page (min-width: 60rem) {
+  .judo-intro { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: end; gap: 3rem; padding-bottom: 5rem; }
+}
 .judo { padding: 0 var(--edge); background: var(--sage); }
 /* Monday steps all the way down to the floor. A foot in the air would leave a loose triangle under the header. */
 .judo .day[data-active] .day-bar { height: calc(100% + 100cqw * var(--tan)); }
@@ -187,7 +216,7 @@
   .first li { font-size: 1.125rem; }
 }
 
-/* ---------- 3. The first time: a wide photo, and then the steps ---------- */
+/* ---------- 4. The first time: a wide photo, and then the steps ---------- */
 .first img, .trainer img { width: 100%; }
 .first > div, .trainer > div { padding: 2rem var(--edge) 0; }
 .first ol { counter-reset: step; margin-block: 1.25rem 1.5rem; }
@@ -206,7 +235,7 @@
   .first .btn { margin: 2.25rem 0 0 calc((100% - 6rem) * 2 / 3 + 6rem); }
 }
 
-/* ---------- 4. The trainer: the high point of the lower half ---------- */
+/* ---------- 5. The trainer ---------- */
 .trainer { padding-block: 3.5rem 0; }
 .trainer p { margin-top: 0.75rem; text-wrap: balance; }
 
@@ -226,38 +255,11 @@
   .trainer h2 + p { margin-top: 2.5rem; }
 }
 
-/* ---------- 5. Holiday activities ---------- */
-.holiday { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 3.5rem; }
-.holiday > :is(.type-huge, .holiday-text) { padding-inline: var(--edge); }
-/* A lying photo is 2.25 times as wide as a standing one, so each row gets one height and nothing is cropped. */
-.holiday-photos { display: grid; align-content: start; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: var(--gap); }
-.holiday-photos > div { position: relative; }
-.holiday-photos > :is(:first-child, :last-child) { grid-column: span 9; aspect-ratio: 3 / 2; }
-.holiday-photos > :nth-child(2), .holiday-photos > :nth-child(3) { grid-column: span 4; }
-.holiday-photos img { object-fit: cover; }
-.holiday-text { display: grid; gap: 2rem; overflow-wrap: anywhere; }
-.holiday-text > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 0.5rem; }
-.holiday-text > div > * { max-width: 100%; }
-.holiday-text .form { margin-top: 1rem; }
-.holiday-news { width: 100%; }
-.holiday-news summary { cursor: pointer; list-style: none; }
-.holiday-news summary::-webkit-details-marker { display: none; }
-.next-date { display: block; margin-top: 0.25rem; }
-.next-title { overflow-wrap: anywhere; }
-
-/* One line of type, one row of photos, and the text below in two columns. */
-@container page (min-width: 60rem) {
-  .holiday { gap: 2.5rem; padding-block: 9rem; }
-  .holiday .type-huge > span { display: inline; }
-  .holiday-photos { grid-template-columns: repeat(26, minmax(0, 1fr)); }
-  .holiday-text { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; margin-top: 1rem; }
-}
-
 /* ---------- Movement: what moves, and when. globals.css plays it. ---------- */
 @media (prefers-reduced-motion: reduce) {
   .hero-text { margin-bottom: 0; }
   .hero-stage { position: relative; top: 0; }
-  .safety { margin-top: 0; padding-block: 2.5rem; }
+  .holiday { margin-top: 0; padding-top: 2.5rem; }
 }
 @keyframes arrived { to { transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -278,14 +280,14 @@
 
 /* ---------- A phone on its side: two bars beside the text, and nothing is pinned on so low a screen ---------- */
 @media (max-width: 1023px) and (max-height: 500px) and (min-aspect-ratio: 4/3) {
-  .hero { --text-h: calc(var(--line) * 3 + 11.5rem); --blur: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAABQBgCdASooABsAPu1srVCppiQiqqgBMB2JZwDHby/pAJh1CA9Qy7qt88E3neSLY+3ATgRFSUfQ/hJPsADK4d10jugEi18+UhvFTWqdF5RqLRGZ/2cx/nRBCdg2lTHXt/h7H4HBGvw/qladlfaXGIKgBLcg39um5+QFy4/MJnuPwCfvMyRBBSKj3cSvOa+8PU+zxa5zTPyqXRiz5ht1dQyrT9x25vMR9PA4tVi6LPcRKnqnxdv07hkFiBavMEACM5n1O/4DxqvRDXqltG7HT04pbIM7w98q6/grqHagwQxcJOHjOsj1osDyk52mGazHAAA="); }
+  .hero { --text-h: calc(var(--line) * 2 + 11.5rem); --blur: url("data:image/webp;base64,UklGRl4BAABXRUJQVlA4IFIBAADwBwCdASooABsAPxF2s1CsJ6SiqqwBgCIJYwDH6bRlJhwErtb/Cdf2US8BxviR7cZSyfIAMpy1Be/L5Ojj+yuBypLGN8HiJQAA4OYJzlngh5wq5klrQo9MBIs2fvC61eTN/IjUmyJNNk0c47T/NogWZQWJsXReeAEifDnWOGCJjoFBfk8yX9uo1psXzjJrOF++55RbnZF3JGQs+kvkgqaqu/u7/twSt91t/pCwgGD1iitLp0M/wtOZLTFDmvHgPTtSbOvuoXA10r+IL4ZyhPKqeGTwACa4qLkoTUU42+CmHXiGCtz1hLptPaglkhnEEpHVh59hPeXL82nICN99ZB9q2yyPA0tsgbIhzkYombhOLwW0Uxy74wUBh1+C9fg/TfojWUjjBKCIyhoJYWzD3vRFibnc8ERCGiWYMK82lKyFyAbaJXKWNxgbsoO4SqfZk2AAAA=="); }
   .hero-stage { position: relative; top: 0; }
   .hero-text { margin-bottom: 0; }
   .hero-facts { font-size: 1rem; line-height: 1.4rem; }
   .hero :is(.window, .still, .shadow) { --move: none; }
-  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 208cqw; --photo-x: 108cqw; --photo-y: -38cqw; }
+  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 240cqw; --photo-x: 0px; --photo-y: -32cqw; }
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
-  .hero .bar:nth-child(3) { --rest: 74cqh; }
-  .hero .bar:nth-child(4) { --rest: calc(74cqh + 1.25 * var(--slope)); }
-  .safety { margin-top: 0; padding-block: 2.5rem; }
+  .hero .bar:nth-child(3) { --rest: 92cqh; }
+  .hero .bar:nth-child(4) { --rest: calc(92cqh + 0.6 * var(--slope)); }
+  .holiday { margin-top: 0; padding-top: 2.5rem; }
 }

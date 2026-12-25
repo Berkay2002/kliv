@@ -13,7 +13,7 @@ export function Header() {
   const pathname = usePathname()
   const header = useRef<HTMLElement>(null)
   const menu = useRef<HTMLDialogElement>(null)
-  // The start page opens with a big trial button, so the small one must not flash first.
+  // The start page opens with a link to the trial, so the button must not flash first.
   const [otherTrial, setOtherTrial] = useState(pathname === "/")
 
   // Close when the visitor has gone to another page, not before, so the page never flashes behind.
@@ -25,7 +25,7 @@ export function Header() {
     menu.current?.close()
   }, [pathname])
 
-  // One trial button at a time: this one hides while the page shows its own.
+  // One trial button at a time: this one hides while the page shows its own, or the link on the first screen.
   useEffect(() => {
     const visible = new Set<Element>()
     // On the start page the bars come down over the first button while it is still on the screen.
@@ -46,7 +46,7 @@ export function Header() {
       }
       update()
     }, { threshold: 0.9, rootMargin: `-${header.current?.clientHeight ?? 0}px 0px 0px` })
-    const buttons = document.querySelectorAll("main .btn-red")
+    const buttons = document.querySelectorAll("main .btn-red, .hero-actions .link")
     buttons.forEach((button) => observer.observe(button))
     // The bars take their new place one frame after the scroll, so a jump would otherwise be measured too early.
     const afterStep = () => requestAnimationFrame(() => requestAnimationFrame(update))

@@ -11,7 +11,7 @@ import { pageMetadata, shareImages } from "@/lib/metadata"
 import { clubData } from "@/lib/structured-data"
 import "./home.css"
 
-const { search, hero, safety, judo, trainer, firstTime, holiday } = homePage
+const { search, hero, judo, trainer, firstTime, holiday } = homePage
 const { address, mapLink } = organizationInfo
 
 export async function generateMetadata() {
@@ -22,9 +22,9 @@ export async function generateMetadata() {
 export const revalidate = 300
 
 function HeroPhoto() {
-  const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "160vw" }).props
-  const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "208vw" }).props
-  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, quality: 50, sizes: "136vw" }).props
+  const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "(max-width: 1023px) 220vw, 160vw" }).props
+  const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 50, sizes: "240vw" }).props
+  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, quality: 50, sizes: "115vw" }).props
   return (
     <picture>
       <source media="(max-width: 1023px) and (max-height: 500px) and (min-aspect-ratio: 4/3)" srcSet={lying.srcSet} sizes={lying.sizes} />
@@ -89,19 +89,41 @@ export default async function Home() {
             {hero.titleLines.map((line) => <span key={line}>{line} </span>)}
           </h1>
           <p className="hero-facts">
-            <strong>{judoFacts.days} {judoFacts.time}</strong>
-            <span>{hero.where}</span>
-            <span>{hero.free} <span>{hero.then}</span></span>
+            <strong>{hero.where}</strong>
+            {hero.offers.map((offer) => <span key={offer}>{offer}</span>)}
           </p>
           <div className="hero-actions">
-            <TrialButton />
-            <Link href={hero.secondary.href} className="link">{isPriced ? hero.secondary.labelWhenPriced : hero.secondary.label}</Link>
+            <Link href={hero.primary.href} className="btn btn-black"><span>{isPriced ? hero.primary.labelWhenPriced : hero.primary.label}</span></Link>
+            <Link href={trial.href} className="link">{trial.label}</Link>
           </div>
         </div>
       </section>
-      <section className="safety">
-        <h2 className="type-large">{safety.title}</h2>
-        <p>{safety.text}</p>
+
+      <section className="holiday">
+        <h2 className="type-huge">
+          {(isPriced ? holiday.titleLinesWhenPriced : holiday.titleLines).map((line) => <span key={line}>{line} </span>)}
+        </h2>
+        <div className="holiday-photos">
+          {holiday.photos.map(({ image, alt }, i) => (
+            <div key={image}>
+              <Image src={image} alt={alt} fill sizes={i === 1 || i === 2 ? "(max-width: 1023px) 31vw, 15vw" : "(max-width: 1023px) 70vw, 35vw"} />
+            </div>
+          ))}
+        </div>
+        <div className="holiday-text">
+          <div>
+            <p className="type-medium">{holiday.text}</p>
+            <p>{isPriced ? holiday.noDemandsWhenPriced : holiday.noDemands}</p>
+          </div>
+          <div>
+            <NextActivity activities={activities} />
+          </div>
+        </div>
+      </section>
+
+      <section className="judo-intro">
+        <h2 className="type-huge">{judo.titleLines.map((line) => <span key={line}>{line} </span>)}</h2>
+        <p className="type-medium">{judo.safety}</p>
       </section>
 
       <section className="judo" id="judo" data-step="">
@@ -144,28 +166,6 @@ export default async function Home() {
         <div>
           <h2 className="type-title">{trainer.title}</h2>
           {trainer.text.map((text) => <p key={text}>{text}</p>)}
-        </div>
-      </section>
-
-      <section className="holiday">
-        <h2 className="type-huge">
-          {(isPriced ? holiday.titleLinesWhenPriced : holiday.titleLines).map((line) => <span key={line}>{line} </span>)}
-        </h2>
-        <div className="holiday-photos">
-          {holiday.photos.map(({ image, alt }, i) => (
-            <div key={image}>
-              <Image src={image} alt={alt} fill sizes={i === 1 || i === 2 ? "(max-width: 1023px) 31vw, 15vw" : "(max-width: 1023px) 70vw, 35vw"} />
-            </div>
-          ))}
-        </div>
-        <div className="holiday-text">
-          <div>
-            <p className="type-medium">{holiday.text}</p>
-            <p>{isPriced ? holiday.noDemandsWhenPriced : holiday.noDemands}</p>
-          </div>
-          <div>
-            <NextActivity activities={activities} />
-          </div>
         </div>
       </section>
     </div>

@@ -10,5 +10,5 @@ it('never lets a line end inside "750 kr"', () => {
 
 it('never lets a line end inside "7–12"', () => {
   const { homePage, judoPage } = content
-  for (const text of [homePage.hero.titleLines.join(' '), judoPage.title, judoPage.training.age.text]) expect(text).toContain('7\u2060–\u206012 år')
+  for (const text of [homePage.judo.titleLines.join(' '), judoPage.title, judoPage.training.age.text]) expect(text).toContain('7\u2060–\u206012 år')
 })

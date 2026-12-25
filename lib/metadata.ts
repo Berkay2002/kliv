@@ -5,7 +5,7 @@ interface ShareImage { url: string; alt: string; width?: number; height?: number
 const size = { width: 1200, height: 630 }
 /** Each page has its own picture. Apps for chats keep it, so a changed photo needs a new name. */
 export const shareImages = {
-  home: { url: '/opengraph-image.png', alt: 'Kliv IF. Judo för barn 7–12 år.', ...size },
+  home: { url: '/opengraph-image.png', alt: 'Kliv IF. Idrott för barn.', ...size },
   judo: { url: '/images/judo/dela-judo.jpg', alt: 'Kliv IF. Prova judo i Norsborg. Barn i judodräkt står på rad.', ...size },
   freeHolidays: { url: '/images/events/dela-lovaktiviteter.jpg', alt: 'Kliv IF. Gratis på loven. Två pojkar och en ledare spelar fotboll.', ...size },
   holidays: { url: '/images/events/dela-prova-pa-loven.jpg', alt: 'Kliv IF. Prova på loven. Barn boxas med en ledare.', ...size },
