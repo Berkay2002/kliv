@@ -5,7 +5,7 @@ import { siteUrl } from './site'
  * The few Google Calendar calls the site needs, over plain fetch.
  * GOOGLE_API_BASE points the tests and local work at a stand-in; leave it unset in production.
  */
-const API_BASE = process.env.GOOGLE_API_BASE ?? 'https://www.googleapis.com'
+const API_BASE = process.env.GOOGLE_API_BASE || 'https://www.googleapis.com'
 const TOKEN_URL = process.env.GOOGLE_API_BASE ? `${process.env.GOOGLE_API_BASE}/token` : 'https://oauth2.googleapis.com/token'
 const TIMEOUT_MS = 8000
 
@@ -48,9 +48,16 @@ function setting(name: string): string {
 const eventsUrl = (path = '') =>
   `${API_BASE}/calendar/v3/calendars/${encodeURIComponent(setting('GOOGLE_CALENDAR_ID'))}/events${path}`
 
-async function parse<T>(response: Response): Promise<T> {
-  if (!response.ok) throw new CalendarError(response.status, `Google answered ${response.status}`)
-  return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+/** Every call to Google. The errors of fetch can hold the address, a key or a token, and end up in the log, so only their kind goes on. */
+async function call<T>(url: string, init: RequestInit): Promise<T> {
+  try {
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    if (!response.ok) throw new CalendarError(response.status, `Google answered ${response.status}`)
+    return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+  } catch (error) {
+    if (error instanceof CalendarError) throw error
+    throw new Error(`No answer from Google that can be read: ${error instanceof Error ? error.name : 'unknown error'}`)
+  }
 }
 
 /** Without a last day, a weekly event that never ends would fill the whole list. */
@@ -59,7 +66,6 @@ const twoYearsAhead = () => new Date(Date.now() + 730 * 86_400_000).toISOString(
 /** Upcoming events with the public API key. Cached for five minutes, or until revalidateTag('activities'). */
 export async function listPublicEvents(): Promise<CalendarEvent[]> {
   const query = new URLSearchParams({
-    key: setting('GOOGLE_CALENDAR_API_KEY'),
     // Whole minutes would still defeat the cache, so ask from the start of the day and filter afterwards.
     timeMin: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
     timeMax: `${twoYearsAhead()}T00:00:00Z`,
@@ -67,11 +73,12 @@ export async function listPublicEvents(): Promise<CalendarEvent[]> {
     orderBy: 'startTime',
     maxResults: '250',
   })
-  const response = await fetch(`${eventsUrl()}?${query}`, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+  const { items } = await call<{ items?: CalendarEvent[] }>(`${eventsUrl()}?${query}`, {
+    // Not in the address, which Next.js writes to the log when it can't keep an answer.
+    headers: { 'X-Goog-Api-Key': setting('GOOGLE_CALENDAR_API_KEY') },
     next: { revalidate: 300, tags: ['activities'] },
   })
-  return (await parse<{ items?: CalendarEvent[] }>(response)).items ?? []
+  return items ?? []
 }
 
 /** Signs in as the service account, which may also change the calendar. */
@@ -86,28 +93,24 @@ async function accessToken(): Promise<string> {
     exp: now + 600,
   })}`
   const key = setting('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY').replace(/\\n/g, '\n')
-  const response = await fetch(TOKEN_URL, {
+  const { access_token } = await call<{ access_token: string }>(TOKEN_URL, {
     method: 'POST',
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion: `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(key, 'base64url')}`,
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
     cache: 'no-store',
   })
-  return (await parse<{ access_token: string }>(response)).access_token
+  return access_token
 }
 
 async function asServiceAccount<T>(method: string, url: string, body?: object): Promise<T> {
-  return parse<T>(
-    await fetch(url, {
-      method,
-      headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' },
-      body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: 'no-store',
-    }),
-  )
+  return call<T>(url, {
+    method,
+    headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' },
+    body: body && JSON.stringify(body),
+    cache: 'no-store',
+  })
 }
 
 /** Upcoming events straight from the calendar, for the administrator and the webhook. */

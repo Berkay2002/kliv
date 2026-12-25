@@ -50,7 +50,9 @@ async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promi
   }
 
   try {
-    return await Promise.race([run(), deadline])
+    // What Redis says can repeat an address that was sent to it, and end up in the log, so only its first word goes on.
+    const answer = run().catch(({ code, name, message }) => { throw new Error(`Redis: ${code ?? /^[A-Z]{3,}/.exec(message) ?? name}`) })
+    return await Promise.race([answer, deadline])
   } finally {
     clearTimeout(timer)
   }

@@ -58,7 +58,7 @@ describe('upcoming activities', () => {
     expect(await getActivities()).toBeNull()
     // On the live site the error goes on to Next.js, which keeps the last page that worked.
     vi.stubEnv('NODE_ENV', 'production')
-    await expect(getActivities()).rejects.toThrow('offline')
+    await expect(getActivities()).rejects.toThrow('No answer from Google')
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
     await expect(getActivities()).rejects.toThrow('500')
     vi.stubEnv('GOOGLE_CALENDAR_ID', '')
