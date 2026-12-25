@@ -1,5 +1,7 @@
+import { generateKeyPairSync } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { formatDays, formatDescription, formatTime, getActivities, parseDescription, toActivity, toCalendarEvent } from '@/lib/activities'
+import { listEvents } from '@/lib/google'
 
 describe('the description of a calendar event', () => {
   it('survives being saved and read again, line breaks included', () => {
@@ -46,6 +48,24 @@ describe('dates', () => {
 })
 
 describe('upcoming activities', () => {
+  it('are all found when Google gives them in several pages, but never without an end', async () => {
+    vi.stubEnv('GOOGLE_CALENDAR_ID', 'x')
+    vi.stubEnv('GOOGLE_CALENDAR_API_KEY', 'x')
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+    vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_EMAIL', 'x')
+    vi.stubEnv('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY', privateKey)
+    let pages = 3
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/token')) return Response.json({ access_token: 'x' })
+      const page = Number(new URL(url).searchParams.get('pageToken') ?? 1)
+      return Response.json({ items: [{ id: `${page}`, start: { date: '2099-03-01' } }], nextPageToken: page < pages ? `${page + 1}` : undefined })
+    }))
+    expect((await getActivities())?.map(({ id }) => id)).toEqual(['1', '2', '3'])
+    expect((await listEvents()).map(({ id }) => id)).toEqual(['1', '2', '3'])
+    pages = Infinity
+    expect(await listEvents()).toHaveLength(10)
+  })
+
   it('leave out what is over, and are null when the calendar can’t be read', async () => {
     vi.stubEnv('GOOGLE_CALENDAR_ID', 'x')
     vi.stubEnv('GOOGLE_CALENDAR_API_KEY', 'x')

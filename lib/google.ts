@@ -63,22 +63,30 @@ async function call<T>(url: string, init: RequestInit): Promise<T> {
 /** Without a last day, a weekly event that never ends would fill the whole list. */
 const twoYearsAhead = () => new Date(Date.now() + 730 * 86_400_000).toISOString().slice(0, 10)
 
+/** A page of the list holds 250 dates, which Next.js can still keep. shortcut: dates after the first 2500 are left out, raise it if the club ever gets there. */
+const MAX_PAGES = 10
+
+/** Reads the list page by page. */
+async function allPages(query: Record<string, string>, read: (url: string) => Promise<{ items?: CalendarEvent[]; nextPageToken?: string }>): Promise<CalendarEvent[]> {
+  const params = new URLSearchParams({ ...query, timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', orderBy: 'startTime', maxResults: '250' })
+  const events: CalendarEvent[] = []
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { items = [], nextPageToken } = await read(`${eventsUrl()}?${params}`)
+    events.push(...items)
+    if (!nextPageToken) break
+    params.set('pageToken', nextPageToken)
+  }
+  return events
+}
+
 /** Upcoming events with the public API key. Cached for five minutes, or until revalidateTag('activities'). */
 export async function listPublicEvents(): Promise<CalendarEvent[]> {
-  const query = new URLSearchParams({
-    // Whole minutes would still defeat the cache, so ask from the start of the day and filter afterwards.
-    timeMin: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
-    timeMax: `${twoYearsAhead()}T00:00:00Z`,
-    singleEvents: 'true',
-    orderBy: 'startTime',
-    maxResults: '250',
-  })
-  const { items } = await call<{ items?: CalendarEvent[] }>(`${eventsUrl()}?${query}`, {
+  // Whole minutes would still defeat the cache, so ask from the start of the day and filter afterwards.
+  return allPages({ timeMin: `${new Date().toISOString().slice(0, 10)}T00:00:00Z` }, url => call(url, {
     // Not in the address, which Next.js writes to the log when it can't keep an answer.
     headers: { 'X-Goog-Api-Key': setting('GOOGLE_CALENDAR_API_KEY') },
     next: { revalidate: 300, tags: ['activities'] },
-  })
-  return items ?? []
+  }))
 }
 
 /** Signs in as the service account, which may also change the calendar. */
@@ -114,12 +122,7 @@ async function asServiceAccount<T>(method: string, url: string, body?: object): 
 }
 
 /** Upcoming events straight from the calendar, for the administrator and the webhook. */
-export async function listEvents(): Promise<CalendarEvent[]> {
-  const query = new URLSearchParams({
-    timeMin: new Date().toISOString(), timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
-  })
-  return (await asServiceAccount<{ items?: CalendarEvent[] }>('GET', `${eventsUrl()}?${query}`)).items ?? []
-}
+export const listEvents = () => allPages({ timeMin: new Date().toISOString() }, url => asServiceAccount('GET', url))
 
 export const createEvent = (event: Omit<CalendarEvent, 'id'>) => asServiceAccount<CalendarEvent>('POST', eventsUrl(), event)
 
