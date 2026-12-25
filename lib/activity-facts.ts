@@ -1,4 +1,4 @@
-import { activityPage } from '@/config/content'
+import { activityPage, organizationInfo } from '@/config/content'
 import type { Activity } from './activities'
 
 // What a parent asks first. Its own file, so that the browser can use it too.
@@ -35,5 +35,7 @@ export function factLine({ age, price, signup }: Facts): string {
   ].filter(Boolean).map(fact => `${fact}.`).join(' ').replace(/(\d) (?=år|kr)/g, '$1\u00a0')
 }
 
-/** Kärsbyhallen, whose address and way from the metro we know. */
-export const isOwnHall = (place: string) => /kärsbyhallen|tomtbergavägen 370a/i.test(place)
+const { hall, street, postalCode, city } = organizationInfo.address
+const OWN_HALL = new RegExp(`^${hall}(?:[\\s,]+(?:${street}|${postalCode}|${city}|Sverige))*[\\s,]*$`, 'i')
+/** Kärsbyhallen and nothing more than its own address: "bakom Kärsbyhallen" is another place, with another way there. */
+export const isOwnHall = (place: string) => OWN_HALL.test(place.trim())

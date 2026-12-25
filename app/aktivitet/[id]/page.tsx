@@ -36,11 +36,11 @@ export default async function ActivityPage(props: Props) {
   const activity = await findActivity(props)
   // Old mails and shared links end here. notFound() would send an empty page that only JavaScript can fill.
   if (!activity) return <ActivityNotFound />
+  const data = activityData(activity)
 
   return (
     <ActivityArticle activity={activity} path={pathOf(activity)}>
-      {/* Google requires a place. */}
-      {activity.location && <JsonLd data={activityData(activity)} />}
+      {data && <JsonLd data={data} />}
       <JsonLd data={breadcrumbData([holidayPage.title, "/lovaktiviteter"], [activity.title, pathOf(activity)])} />
     </ActivityArticle>
   )

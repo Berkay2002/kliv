@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { factLine, readFacts } from '@/lib/activity-facts'
+import { factLine, isOwnHall, readFacts } from '@/lib/activity-facts'
 import { parseDescription, toActivity } from '@/lib/activities'
+
+it('gives the way from the metro only to our own hall', () => {
+  const places = ['Kärsbyhallen', 'kärsbyhallen, tomtbergavägen 370a', 'Kärsbyhallen, Tomtbergavägen 370A, Norsborg', 'Kärsbyhallen Tomtbergavägen 370A 145 71 Norsborg']
+  for (const place of places) expect(isOwnHall(place), place).toBe(true)
+  for (const place of ['', 'Kärsby idrottsplats, bakom Kärsbyhallen', 'Kärsbyhallens parkering', 'Kärsbyhallen eller Folkets hus', 'Tomtbergavägen 370B']) expect(isOwnHall(place), place).toBe(false)
+})
 
 const empty = { age: '', price: '', signup: '' }
 
