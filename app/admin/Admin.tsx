@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 import type { AdminOverview } from "@/app/api/admin/events/route"
+import { goTo } from "@/components/go-to"
 import { PageHead } from "@/components/PageHead"
 import { holidayPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
@@ -17,12 +18,6 @@ type Listed = AdminOverview["activities"][number]
 /** One day of a weekly activity. Google names each day after the series. */
 const isOneOfMany = ({ id }: Activity) => /_\d{8}(T\d{6}Z)?$/.test(id)
 const people = (count: number) => (count === 1 ? "1 prenumerant" : `${count} prenumeranter`)
-
-/** Safari doesn't scroll to what gets the focus. */
-function goTo(element: HTMLElement | null) {
-  element?.focus()
-  element?.scrollIntoView({ block: "nearest" })
-}
 
 const WIDE = "(min-width: 1024px)"
 function useIsWide() {
