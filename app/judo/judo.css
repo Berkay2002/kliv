@@ -81,7 +81,9 @@
   .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
   .find-text { display: grid; gap: 1rem; justify-items: start; padding-inline: var(--edge); }
   .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
-  .find-map a { display: inline-block; padding-block: 0.6rem; }
+  .find-map > a { display: block; position: relative; }
+  .find-map > a:focus-visible { outline-offset: -3px; }
+  .find-map figcaption a { display: inline-block; padding-block: 0.6rem; }
 
   /* ---------- The trial button again ---------- */
   .ending { padding: 6rem var(--edge) 7rem; }

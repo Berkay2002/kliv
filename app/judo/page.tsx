@@ -120,7 +120,10 @@ export default function JudoPage() {
           <a href={mapLink} className="link">{findUs.map}</a>
         </div>
         <figure className="find-map">
-          <HallMap />
+          <a href={mapLink}>
+            <HallMap />
+            <span className="visually-hidden">{findUs.map}</span>
+          </a>
           <figcaption><a href="https://www.openstreetmap.org/copyright">{findUs.drawing.source}</a></figcaption>
         </figure>
       </section>
