@@ -14,11 +14,18 @@ const settings = {
   socketTimeout: 20_000,
 }
 
+/** Tells when the whole mail is with the server: a connection that breaks later gives the same error as one that breaks before. */
+const watched = (transporter: Transporter) => transporter.use('stream', ({ data, message }, done) => {
+  const read = message.createReadStream.bind(message)
+  message.createReadStream = options => read(options).once('end', (data as { onHandedOver?: () => void }).onHandedOver ?? (() => {}))
+  done()
+})
+
 /** A new connection for each mail. One that is kept can die while the server sleeps, and the next visitor then waits 20 seconds. */
-const single = nodemailer.createTransport(settings)
+const single = watched(nodemailer.createTransport(settings))
 
 /** Keeps its connections, for many mails in a row. Close it afterwards. */
-export const openPool = () => nodemailer.createTransport({ ...settings, pool: true })
+export const openPool = () => watched(nodemailer.createTransport({ ...settings, pool: true }))
 
 /**
  * One plain address and nothing else. Commas, semicolons, quotes and brackets are refused because a
@@ -58,17 +65,18 @@ export interface Mail {
 }
 
 /**
- * `sent` when the mail server took the mail, `refused` when it says no to this address, and `failed` when the server
- * itself has trouble. The address is never logged.
+ * `sent` when the mail server took the mail, `refused` when it says no to this address, and `failed` when it has trouble
+ * and doesn't have the mail. `unknown` when it got the mail and then went silent: it can have arrived. The address is never logged.
  */
-export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail, sender: Pick<Transporter, 'sendMail'> = single): Promise<'sent' | 'refused' | 'failed'> {
+export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeUrl }: Mail, sender: Pick<Transporter, 'sendMail'> = single): Promise<'sent' | 'refused' | 'failed' | 'unknown'> {
   if (!process.env.EMAIL_HOST) {
     console.error('EMAIL_HOST is not configured')
     return 'failed'
   }
+  let isHandedOver = false
   const address = (value: string) => ({ name: '', address: value }) // an object is never parsed as a list
   try {
-    await sender.sendMail({
+    const mail = {
       from: { name: 'Kliv IF', address: process.env.EMAIL_USER || 'kontakt@klivif.se' },
       to: address(to),
       subject,
@@ -78,11 +86,14 @@ export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeU
       headers: unsubscribeUrl
         ? { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
         : undefined,
-    })
+      onHandedOver: () => { isHandedOver = true },
+    }
+    await sender.sendMail(mail)
     return 'sent'
   } catch (error) {
     const { code, command, responseCode } = error as { code?: string; command?: string; responseCode?: number }
     console.error('A mail could not be sent:', code ?? 'unknown error')
+    if (isHandedOver && !responseCode) return 'unknown'
     return command === 'RCPT TO' && responseCode ? 'refused' : 'failed'
   }
 }

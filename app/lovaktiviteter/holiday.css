@@ -13,6 +13,7 @@
 .holiday-next .holiday-date { margin-bottom: 1rem; font-size: 17vw; line-height: 0.92; letter-spacing: -0.045em; hyphens: none; }
 .holiday-date::first-letter { text-transform: uppercase; }
 .holiday-next > .btn { margin-top: 1.25rem; }
+.holiday-next > .holiday-later { margin-top: 0.75rem; }
 .holiday-next .form { width: 100%; margin-top: 2rem; }
 
 /* ---------- More activities ---------- */
@@ -113,6 +114,7 @@
   .tower-block { width: 36vw; }
   .tower h3 { font-size: clamp(1.75rem, 3vw, 3.25rem); letter-spacing: -0.03em; }
   .tower-about { align-self: end; padding-bottom: 0; }
+  .tower-about p { padding-right: 2.5rem; }
   .holiday-signup { padding-block: 5rem; }
 }
 

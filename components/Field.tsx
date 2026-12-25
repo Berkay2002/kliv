@@ -11,8 +11,8 @@ type FieldProps = {
   hint?: string
   /** What is wrong right now, whatever the server has said. Inside Form the server's message is found by name. */
   error?: string | false
-  /** The name of the server's message, when it isn't the field's own. */
-  errorOf?: string
+  /** The server's message is no longer true, because another field was changed. */
+  isRight?: boolean
 } & (
   | ({ as?: "input" } & ComponentProps<"input">)
   | ({ as: "textarea" } & ComponentProps<"textarea">)
@@ -20,13 +20,13 @@ type FieldProps = {
 )
 
 /** Label, hint, error and an input, textarea or select (with <option> children). Fields without `required` are marked optional. */
-export function Field({ as: Control = "input", label, hint, error, errorOf, ...props }: FieldProps) {
+export function Field({ as: Control = "input", label, hint, error, isRight, ...props }: FieldProps) {
   const id = useId()
   const errors = use(FormErrors)
-  const message = error || errors[errorOf ?? props.name]
+  const message = error || errors[props.name]
   // Once the visitor has begun to correct the field it no longer looks wrong. The text stays as help, so nothing on the page moves.
   const [correctedAfter, setCorrectedAfter] = useState<object>()
-  const isWrong = !!message && (!!error || correctedAfter !== errors)
+  const isWrong = !!message && (!!error || (!isRight && correctedAfter !== errors))
   const describedBy = [hint && `${id}-hint`, message && `${id}-error`].filter(Boolean).join(" ") || undefined
   // The three elements share the attributes used here, which a union can't express.
   const Tag = Control as "input"

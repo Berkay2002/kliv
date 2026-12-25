@@ -5,7 +5,7 @@ import { createFakeRedis } from './fake-redis'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown }, after: [] as Promise<unknown>[] }))
 vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail, close() {} }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: mocks.sendMail, close() {} }) } }))
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }))
 vi.mock('next/server', async original => ({
   ...(await original<typeof import('next/server')>()),
@@ -145,6 +145,29 @@ describe('a new event in the calendar', () => {
     mocks.sendMail.mockReset().mockResolvedValue({})
     expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(200)
     expect(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address)).toEqual(['b@example.com'])
+  })
+
+  const goSilent = async (mail: { onHandedOver: () => void }) => { mail.onHandedOver(); throw new Error('closed') }
+
+  it('is not mailed again to someone whose mail the server took without a yes, and the administrator hears about it', async () => {
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(async mail => { if (mail.to.address.startsWith('b')) await goSilent(mail) })
+    const answer = await notify(post({ id: 'sportlov', send: true }))
+    expect([answer.status, (await answer.json()).error]).toEqual([409, expect.stringMatching(/^1 fick mejlet\. Mejlservern svarade inte om 1 mejl/)])
+    expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(409)
+    expect(mocks.sendMail).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops after the first group when the server goes silent, and goes on with the others on the next try', async () => {
+    for (const n of [1, 2, 3, 4, 5]) await addSubscriber(`c${n}@example.com`)
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(goSilent)
+    const answer = await notify(post({ id: 'sportlov', send: true }))
+    expect(await answer.json()).toMatchObject({ mailed: 5, total: 7, error: expect.stringContaining('0 fick mejlet nu. Mejlservern svarade inte om 5 mejl.') })
+    expect(mocks.sendMail).toHaveBeenCalledTimes(5)
+    mocks.sendMail.mockResolvedValue({})
+    expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 2, total: 7 })
+    expect(new Set(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address)).size).toBe(7)
   })
 
   it('keeps waiting when the server refuses someone, until the administrator is content', async () => {

@@ -130,7 +130,16 @@ async function asServiceAccount<T>(method: string, url: string, body?: object): 
 /** Upcoming events straight from the calendar, for the administrator and the webhook. */
 export const listEvents = () => allPages({ timeMin: new Date().toISOString() }, url => asServiceAccount('GET', url))
 
-export const createEvent = (event: Omit<CalendarEvent, 'id'>) => asServiceAccount<CalendarEvent>('POST', eventsUrl(), event)
+/** The browser has chosen the id. If an earlier try got through after all, that event is changed instead, so there are never two. */
+export async function createEvent({ id, ...event }: CalendarEvent): Promise<CalendarEvent> {
+  try {
+    return await asServiceAccount<CalendarEvent>('POST', eventsUrl(), { id, ...event })
+  } catch (error) {
+    if (!(error instanceof CalendarError && error.status === 409)) throw error
+    // `confirmed`, because a removed event keeps its id and would stay removed.
+    return updateEvent(id, { ...event, status: 'confirmed' })
+  }
+}
 
 /** Changes the given fields and leaves the rest of the event, such as attendees and reminders, alone. */
 export const updateEvent = (id: string, event: Omit<CalendarEvent, 'id'>) =>

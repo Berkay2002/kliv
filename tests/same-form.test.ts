@@ -4,7 +4,7 @@ import { createFakeRedis } from './fake-redis'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn(), redis: { current: null as unknown } }))
 vi.mock('redis', () => ({ createClient: () => mocks.redis.current }))
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail: mocks.sendMail }) } }))
 const redis = createFakeRedis()
 mocks.redis.current = redis
 const { POST } = await import('@/app/api/contact/route')
@@ -41,6 +41,17 @@ it('sends the next try when the first one failed', async () => {
   mocks.sendMail.mockRejectedValueOnce(new Error('no server'))
   expect([await send(), await send()]).toEqual([503, 200])
   expect(mocks.sendMail).toHaveBeenCalledTimes(2)
+})
+
+it('never sends again what the mail server has got, although it never said yes', async () => {
+  mocks.sendMail.mockImplementation(async mail => { mail.onHandedOver(); throw Object.assign(new Error('closed'), { code: 'ECONNECTION' }) })
+  expect([await send(), await send()]).toEqual([504, 504])
+  expect(mocks.sendMail).toHaveBeenCalledTimes(1)
+})
+
+it('sends the next try when the mail server got the mail and then said no', async () => {
+  mocks.sendMail.mockImplementationOnce(async mail => { mail.onHandedOver(); throw Object.assign(new Error('later'), { responseCode: 451 }) })
+  expect([await send(), await send()]).toEqual([503, 200])
 })
 
 it('lets the second wait for the first, and says that nobody knows when that takes too long', async () => {

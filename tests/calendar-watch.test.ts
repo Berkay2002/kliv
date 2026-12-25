@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { holidays } from '@/config/holidays'
 
 const sendMail = vi.hoisted(() => vi.fn())
-vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }))
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ use() { return this }, sendMail }) } }))
 
 const later = vi.hoisted(() => [] as unknown[])
 vi.mock('next/server', async original => ({

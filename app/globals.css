@@ -328,6 +328,8 @@ a.header-menu { display: none; }
 /* The training that someone has just booked (components/TrainingWeek.tsx). The button in the header would only book it again. */
 .first-training > div { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
 .first-training p { margin-bottom: 0.25rem; }
+/* The number moves to the next line together with its street. */
+.first-training p > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 body:has(.first-training) .header-trial { visibility: hidden; }
 
 /* ---------- Top of the inner pages (components/PageHead.tsx) ---------- */
@@ -392,6 +394,7 @@ body:has(.first-training) .header-trial { visibility: hidden; }
 /* ---------- Forms (components/Form.tsx, components/Field.tsx) ---------- */
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; max-width: 34rem; }
 .form > .btn { justify-self: start; }
+.field, .field :is(input, textarea, select) { scroll-margin-bottom: 2rem; }
 .field label { display: block; font-weight: 700; }
 .field-hint { color: var(--grey); font-size: 1rem; font-weight: 400; }
 .field-error { display: flex; gap: 0.5rem; margin-top: 0.25rem; font-weight: 700; }

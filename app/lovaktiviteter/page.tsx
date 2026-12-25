@@ -7,22 +7,25 @@ import { Week } from "@/components/Week"
 import { holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
 import { daysAndHours, formatDays, getActivities, groupSeries, holidayNews, type Activity } from "@/lib/activities"
-import { factLine } from "@/lib/activity-facts"
+import { costsMoney, factLine } from "@/lib/activity-facts"
 import { holidayImage, pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
 import "./holiday.css"
 
-const { search, title, upcoming, stations, about } = holidayPage
+const { search, searchWhenPriced, title, titleWhenPriced, upcoming, stations, about } = holidayPage
 const path = "/lovaktiviteter"
 
-export const metadata = pageMetadata({ ...search, path, image: holidayImage })
+export async function generateMetadata() {
+  const isPriced = (await getActivities())?.some(costsMoney)
+  return pageMetadata(isPriced ? { ...searchWhenPriced, path } : { ...search, path, image: holidayImage }) // The picture says "Gratis" too.
+}
 // The calendar can change at any time.
 export const revalidate = 300
 
 const pageOf = ({ id }: Activity) => `/aktivitet/${encodeURIComponent(id)}`
 
-function Head({ next, later }: { next?: Activity; later: Activity[] }) {
+function Head({ title, next, later }: { title: string; next?: Activity; later: Activity[] }) {
   if (next) {
     const [, hours] = daysAndHours(next)
     return (
@@ -36,8 +39,8 @@ function Head({ next, later }: { next?: Activity; later: Activity[] }) {
             <p>{hours && <strong>{hours.replace(/^k/, "K")}</strong>}{hours && next.location && ", "}{next.location}</p>
           )}
           {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
-          {later.length > 0 && <LaterDays later={later} />}
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
+          {later.length > 0 && <LaterDays later={later} />}
         </section>
       </PageHead>
     )
@@ -93,8 +96,8 @@ function Others({ groups }: { groups: Activity[][] }) {
                 <h3 className="type-medium">{activity.title}</h3>
                 <p>{days} {hours && <span>{hours}</span>}</p>
                 {activity.location && <p>{activity.location}</p>}
-                {/* The page says that holiday activities are free, so a price must stand out. */}
-                {facts && <p>{Number(activity.price) > 0 ? <strong>{facts}</strong> : facts}</p>}
+                {/* Most activities are free, so a price must stand out. */}
+                {facts && <p>{costsMoney(activity) ? <strong>{facts}</strong> : facts}</p>}
               </Link>
               {later.length > 0 && <LaterDays later={later} />}
             </li>
@@ -107,13 +110,15 @@ function Others({ groups }: { groups: Activity[][] }) {
 
 export default async function HolidayPage() {
   const activities = await getActivities()
+  const isPriced = activities?.some(costsMoney)
+  const heading = isPriced ? titleWhenPriced : title
   // The other days of the next activity stand with it, not as a row of their own.
   const [[next, ...later] = [], ...others] = groupSeries(activities ?? [])
 
   return (
     <div className="holiday-page">
-      <JsonLd data={breadcrumbData([title, path])} />
-      {activities ? <Head next={next} later={later} /> : <PageHead title={title} text={upcoming.unavailable} />}
+      <JsonLd data={breadcrumbData([titleWhenPriced, path])} />
+      {activities ? <Head title={heading} next={next} later={later} /> : <PageHead title={heading} text={upcoming.unavailable} />}
       {others.length > 0 && <Others groups={others} />}
 
       {/* Giant Jenga is one of the things to try, so the photos are blocks in a tower. Each one is pushed in from its side. */}
@@ -133,7 +138,7 @@ export default async function HolidayPage() {
           <h2 className="type-large">
             {about.titleLines.map((line) => <span key={line}>{line} </span>)}
           </h2>
-          <p>{about.text}</p>
+          <p>{[about.why, !isPriced && about.free, about.partners].filter(Boolean).join(" ")}</p>
         </div>
       </section>
 

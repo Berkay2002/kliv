@@ -133,18 +133,18 @@ const sameFormKey = (form: string) => `same:${code(form.toLowerCase())}`
 
 /**
  * Two forms with the same text are one message: the visitor pressed again because no answer came. `mine` goes to the first,
- * who sends the mail and then calls endForm(). The next ones hear that it is being sent, or is `sent`.
+ * who sends the mail and then calls endForm(). The next ones hear that it is being sent, or how it went.
  */
-export async function startForm(form: string): Promise<'mine' | 'sending' | 'sent'> {
+export async function startForm(form: string): Promise<'mine' | 'sending' | 'sent' | 'unknown'> {
   const [isFirst, state] = await withRedis(redis =>
     redis.multi().set(sameFormKey(form), 'sending', { condition: 'NX', expiration: { type: 'EX', value: SAME_FORM_SECONDS } }).get(sameFormKey(form)).execTyped())
-  return isFirst ? 'mine' : state === 'sent' ? 'sent' : 'sending'
+  return isFirst ? 'mine' : state === 'sent' || state === 'unknown' ? state : 'sending'
 }
 
-/** When the mail failed the mark goes away, so that the next try is sent. */
-export async function endForm(form: string, isSent: boolean): Promise<void> {
-  await withRedis<unknown>(redis => isSent
-    ? redis.set(sameFormKey(form), 'sent', { expiration: { type: 'EX', value: SAME_FORM_SECONDS } })
+/** Only when the club surely has no mail does the mark go away, so that the next try is sent. */
+export async function endForm(form: string, result: 'sent' | 'unknown' | 'refused' | 'failed'): Promise<void> {
+  await withRedis<unknown>(redis => result === 'sent' || result === 'unknown'
+    ? redis.set(sameFormKey(form), result, { expiration: { type: 'EX', value: SAME_FORM_SECONDS } })
     : redis.del(sameFormKey(form)))
 }
 

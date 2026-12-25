@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { ClerkProvider, SignOutButton } from '@clerk/nextjs'
 import { Logo } from '@/components/Logo'
 import { organizationInfo } from '@/config/content'
@@ -15,10 +14,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <ClerkProvider>
       <div className="admin">
         <div className="header">
-          <Link href="/" className="header-logo" aria-label={`${organizationInfo.shortName}, till webbplatsen`}>
+          {/* Not Link: the browser would show the pages it has kept, without what was saved here. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="header-logo" aria-label={`${organizationInfo.shortName}, till webbplatsen`}>
             <Logo />
             {organizationInfo.shortName}
-          </Link>
+          </a>
           <SignOutButton redirectUrl="/"><button type="button" className="link admin-out">Logga ut</button></SignOutButton>
         </div>
         {children}

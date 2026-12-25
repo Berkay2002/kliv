@@ -49,6 +49,15 @@ interface FormProps {
 /** When to say that it still goes on. */
 const SLOW_MS = 4000
 
+/** After Back the browser scrolls to where the visitor was, a moment after the form has come back. What we show must come later. */
+const BACK_MS = 100
+
+/** Shows what took the place of a form. One that fills most of a phone is read from its beginning. */
+function showEnd(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true })
+  element?.scrollIntoView({ block: element.offsetHeight > innerHeight / 2 ? "start" : "nearest" })
+}
+
 /** What was typed in the forms with `keep`, by field name. Only in memory: it is gone when the tab closes or the form is sent. */
 const typed = new Map<string, string>()
 
@@ -106,7 +115,10 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     setSending(true)
     setAnswer(null)
     setSentTo(to)
-    const timer = setTimeout(() => setSlow(true), startedAt + SLOW_MS - Date.now())
+    const timer = setTimeout(() => {
+      flushSync(() => setSlow(true))
+      element.current?.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
+    }, Math.max(BACK_MS, startedAt + SLOW_MS - Date.now()))
     const result = await answer
     clearTimeout(timer)
     // The visitor is on another page. This form's next life tells them.
@@ -139,20 +151,21 @@ export function Form({ action, button, buttonColor = "black", children, classNam
 
   useEffect(() => {
     const before = keep && sendings.get(keep)
-    if (before) follow(before)
+    const settled = new Promise((resolve) => setTimeout(resolve, BACK_MS))
+    if (before) follow({ ...before, answer: settled.then(() => before.answer) })
     // Only when the form comes back. What is sent later is followed by `submit`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const end = answer?.ok ? done : answer?.status === 404 ? gone : undefined
-  if (end) return <div ref={goTo} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
+  if (end) return <div ref={showEnd} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
   const isLost = !!keep && !!answer?.unsure
   const message = isLost ? formTexts.unknown : answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
 
   return (
-    <form ref={setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
+    <form ref={setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`} data-not-sent={!!message && !Object.keys(answer!.errors).length || undefined}>
       <FormErrors value={answer?.errors ?? {}}>{children}</FormErrors>
       <div className="visually-hidden" aria-hidden="true">
         <label>
