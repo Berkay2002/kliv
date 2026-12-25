@@ -164,19 +164,19 @@ export const homePage = {
     },
     prices: [
       { amount: "0 kr", text: "Den första träningen." },
-      { amount: "750 kr", text: "Sedan per termin. Medlemskap ingår." },
+      { amount: "750 kr", text: "Per termin efter det. Medlemskap ingår." },
     ],
     freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
   },
 
   trainer: {
-    name: "Raja Fernando",
+    nameLines: ["Raja", "Fernando"],
     role: "Tränare i judo",
     text: [
       "Raja har tävlat internationellt i judo.",
       "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
     ],
-    image: "/images/judo/raja.webp",
+    image: "/images/judo/raja-klar.webp",
     imageAlt: "Raja Fernando i vit judodräkt med rött och vitt bälte.",
   },
 
@@ -191,7 +191,8 @@ export const homePage = {
 
   holiday: {
     titleLines: ["Gratis", "på loven"],
-    text: "På skolloven ordnar vi lovaktiviteter. Barnen får prova olika idrotter. Utbildade ledare är med.",
+    text: "På skolloven ordnar vi lovaktiviteter. Barnen får prova olika idrotter.",
+    leaders: "Utbildade ledare är med.",
     noDemands: "Det kostar ingenting och det finns inga krav.",
     // focus = vilken del av bilden som syns i den smala stolpen
     sports: [

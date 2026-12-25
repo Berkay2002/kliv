@@ -111,14 +111,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
             <div key={n} className="stolpe" style={i(n)}>
               <div className="fonster">
                 <div className="motvikt">
-                  <Image src={trainer.image} alt="" fill sizes="(max-width: 767px) 110vw, 60vw" />
+                  <Image src={trainer.image} alt="" fill sizes="(max-width: 767px) 120vw, 50vw" />
                 </div>
               </div>
             </div>
           ))}
         </div>
         <div className="tranare-text">
-          <h2 className="rubrik">{trainer.name}</h2>
+          <h2 className="jatte">
+            {trainer.nameLines.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
+          </h2>
           <p className="mellan">{trainer.role}</p>
           {trainer.text.map((line) => (
             <p key={line}>{line}</p>
@@ -132,6 +136,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
           {firstTime.steps.map((step, n) => (
             <li key={step.title} style={i(n)}>
               <span className="forsta-stolpe" aria-hidden="true">
+                <i />
                 <span>{n + 1}</span>
               </span>
               <div>
@@ -176,8 +181,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
 
       <section className="nasta" data-kliv="">
         <div className="nasta-om">
-          <p className="stor">{holiday.text}</p>
-          <p>{holiday.noDemands}</p>
+          <p className="stor nasta-intro">{holiday.text}</p>
+          <div className="nasta-ledare">
+            <p className="stor">{holiday.leaders}</p>
+            <p>{holiday.noDemands}</p>
+          </div>
+          <div className="stolpe ledare-stolpe" style={i(0)}>
+            <div className="fonster">
+              <div className="motvikt">
+                <Image src={holiday.leaderImage} alt={holiday.leaderAlt} fill sizes="(max-width: 767px) 170vw, 65vw" />
+              </div>
+            </div>
+          </div>
         </div>
         <div className="nasta-aktivitet">
           <Vecka days={["mån 1", "tis 2", "ons 3", "tor 4", "fre 5"]} active={activity?.weekday} className="nasta-vecka" />
