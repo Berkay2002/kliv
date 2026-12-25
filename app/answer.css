@@ -1,5 +1,7 @@
 /* The pages that answer a form without JavaScript: /tack and /skickades-inte. */
 .answer .first-training { margin: 0 var(--edge) 4rem; }
+.answer-mark { display: none; }
+.answer .link { overflow-wrap: anywhere; }
 @container page (min-width: 64rem) {
   /* Like the page that is missing: the bars hang from the header in full size, and the words stand at their foot. */
   .answer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100svh - var(--head)); }
@@ -8,4 +10,8 @@
   .answer .page-head-cut + .page-head-text { padding: 5rem 2rem 5rem var(--edge); }
   .answer .first-training { grid-template-rows: auto 1fr; margin: 0 var(--edge) 5rem 0; }
   .answer .first-training > div { align-self: end; padding: 2rem 0 0 1.5rem; }
+  .answer:has(.answer-mark) { grid-template-columns: minmax(0, 1fr) auto; }
+  .answer-mark { display: block; width: min(44vw, (100svh - var(--head) - 5rem) * 0.795); margin-right: var(--edge); }
+  /* The letters are longer than their frame, so the top edge of the bar stays under the header. */
+  .answer-mark-stopped path:nth-child(3) { transform: translateY(-900px); }
 }

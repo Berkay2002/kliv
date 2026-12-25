@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Logo } from "@/components/Logo"
 import { PageHead } from "@/components/PageHead"
 import { TrainingWeek } from "@/components/TrainingWeek"
 import { contactPage, sentPage } from "@/config/content"
@@ -17,7 +18,7 @@ export default async function SentPage({ searchParams }: { searchParams: Promise
         <p>{amne === undefined ? sentPage.signup : sentPage.contact}</p>
         <p><Link href="/" className="link">{sentPage.link}</Link></p>
       </PageHead>
-      {isTrial && <TrainingWeek />}
+      {isTrial ? <TrainingWeek /> : <Logo className="answer-mark" />}
     </div>
   )
 }
