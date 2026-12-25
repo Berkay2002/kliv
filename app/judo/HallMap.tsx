@@ -17,7 +17,7 @@ export function HallMap() {
       <circle className="hall-map-station" cx="1517" cy="808" r="26" />
       <text className="hall-map-name" x="574" y="413" textAnchor="middle">{organizationInfo.address.hall}</text>
       <text className="hall-map-street" x="340" y="660" transform="rotate(4 340 660)">Hallundavägen</text>
-      <text className="hall-map-street hall-map-wide" transform="translate(982 352) rotate(-87)">Tomtbergavägen</text>
+      <text className="hall-map-street" transform="translate(978 430) rotate(-87)">Tomtbergavägen</text>
       <text className="hall-map-label" x="1545" y="906" textAnchor="end">{station}</text>
       <text className="hall-map-label" x="1040" y="484">{walk}</text>
     </svg>

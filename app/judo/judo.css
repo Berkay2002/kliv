@@ -100,17 +100,15 @@
 .hall-map-walk { stroke: var(--black); stroke-width: 14; }
 .hall-map-station { stroke: var(--black); stroke-width: 14; fill: var(--paper); }
 .hall-map text { font-weight: 700; letter-spacing: -0.02em; }
-/* On a phone of 320 px one of these is a quarter of a pixel. Only one street gets a name there. */
+/* On a phone of 320 px one of these is a quarter of a pixel. */
 .hall-map-name { font-size: 66px; fill: var(--paper); }
 .hall-map-label { font-size: 60px; }
 .hall-map-street { font-size: 56px; font-weight: 500 !important; }
-.hall-map-wide { display: none; }
 
 @media (min-width: 600px) {
   .hall-map-name { font-size: 54px; }
   .hall-map-label { font-size: 40px; }
   .hall-map-street { font-size: 32px; }
-  .hall-map-wide { display: inline; }
 }
 /* Text and photo side by side: on computers, and on phones lying down. */
 @media (min-width: 1024px), (min-width: 30rem) and (min-aspect-ratio: 5/6) {
