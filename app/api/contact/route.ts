@@ -1,6 +1,7 @@
 import { contactForm, organizationInfo } from '@/config/content'
 import { isEmailAddress, sendEmail } from '@/lib/email'
-import { HONEYPOT, readForm } from '@/lib/forms'
+import { readForm } from '@/lib/forms'
+import { HONEYPOT } from '@/lib/honeypot'
 
 const LIMITS = { name: 100, email: 254, phone: 40, message: 5000 }
 

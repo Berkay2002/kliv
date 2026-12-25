@@ -1,0 +1,259 @@
+/* Only the start page. The shared pieces are in globals.css. */
+/* ---------- 1. First screen ---------- */
+.hero {
+  --bars: 4;
+  --size: min(19.5vw, 14svh);
+  --line: calc(var(--size) * 0.9);
+  --text-h: calc(var(--line) * 3 + 12.5rem);
+  --phase: contain;
+  display: grid;
+}
+.hero > * { grid-area: 1 / 1; }
+.hero-stage {
+  container-type: size;
+  position: sticky;
+  top: var(--head);
+  z-index: 2;
+  align-self: start;
+  height: calc(100svh - var(--head));
+  pointer-events: none;
+}
+.hero .bar {
+  --photo-w: 100cqw;
+  --w: calc((100cqw - (var(--bars) - 1) * var(--gap)) / var(--bars));
+  --slope: calc((var(--w) + var(--gap)) * var(--tan));
+  --l: max(72cqh, 46cqw);
+  /* The foot of the second bar rests just above the headline. The others follow the cut of the logo. */
+  --rest: calc(100cqh - var(--text-h) - 0.75rem + (var(--i) - 1 + var(--ahead, 0)) * var(--slope));
+  --from: calc(var(--rest) - var(--l));
+}
+.hero :is(.window, .shadow) { transform: translateY(var(--from)); }
+.hero .still { transform: translateY(calc(var(--from) * -1)); }
+.hero .bar img { object-position: 100% 100%; }
+.hero .bar:nth-child(n + 5) { display: none; }
+/* One foot is always a little ahead: the bars stand in mid-step. */
+.hero .bar:nth-child(4) { --ahead: 0.5; }
+.hero .bar:nth-child(1) { --ahead: 0.3; }
+
+.hero-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  height: var(--text-h);
+  margin-top: max(0px, 100svh - var(--head) - var(--text-h));
+  margin-bottom: 58svh;
+  padding-inline: var(--edge);
+}
+.hero h1 { font-size: var(--size); line-height: var(--line); letter-spacing: -0.045em; margin-left: -0.02em; }
+.hero-facts { display: grid; margin-top: 1rem; font-size: 1.1875rem; line-height: 1.625rem; }
+.hero-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
+/* A covered button must show when someone reaches it with the keyboard. */
+.hero-text:has(:focus-visible) { z-index: 3; }
+.hero-text:has(:focus-visible) :is(h1 span, .hero-facts > *, .btn-line) { width: fit-content; background: var(--paper); }
+.hero-safety { position: relative; z-index: 3; align-self: end; padding: 0 var(--edge) 1.75rem; }
+.hero-safety .type-large { max-width: 15ch; margin-bottom: 0.5rem; font-size: clamp(2.125rem, 4vw, 4rem); }
+
+@media (max-width: 359px) {
+  .hero-actions { gap: 0.5rem; }
+  .hero .btn { --cut: 0.7rem; font-size: 1rem; padding: 0 1.5rem 0 0.8rem; }
+  .hero .btn-line { padding-inline: 0.25rem; }
+}
+@media (min-width: 1024px) {
+  .hero {
+    --bars: 6;
+    --size: min(9.2vw, 17svh);
+    --text-h: calc(var(--line) * 3 + 14.5rem);
+  }
+  /* 102% puts every face in the front row inside a bar, not in a gap. */
+  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 102cqw; }
+  .hero .bar:nth-child(n + 5) { display: block; }
+  .hero .bar:nth-child(1), .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0.38; }
+  .hero .bar:nth-child(4) { --ahead: 0; }
+  .hero-facts { font-size: 1.375rem; line-height: 1.875rem; margin-top: 1.25rem; }
+  .hero-actions { margin-top: 1.5rem; }
+  .hero-safety { padding-bottom: 3rem; font-size: 1.375rem; }
+}
+
+/* ---------- 2. Judo ---------- */
+.judo { padding: 6rem var(--edge) 0; }
+.judo-facts { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 1.5rem 0.75rem; }
+.judo h2 { font-size: min(13.8vw, 5rem); line-height: 0.95; letter-spacing: -0.05em; }
+.judo h2 span { display: block; white-space: nowrap; }
+.judo-place { margin-top: 1.75rem; font-style: normal; }
+.judo-prices { display: grid; gap: 1.25rem; margin-top: 1.75rem; }
+.judo-prices dt { font-size: clamp(2.5rem, 5.4vw, 5.25rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; }
+.judo-prices dd { max-width: 16rem; margin-top: 0.25rem; }
+.judo-freedom { padding-block: 5rem; }
+.judo-freedom span + span { margin-top: 0.4em; }
+
+@media (min-width: 768px) {
+  .judo-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem 2rem;
+    padding: 3.5rem 0 4rem 1.5rem;
+  }
+  .judo h2 { grid-column: 1 / -1; font-size: min(11.4vw, 15rem); line-height: 0.88; }
+  .judo-place, .judo-prices { margin-top: 0; }
+  .judo-prices { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1024px) {
+  .judo { padding-top: 13rem; }
+  .judo-freedom { padding-block: 9rem; margin-left: calc((100% + 0.875rem) / 7 + 1.5rem); }
+}
+
+/* ---------- The trainer ---------- */
+.trainer { display: grid; gap: 2rem; }
+/* Clipped at the top only, so the bars never pass over the text above. */
+.trainer-photo { container-type: inline-size; position: relative; clip-path: inset(0 -4rem -4rem); }
+.trainer-photo::before { content: ""; display: block; padding-bottom: 122%; }
+.trainer .bar {
+  --photo-w: 100cqw;
+  --w: calc((100cqw - 2 * var(--gap)) / 3);
+  --l: 110cqw;
+  --from: -30cqw;
+}
+/* The bar with the trainer in it stands one step ahead of the others. */
+.trainer .bar:nth-child(2) { --l: 122cqw; }
+.trainer .bar img { height: 122cqw !important; object-position: 50% 0; }
+.trainer-text { display: grid; gap: 1rem; padding-inline: var(--edge); align-content: end; }
+.trainer-text .type-huge { margin-bottom: 0.5rem; }
+.trainer-text p { max-width: 30rem; }
+@media (min-width: 768px) {
+  .trainer { grid-template-columns: minmax(0, 1fr) min(50vw, 68svh); gap: 3rem; }
+  .trainer-photo { order: 2; }
+  .trainer-text { padding-right: 0; padding-bottom: 2rem; }
+  .trainer-text .type-huge { font-size: min(8.4vw, 17svh); }
+}
+
+/* ---------- The first session ---------- */
+.first { padding: 7rem var(--edge) 6rem; }
+.first-steps { --bar-w: 3rem; --bar-gap: 0.375rem; display: grid; grid-auto-rows: 1fr; margin-block: 2.25rem 1.5rem; }
+.first-steps li { position: relative; min-height: 7rem; padding: 0 0 2.25rem calc((3 - var(--i)) * (var(--bar-w) + var(--bar-gap)) + 0.75rem); }
+.first-bar {
+  position: absolute;
+  bottom: 2.25rem;
+  left: calc((2 - var(--i)) * (var(--bar-w) + var(--bar-gap)));
+  width: var(--bar-w);
+  height: calc((var(--i) + 1) * 100% - 2.25rem);
+  overflow: clip;
+  color: var(--paper);
+}
+.first-bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--black);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--bar-w) * var(--tan)));
+}
+.first-bar span { position: absolute; bottom: calc(var(--bar-w) * 0.62); left: 0; right: 0; text-align: center; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.first-steps p { margin-top: 0.25rem; }
+@media (min-width: 1024px) {
+  .first { display: grid; grid-template-columns: 1.15fr 2fr; gap: 2rem 4rem; padding-block: 11rem 9rem; }
+  .first-steps { --bar-w: 8.5rem; grid-auto-rows: auto; grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 0; }
+  .first-steps li { padding: calc((var(--i) + 1) * 9.5rem + 1.25rem) 0 0; }
+  .first-bar { top: 0; bottom: auto; left: 0; height: calc((var(--i) + 1) * 9.5rem); }
+  .first-bar span { font-size: 3rem; bottom: calc(var(--bar-w) * 0.5); }
+  .first-steps p { max-width: 15rem; }
+  .first-action { justify-self: start; align-self: end; }
+}
+
+/* ---------- 3. Holiday activities. Here the cut runs the other way, like the right half of the mark. ---------- */
+.holiday { --phase: contain; height: 175svh; }
+.holiday-stage { container-type: inline-size; position: sticky; top: var(--head); height: calc(100svh - var(--head)); overflow: clip; }
+.holiday-bar {
+  --w: calc((100cqw - 2 * var(--gap)) / 3);
+  --l: calc((59 - var(--col) * 6) * 1svh);
+  position: absolute;
+  top: 0;
+  left: calc(var(--col) * (var(--w) + var(--gap)));
+  width: calc(var(--w) + var(--gap));
+}
+.holiday-bar .window { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), var(--w) calc(100% - var(--slant)), 0 100%); }
+.holiday-bar img { object-fit: cover; }
+.holiday-bar .shadow::before { transform: skewY(-30deg); transform-origin: 0 100%; }
+.holiday-name { display: block; padding: 0.35rem 0 0.35rem 0.5rem; font-weight: 700; font-size: 1rem; line-height: 1.2; }
+.holiday-bar:first-child .holiday-name, .holiday-bar:nth-child(4) .holiday-name { padding-left: var(--edge); }
+.holiday-title { position: absolute; right: var(--edge); bottom: 1.75rem; left: var(--edge); }
+@media (max-width: 1023px) {
+  /* The next three sports wait above the edge and step down over the first three. */
+  .holiday-bar:nth-child(n + 4) { --from: calc(-1 * var(--l)); }
+  .holiday-bar:nth-child(n + 4) :is(.window, .shadow) { transform: translateY(var(--from)); }
+  .holiday-bar:nth-child(n + 4) .still { transform: translateY(calc(var(--from) * -1)); }
+  .holiday-bar:nth-child(n + 4) .holiday-name { opacity: 0; }
+}
+@media (min-width: 1024px) {
+  .holiday { height: auto; --phase: cover; }
+  .holiday-stage { position: relative; top: 0; }
+  .holiday-bar {
+    --w: calc((100cqw - 5 * var(--gap)) / 6);
+    --l: calc((86 - var(--i) * 8.5) * 1svh);
+    --from: -42svh;
+    left: calc(var(--i) * (var(--w) + var(--gap)));
+  }
+  .holiday-name, .holiday-bar:nth-child(4) .holiday-name { padding-left: 0.75rem; font-size: 1.25rem; }
+  .holiday-title { left: auto; text-align: right; }
+}
+
+/* ---------- Next activity ---------- */
+.next { grid-template-columns: minmax(0, 1fr); padding: 2.75rem var(--edge) 6rem; display: grid; gap: 4rem; }
+.next-about { display: grid; grid-template-columns: minmax(0, 1fr) 38vw; gap: 3rem 1.25rem; }
+.next-intro { grid-column: 1 / -1; }
+.next-leaders { align-self: end; }
+.next-leaders .type-large { margin-bottom: 0.75rem; }
+.leader-bar { --w: 38vw; --l: 76vw; --photo-w: 108vw; --gap: 0px; position: relative; left: 0; margin-right: calc(var(--edge) * -1); }
+.leader-bar img { left: -2.5vw !important; object-position: 0 50%; }
+.next-activity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.next-week:has([data-active]) { grid-template-rows: 5.5rem 5rem; }
+.next-text { display: grid; gap: 0.6rem; justify-items: start; }
+@media (min-width: 1024px) {
+  .next { padding-top: 9rem; gap: 9rem; }
+  .next-about { grid-template: 1fr auto / minmax(0, 1fr) 27vw; gap: 4rem; }
+  .next-intro { grid-column: 1; font-size: min(4.7vw, 5.5rem); line-height: 1; letter-spacing: -0.04em; }
+  .next-leaders { grid-column: 1; margin-bottom: 1rem; }
+  .leader-bar { grid-area: 1 / 2 / 3; --w: 27vw; --l: 46vw; --photo-w: 69vw; }
+  .leader-bar img { left: -1.5vw !important; }
+  .next-activity { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 4rem; }
+  .next-week:has([data-active]) { grid-template-rows: 9rem 14rem; }
+  .signup { grid-column: 2; margin-top: 0; }
+}
+
+/* ---------- Movement: what moves, and when. globals.css plays it. ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hero-text { margin-bottom: 0; }
+  .hero-stage { position: relative; top: 0; }
+  .hero-safety { grid-row: 2; padding-block: 2.5rem; }
+  .holiday { height: auto; }
+  .holiday-stage { position: relative; top: 0; }
+  @media (max-width: 1023px) {
+    .holiday-stage { height: calc(100svh - var(--head) + 62svh); }
+    .holiday-bar:nth-child(n + 4) { top: 62svh; }
+    .holiday-bar:nth-child(n + 4) :is(.window, .still, .shadow) { transform: none; }
+    .holiday-bar:nth-child(n + 4) .holiday-name { opacity: 1; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Arrival: the bars step down into place, one after another. */
+  .hero .bar { animation: step-in 850ms var(--ease-out) calc(var(--i) * 75ms) backwards; }
+
+  .hero .bar { --start: calc(var(--i) * 0.09); --end: calc(var(--i) * 0.09 + 0.5); }
+  .trainer .bar { --start: calc(0.1 + var(--i) * 0.06); --end: calc(0.4 + var(--i) * 0.06); }
+  .next-week .day-bar { --start: 0.5; --end: 0.68; }
+  .first-bar i { --from: -100%; --start: calc(0.18 + var(--i) * 0.08); --end: calc(0.34 + var(--i) * 0.08); }
+
+  .hero :is(.window, .still, .shadow) { --move: step-to; }
+  .trainer :is(.window, .shadow), .first-bar i { --move: step-from; }
+  .trainer .still { --move: hold-from; }
+  @media (max-width: 1023px) {
+    .holiday-bar:nth-child(n + 4) { --start: calc(0.08 + var(--col) * 0.2); --end: calc(0.52 + var(--col) * 0.2); }
+    .holiday-bar:nth-child(-n + 3) { --start: calc(0.34 + var(--col) * 0.2); --end: calc(0.42 + var(--col) * 0.2); }
+    .holiday-bar:nth-child(n + 4) :is(.window, .still, .shadow) { --move: step-to; }
+    .holiday-bar:nth-child(n + 4) .holiday-name { --start: calc(0.4 + var(--col) * 0.2); --move: show; }
+    .holiday-bar:nth-child(-n + 3) .holiday-name { --move: hide; }
+  }
+  @media (min-width: 1024px) {
+    .holiday-bar { --start: calc(0.08 + var(--i) * 0.035); --end: calc(0.34 + var(--i) * 0.035); }
+    .holiday-bar :is(.window, .shadow) { --move: step-from; }
+    .holiday-bar .still { --move: hold-from; }
+  }
+}

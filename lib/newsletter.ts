@@ -16,7 +16,7 @@ function activityMail(activity: Activity, unsubscribePage: string) {
     ['Tid', formatTime(activity)],
     ['Plats', activity.location],
   ].filter(([, value]) => value)
-  const { name, address } = organizationInfo
+  const { name, address: { street, postalCode, city } } = organizationInfo
 
   return {
     subject: `Ny aktivitet: ${activity.title}`,
@@ -34,7 +34,7 @@ function activityMail(activity: Activity, unsubscribePage: string) {
 <p style="margin:0 0 28px">${escapeHtml(activity.text).replace(/\n/g, '<br>')}</p>
 <p style="margin:0 0 40px"><a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 22px;background:#161616;color:#ffffff;text-decoration:none;font-weight:bold">Läs mer om aktiviteten</a></p>
 <p style="margin:0;color:#5c5c5c;font-size:14px">Du får det här mejlet för att du vill veta när ${escapeHtml(name)} har nya aktiviteter.<br>
-<a href="${escapeHtml(unsubscribePage)}" style="color:#5c5c5c">Sluta få mejl</a> · ${escapeHtml(address.fullAddress)}</p>
+<a href="${escapeHtml(unsubscribePage)}" style="color:#5c5c5c">Sluta få mejl</a> · ${escapeHtml(`${street}, ${postalCode} ${city}`)}</p>
 </div></body></html>`,
   }
 }
