@@ -12,6 +12,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 ## Where things are
 
 - `config/content.ts`: text and image paths that the club edits. Keep content there, not in components.
+  Photos are cached for 31 days, so **give a changed photo a new file name**, and change its path here.
 - `config/legal.ts`: the privacy policy and the terms. Price, bankgiro and the first free training stand there too: change both files.
   Change `updated` with the text, and the privacy policy whenever the site starts to save or send something new.
 - `config/holidays.ts`: the school holidays. **Add next school year's dates every summer.** The site mails the club monthly from three

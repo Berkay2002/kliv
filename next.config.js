@@ -27,6 +27,8 @@ module.exports = {
     formats: ['image/avif', 'image/webp'],
     // Pictures that the administrator uploads.
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+    // 31 days. A changed photo needs a new file name.
+    minimumCacheTTL: 31 * 24 * 60 * 60,
   },
   // Addresses from before 2027, in bookmarks, search engines, shared links and phones.
   redirects: async () =>
