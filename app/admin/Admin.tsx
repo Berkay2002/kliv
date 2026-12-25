@@ -130,6 +130,7 @@ export function Admin() {
       setRound((now) => now + 1)
     })
     if (open) closeForm.current?.()
+    scrollTo(0, 0) // The question about the mail is there.
     goTo(noticeLine.current)
   }
 
