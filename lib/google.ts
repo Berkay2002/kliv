@@ -8,6 +8,8 @@ import { siteUrl } from './site'
 const API_BASE = process.env.GOOGLE_API_BASE ?? 'https://www.googleapis.com'
 const TOKEN_URL = process.env.GOOGLE_API_BASE ? `${process.env.GOOGLE_API_BASE}/token` : 'https://oauth2.googleapis.com/token'
 const TIMEOUT_MS = 8000
+/** Shorter, because someone waits for a page, and Next.js tries twice before it shows the error page. */
+const PAGE_TIMEOUT_MS = 4000
 
 /** A whole day has `date`, a fixed time has `dateTime`. When an event is changed, null removes the other one. */
 interface EventTime {
@@ -67,11 +69,12 @@ export async function listPublicEvents(): Promise<CalendarEvent[]> {
     orderBy: 'startTime',
     maxResults: '250',
   })
-  const response = await fetch(`${eventsUrl()}?${query}`, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { revalidate: 300, tags: ['activities'] },
-  })
-  return (await parse<{ items?: CalendarEvent[] }>(response)).items ?? []
+  const signal = AbortSignal.timeout(PAGE_TIMEOUT_MS)
+  // Next.js drops the signal when it refreshes old data, and would then wait five minutes. So the wait itself has a limit too.
+  const tooLate = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+  const answer = fetch(`${eventsUrl()}?${query}`, { signal, next: { revalidate: 300, tags: ['activities'] } })
+    .then(parse<{ items?: CalendarEvent[] }>)
+  return (await Promise.race([answer, tooLate])).items ?? []
 }
 
 /** Signs in as the service account, which may also change the calendar. */

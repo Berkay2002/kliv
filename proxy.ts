@@ -10,5 +10,5 @@ export default clerkMiddleware(async (auth, req) => {
 export const config = {
   // Only the routes that need a signed-in user. Clerk redirects first visits to its own domain,
   // so it must never run on public pages. A route that calls requireAdminAuth() must be listed here.
-  matcher: ['/admin/:path*', '/api/admin/:path*', '/api/setup-calendar-watch'],
+  matcher: ['/admin/:path*', '/api/admin/:path*', '/api/setup-calendar-watch', '/api/refresh-pages'],
 }

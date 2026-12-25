@@ -1,5 +1,7 @@
 /* Only the start page. The shared pieces are in globals.css. */
 :is(.hero h1, .holiday .type-huge) > span { display: block; }
+/* A bar speeds up and slows down gently: at most 1.33 times its mean speed. */
+.home { --ease-step: cubic-bezier(0.25, 0, 0.75, 1); }
 @media (min-width: 1024px) {
   .home { font-size: clamp(1.375rem, 1.45vw, 1.75rem); }
   .home .btn-red { min-height: 4.25rem; padding: 0 3rem 0 1.625rem; font-size: 1.1em; }
@@ -14,7 +16,12 @@
   --text-h: calc(var(--line) * 3 + 12.5rem);
   --gap: 0.375rem;
   --phase: contain;
+  /* How far the page scrolls while the bars step. */
+  --pin: 34svh;
+  /* The photo, 40 px wide. It stands in the bars until the real one is here. Make it again if the photo changes. */
+  --blur: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAABQBgCdASooABsAPu1srVCppiQiqqgBMB2JZwDHby/pAJh1CA9Qy7qt88E3neSLY+3ATgRFSUfQ/hJPsADK4d10jugEi18+UhvFTWqdF5RqLRGZ/2cx/nRBCdg2lTHXt/h7H4HBGvw/qladlfaXGIKgBLcg39um5+QFy4/MJnuPwCfvMyRBBSKj3cSvOa+8PU+zxa5zTPyqXRiz5ht1dQyrT9x25vMR9PA4tVi6LPcRKnqnxdv07hkFiBavMEACM5n1O/4DxqvRDXqltG7HT04pbIM7w98q6/grqHagwQxcJOHjOsj1osDyk52mGazHAAA=");
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .hero > * { grid-area: 1 / 1; }
 .hero-stage {
@@ -37,7 +44,7 @@
   --rest: calc(100cqh - var(--text-h) - 0.75rem + (var(--i) - 1 + var(--ahead, 0)) * var(--slope));
   --from: calc(var(--rest) - var(--l));
 }
-.hero .bar img { left: calc(var(--i) * (var(--w) + var(--gap)) * -1 - var(--photo-x)) !important; object-position: 50% var(--photo-y, 100%); }
+.hero .bar img { left: calc(var(--i) * (var(--w) + var(--gap)) * -1 - var(--photo-x)) !important; object-position: 50% var(--photo-y, 100%); background: var(--blur) 50% var(--photo-y, 100%) / cover; }
 .hero :is(.window, .shadow) { transform: translateY(var(--from)); }
 .hero .still { transform: translateY(calc(var(--from) * -1)); }
 .hero .bar:nth-child(n + 5) { display: none; }
@@ -50,15 +57,17 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  height: var(--text-h);
+  min-height: var(--text-h);
   margin-top: max(0px, 100svh - var(--head) - var(--text-h));
-  margin-bottom: 34svh;
+  margin-bottom: var(--pin);
   padding-inline: var(--edge);
 }
 .hero h1 { font-size: var(--size); line-height: var(--line); letter-spacing: -0.045em; margin-left: -0.02em; }
 .hero-facts { display: grid; margin-top: 1rem; font-size: 1.1875rem; line-height: 1.625rem; }
-.hero-actions { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
-.hero-actions .link { padding-block: 0.4rem; line-height: 1.3; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1.25rem; }
+/* The link takes two lines beside the button before it goes below it. */
+.hero-actions .link { flex: 1 1 0; min-width: min-content; max-width: max-content; padding-block: 0.4rem; line-height: 1.3; }
+.hero-actions .btn { max-width: 100%; white-space: normal; }
 /* A covered button must show when someone reaches it with the keyboard. */
 .hero-text:has(:focus-visible) { z-index: 3; }
 .hero-text:has(:focus-visible) :is(h1 span, .hero-facts > *, .link) { width: fit-content; background: var(--paper); }
@@ -68,37 +77,49 @@
 
 /* The narrowest phones: both links must fit beside each other. */
 @media (max-width: 379px) {
-  .hero-actions { gap: 0.75rem; }
-  .hero-actions .btn { padding-left: 0.875rem; font-size: 1rem; }
-  .hero-actions .link { font-size: 1rem; }
+  .hero-actions { column-gap: 0.5rem; }
+  .hero-actions .btn { padding-inline: 0.75rem 1.6rem; font-size: 1rem; }
+  .hero-actions .link { font-size: 0.9375rem; }
 }
 /* On a short screen the photo loses the mat at the bottom, never the heads: they start 50cqw down in it. */
+@media (max-width: 767px) and (min-height: 501px) {
+  .hero { --text-h: calc(var(--line) * 3 + 14.125rem); }
+  .hero-facts span span { display: block; }
+}
 @media (max-width: 767px) {
+  .hero { --blur: url("data:image/webp;base64,UklGRuAAAABXRUJQVlA4INQAAACwBQCdASoYACMAPu1ork8ppiSiKrgMATAdiWcAuwAKu/JLDid7pePqAKIfncB1Mu8elaqoPYAA/HIP5L/4mx/IYHxBLOuB/71KG1gajMatrvvamFwzGXXrobZav74optOIcPkZZ0eMO7o0zldM6e16ieRHDTGL7/t5bYDQastnvm1AedwIvRxb9JeIXhPPvdypRVozoB+5LoQvSIuX4sT/tWgHm6vlRWBY497XlgldFJVxvlKINRbcTSHeK9CX4dn+0Pacogz8stHqgU354qTDIKlAAA=="); }
   .hero .bar { --photo-y: min(0px, max(-50cqw, var(--l) - 194.8cqw)); }
 }
 @media (min-width: 768px) {
   .hero .bar { --photo-w: 158.3cqw; --photo-x: 55.3cqw; }
 }
-/* A phone on its side. */
-@media (min-width: 768px) and (max-width: 1023px) and (max-height: 500px) {
-  .hero .bar { --photo-y: -24cqw; }
-}
-@media (min-width: 1024px) {
+/* A tall tablet keeps four bars. */
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
   .hero {
     --bars: 6;
     --gap: 0.5rem;
     --size: min(9.2vw, 16.5svh);
     --text-h: calc(var(--line) * 3 + 17rem);
+    /* Half of the longest way a bar goes, so that none moves more than 4 px for each scrolled px. */
+    --pin: calc((100svh - var(--head) + 9.6vw + 3rem) * 0.52);
   }
-  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 102.9cqw; --photo-x: 1.33cqw; }
+  /* From just above the heads. Two bars have no room for a child above the headline, so they wait behind the header.
+     The others reach at least below the faces, also in a low window. */
+  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 133cqw; --photo-x: 33cqw; --photo-y: min(0px, max(-23.4cqw, var(--l) - 90cqw)); }
   .hero .bar:nth-child(n + 5) { display: block; }
-  .hero .bar:nth-child(1), .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0.38; }
-  .hero .bar:nth-child(4) { --ahead: 0; }
+  .hero .bar { --rest: calc(max(20cqw, 100cqh - var(--text-h) - 0.75rem + 1.38 * var(--slope)) + (var(--i) - 2 + var(--ahead, 0)) * var(--slope)); }
+  .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
+  .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0; }
+  .hero .bar:nth-child(4), .hero .bar:nth-child(6) { --ahead: -0.38; }
   .hero-facts { font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
-  .hero-actions { gap: 1.75rem; margin-top: 1.75rem; }
-  .hero-text { margin-bottom: 45svh; }
+  .hero-actions { column-gap: 1.75rem; margin-top: 1.75rem; }
   /* Here the bars fill the screen, so the text waits on the paper below their feet. */
   .safety { margin-top: 0; padding-block: calc(17vw * var(--tan) + 3rem) 6rem; }
+}
+
+/* A squarer screen needs a taller piece of the photo. */
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .hero .bar { --photo-w: 158cqw; --photo-x: 54.4cqw; --photo-y: min(0px, max(-27.5cqw, var(--l) - 107cqw)); }
 }
 
 /* ---------- 2. The week, on the green of the mat ---------- */
@@ -109,8 +130,11 @@
 .judo h2 { font-size: min(13.8vw, 5rem); line-height: 0.95; letter-spacing: -0.05em; }
 .judo h2 span { display: block; white-space: nowrap; }
 .judo .type-medium { text-wrap: balance; }
+.judo address p { text-wrap: balance; }
+/* Room for the frame around the link when someone reaches it with the keyboard. */
+.judo address .link { margin-top: 0.5rem; }
 .judo dl { display: grid; gap: 1rem; }
-.judo dt { font-size: clamp(2.5rem, 4.2vw, 5rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; }
+:is(.judo dt, .next-date) { font-size: clamp(2.5rem, 4.2vw, 5rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; }
 .judo dd { max-width: 16rem; margin-top: 0.25rem; }
 
 @media (min-width: 768px) {
@@ -163,7 +187,11 @@
 .holiday-text { display: grid; align-content: start; justify-items: start; gap: 0.5rem; }
 .holiday-text h3 { margin-top: 1.5rem; }
 .holiday-text .form { margin-top: 1rem; }
-.holiday-next { max-width: 100%; overflow-wrap: anywhere; }
+.holiday-news { width: 100%; }
+.holiday-news summary { cursor: pointer; list-style: none; }
+.holiday-news summary::-webkit-details-marker { display: none; }
+.next-date { display: block; margin-top: 0.25rem; }
+.next-title { max-width: 100%; overflow-wrap: anywhere; }
 
 @media (min-width: 1024px) {
   .holiday { grid-template: auto 1fr / 56vw minmax(0, 1fr); gap: 2.5rem 0; padding-block: 9rem; }
@@ -180,10 +208,33 @@
   .hero-stage { position: relative; top: 0; }
   .safety { margin-top: 0; padding-block: 2.5rem; }
 }
+@keyframes arrived { to { transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* Arrival: the bars step down into place, one after another. */
-  .hero .bar { animation: step-in 850ms var(--ease-out) calc(var(--i) * 75ms) backwards; }
+  /* Arrival: the bars step down into place, one after another. Only at the top of the page: scrolling takes over
+     from where they are, so a page that is loaded again further down has no arrival at all. */
+  @supports (animation-timeline: scroll()) {
+    .hero .bar {
+      animation: step-in 850ms var(--ease-out) calc(var(--i) * 75ms) backwards, arrived linear forwards;
+      animation-timeline: auto, scroll();
+      animation-range: normal, 0px 4rem;
+    }
+  }
 
-  .hero .bar { --start: calc(var(--i) * 0.09); --end: calc(var(--i) * 0.09 + 0.5); }
+  /* The step goes from right to left: the bars above the text come last, when the visitor has scrolled on. */
+  .hero .bar { --start: calc(0.3 - 0.3 * var(--i) / (var(--bars) - 1)); --end: calc(var(--start) + 0.7); }
   .hero :is(.window, .still, .shadow) { --move: step-to; }
+}
+
+/* ---------- A phone on its side: two bars beside the text, and nothing is pinned on so low a screen ---------- */
+@media (max-width: 1023px) and (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .hero { --text-h: calc(var(--line) * 3 + 11.5rem); --blur: url("data:image/webp;base64,UklGRvwAAABXRUJQVlA4IPAAAABQBgCdASooABsAPu1srVCppiQiqqgBMB2JZwDHby/pAJh1CA9Qy7qt88E3neSLY+3ATgRFSUfQ/hJPsADK4d10jugEi18+UhvFTWqdF5RqLRGZ/2cx/nRBCdg2lTHXt/h7H4HBGvw/qladlfaXGIKgBLcg39um5+QFy4/MJnuPwCfvMyRBBSKj3cSvOa+8PU+zxa5zTPyqXRiz5ht1dQyrT9x25vMR9PA4tVi6LPcRKnqnxdv07hkFiBavMEACM5n1O/4DxqvRDXqltG7HT04pbIM7w98q6/grqHagwQxcJOHjOsj1osDyk52mGazHAAA="); }
+  .hero-stage { position: relative; top: 0; }
+  .hero-text { margin-bottom: 0; }
+  .hero-facts { font-size: 1rem; line-height: 1.4rem; }
+  .hero :is(.window, .still, .shadow) { --move: none; }
+  .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 208cqw; --photo-x: 108cqw; --photo-y: -38cqw; }
+  .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
+  .hero .bar:nth-child(3) { --rest: 74cqh; }
+  .hero .bar:nth-child(4) { --rest: calc(74cqh + 1.25 * var(--slope)); }
+  .safety { margin-top: 0; padding-block: 2.5rem; }
 }

@@ -1,6 +1,7 @@
 import { createServer, type Socket } from 'node:net'
 import { inspect } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HONEYPOT } from '@/lib/honeypot'
 
 const subscribe = async (body: string) => {
   vi.resetModules()
@@ -15,6 +16,14 @@ describe('POST /api/subscribers', () => {
     '{"email":"a,b@c.se"}', '{"email":"a;b@c.se"}', '{"email":"a(b)@c.se"}'])(
     'refuses %s', async body => expect((await subscribe(body)).status).toBe(400),
   )
+
+  it('leads to the thank-you page without JavaScript', async () => {
+    const { POST } = await import('@/app/api/subscribers/route')
+    // A filled trap gets the same answer as a saved address, and needs no Redis.
+    const body = new URLSearchParams({ email: 'a@example.com', [HONEYPOT]: 'x' })
+    const response = await POST(new Request('https://example.com/api/subscribers', { method: 'POST', body }))
+    expect([response.status, response.headers.get('location')]).toEqual([303, '/tack?svar=200'])
+  })
 
   it('answers at once when Redis is not configured or refuses the connection', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
