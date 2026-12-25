@@ -18,14 +18,14 @@ export const metadata = pageMetadata({ ...search, path: "/" })
 export const revalidate = 300
 
 function HeroPhoto() {
-  const wide = getImageProps({ src: hero.image, alt: "", fill: true, sizes: "160vw" }).props
-  const lying = getImageProps({ src: hero.image, alt: "", fill: true, sizes: "208vw" }).props
-  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, sizes: "136vw" }).props
+  const wide = getImageProps({ src: hero.image, alt: "", fill: true, quality: 60, sizes: "160vw" }).props
+  const lying = getImageProps({ src: hero.image, alt: "", fill: true, quality: 60, sizes: "208vw" }).props
+  const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, quality: 60, sizes: "136vw" }).props
   return (
     <picture>
       <source media="(max-width: 1023px) and (max-height: 500px) and (min-aspect-ratio: 4/3)" srcSet={lying.srcSet} sizes={lying.sizes} />
       <source media="(max-width: 767px)" srcSet={tall.srcSet} sizes={tall.sizes} />
-      <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="async" />
+      <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="sync" />
     </picture>
   )
 }
