@@ -25,7 +25,7 @@ function HeroPhoto() {
   const tall = getImageProps({ src: hero.imagePortrait, alt: "", fill: true, sizes: "100vw", quality: 75 }).props
   return (
     <picture>
-      <source media="(max-width: 1023px)" srcSet={tall.srcSet} sizes={tall.sizes} />
+      <source media="(max-width: 767px)" srcSet={tall.srcSet} sizes={tall.sizes} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={wide.src} srcSet={wide.srcSet} sizes={wide.sizes} alt="" fetchPriority="high" decoding="async" />
     </picture>
@@ -154,14 +154,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
             {holiday.sports.map((sport, n) => (
               <li key={sport.name} className="lov-stolpe" style={{ ...i(n), "--k": n % 3 } as CSSProperties}>
                 <Fonster>
-                    <Image
-                      src={sport.image}
-                      alt={sport.alt}
-                      fill
-                      sizes={sport.image.includes("Landscape") ? "(max-width: 1023px) 160vw, 75vw" : "(max-width: 1023px) 70vw, 35vw"}
-                      style={{ objectPosition: sport.focus }}
-                    />
-                  </Fonster>
+                  <Image
+                    src={sport.image}
+                    alt={sport.alt}
+                    fill
+                    sizes={sport.image.includes("Landscape") ? "(max-width: 1023px) 190vw, 80vw" : "(max-width: 1023px) 85vw, 36vw"}
+                    style={{ objectPosition: sport.focus }}
+                  />
+                </Fonster>
                 <span className="lov-namn">{sport.name}</span>
               </li>
             ))}
