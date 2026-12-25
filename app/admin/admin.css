@@ -3,10 +3,11 @@
 /* The administrator needs neither the menu nor the trial button. */
 body:has(.admin) > :is(.header, .footer) { display: none; }
 .admin { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
-.admin > .header { position: static; justify-content: space-between; }
+/* Not sticky, but still in front of the bars when they step in. */
+.admin > .header { position: relative; justify-content: space-between; }
 /* A tool: the headline is smaller than on the public pages, so that the work fits on the first screen. */
-.admin .page-head h1 { font-size: clamp(2.125rem, 4vw, 3.5rem); line-height: 1.02; }
-.admin .page-head-text { padding-bottom: 2rem; }
+.admin > .page-head h1 { font-size: clamp(2.125rem, 4vw, 3.5rem); line-height: 1.02; }
+.admin > .page-head .page-head-text { padding-bottom: 2rem; }
 .admin-signin { display: inline-block; padding-block: 0.35rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1.5rem; }
 .page-head-text > .admin-first { margin-top: 1.25rem; }
@@ -49,7 +50,7 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 }
 
 /* ---------- The form ---------- */
-.admin-form { max-width: 36rem; }
+.admin-form { max-width: 34rem; }
 .admin-form > .link:first-child { margin-bottom: 1rem; }
 .admin-form-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 .admin-form-top .link { margin-block: -0.6rem; }
@@ -98,9 +99,12 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .preview-text { white-space: pre-line; }
 .preview .text { padding-top: 1rem; }
 
+@media (max-width: 359px) {
+  /* A whole date doesn't fit in half the width. */
+  .activity-when { grid-template-columns: minmax(0, 1fr); }
+}
 @media (min-width: 1024px) {
-  .admin .page-head-text { padding-block: 2rem 3rem; }
-  .admin .preview .page-head-text { padding-block: 5rem 4rem; }
+  .admin > .page-head .page-head-text { padding-block: 2rem 3rem; }
   .admin-work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 6vw; align-items: start; }
   .admin-list > h2 { margin-top: 0; }
   .ask { padding: 2.25rem; }
