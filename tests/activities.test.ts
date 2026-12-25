@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatDays, formatDescription, formatTime, getActivities, parseDescription, toActivity, toCalendarEvent } from '@/lib/activities'
+import { daysAndHours, formatDays, formatDescription, formatTime, getActivities, parseDescription, toActivity, toCalendarEvent } from '@/lib/activities'
 
 describe('the description of a calendar event', () => {
   it('survives being saved and read again, line breaks included', () => {
@@ -35,12 +35,14 @@ describe('dates', () => {
   it('end on the last day, not the day after as Google counts', () => {
     expect([holiday.end, formatDays(holiday), formatTime(holiday)]).toEqual(['2027-03-05', '1–5 mars', ''])
     expect(toCalendarEvent(holiday).end?.date).toBe('2027-03-06')
+    expect(daysAndHours(holiday).join(' ')).toBe('1–5 mars, hela dagen')
   })
 
   it('are written in Swedish local time', () => {
     const evening = { start: '2027-03-01T17:30:00Z', end: '2027-03-01T19:30:00Z', allDay: false }
     expect([formatDays(evening), formatTime(evening)]).toEqual(['måndag 1 mars', '18.30–20.30'])
     expect(formatDays({ start: '2027-03-01T17:00:00+01:00', end: '2027-03-02T00:00:00+01:00' })).toBe('måndag 1 mars')
+    expect(daysAndHours(evening).join(' ')).toBe('måndag 1 mars kl. 18.30–20.30')
     expect(formatDays({ start: '2027-03-30', end: '2027-04-02' })).toBe('30 mars – 2 april')
   })
 })

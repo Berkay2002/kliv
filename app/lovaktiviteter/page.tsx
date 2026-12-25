@@ -6,7 +6,7 @@ import { SignupForm } from "@/components/SignupForm"
 import { Week } from "@/components/Week"
 import { activityPage, holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
-import { formatDays, formatTime, getActivities, holidayNews, type Activity } from "@/lib/activities"
+import { daysAndHours, formatDays, getActivities, holidayNews, type Activity } from "@/lib/activities"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
@@ -23,7 +23,7 @@ const pageOf = ({ id }: Activity) => `/aktivitet/${encodeURIComponent(id)}`
 
 function Head({ next }: { next?: Activity }) {
   if (next) {
-    const time = formatTime(next)
+    const [, hours] = daysAndHours(next)
     return (
       <PageHead title={title} cut={<Week {...weekOf(next)} className="holiday-week" />}>
         <section className="holiday-next">
@@ -31,7 +31,7 @@ function Head({ next }: { next?: Activity }) {
             <span className="holiday-date">{formatDays(next)}</span>{" "}
             <span className="type-medium">{next.title}</span>
           </h2>
-          <p>{time && <strong>Kl. {time}</strong>}{time && next.location && ", "}{next.location}</p>
+          <p><strong>{hours[0].toUpperCase() + hours.slice(1)}</strong>{next.location && `, ${next.location}`}</p>
           <p><strong>{activityPage.free}</strong></p>
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
         </section>
@@ -59,13 +59,13 @@ function Others({ activities }: { activities: Activity[] }) {
       <ul>
         {activities.map((activity) => {
           const [, day, month] = shortDate(activity.start)
-          const time = formatTime(activity)
+          const [days, hours] = daysAndHours(activity)
           return (
             <li key={activity.id}>
               <Link href={pageOf(activity)}>
                 <span className="holiday-tab" aria-hidden="true"><b>{day}</b>{month}</span>
                 <h3 className="type-medium">{activity.title}</h3>
-                <p>{formatDays(activity)} {time && <span>kl. {time}</span>}</p>
+                <p>{days} <span>{hours}</span></p>
                 {activity.location && <p>{activity.location}</p>}
               </Link>
             </li>

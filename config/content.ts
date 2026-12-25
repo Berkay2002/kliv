@@ -297,6 +297,8 @@ export const holidayPage = {
 // Sidan för en enda aktivitet. Aktiviteten själv kommer från kalendern.
 export const activityPage = {
   free: "Gratis",
+  // När aktiviteten inte har någon tid
+  allDay: "hela dagen",
   to: "till",
   map: "Visa på karta",
   // Knappen från kalendern, när den inte har fått någon egen text

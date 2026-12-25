@@ -4,7 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
-import { dayOf, formatDays, formatTime, getActivities, lastMoment, type Activity } from "@/lib/activities"
+import { dayOf, daysAndHours, getActivities, lastMoment, type Activity } from "@/lib/activities"
 import { pageMetadata } from "@/lib/metadata"
 import { siteUrl } from "@/lib/site"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
@@ -21,13 +21,12 @@ export const revalidate = 300
 export const generateStaticParams = async () => ((await getActivities()) ?? []).map(({ id }) => ({ id }))
 
 const pathOf = ({ id }: Activity) => `/aktivitet/${encodeURIComponent(id)}`
-const when = (activity: Activity) => [formatDays(activity), formatTime(activity)].filter(Boolean).join(" kl. ")
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const activity = await findActivity(props)
   if (!activity) return { title: activityPage.notFound.title, robots: { index: false } }
   const { title, location, text, image } = activity
-  const facts = [when(activity), location, activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
+  const facts = [daysAndHours(activity).join(" "), location, activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
   const description = facts[0].toUpperCase() + facts.slice(1)
   return pageMetadata({
     title,
@@ -79,7 +78,7 @@ export default async function ActivityPage(props: Props) {
   if (!activity) return <ActivityNotFound />
 
   const { title, location, text, image, link } = activity
-  const time = formatTime(activity)
+  const [days, hours] = daysAndHours(activity)
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
 
   return (
@@ -91,7 +90,7 @@ export default async function ActivityPage(props: Props) {
       <DateBar activity={activity} />
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
-        <p className="activity-when">{formatDays(activity)} {time && <span>kl. {time}</span>}</p>
+        <p className="activity-when">{days} <span>{hours}</span></p>
         {location && (
           <address>
             <p>{location}</p>

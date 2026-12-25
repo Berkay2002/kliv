@@ -1,3 +1,4 @@
+import { activityPage } from '@/config/content'
 import { nextHoliday } from '@/config/holidays'
 import type { Activity } from './activities'
 
@@ -30,6 +31,10 @@ export function formatTime({ start, end, allDay }: Pick<Activity, 'start' | 'end
   const [from, to] = [start, end].map(value => format({ hour: '2-digit', minute: '2-digit' }, value).replace(':', '.'))
   return from === to ? from : `${from}–${to}`
 }
+
+/** `['måndag 1 mars', 'kl. 10.00–15.00']` or `['1–5 mars,', 'hela dagen']`. Two parts, so that a line never breaks inside the time. */
+export const daysAndHours = (activity: Pick<Activity, 'start' | 'end' | 'allDay'>): [days: string, hours: string] =>
+  activity.allDay ? [`${formatDays(activity)},`, activityPage.allDay] : [formatDays(activity), `kl. ${formatTime(activity)}`]
 
 /** `Nästa lov är sportlovet, 1–5 mars.` or `Jullovet pågår till 7 januari.`, or nothing when the list has run out. */
 export function holidayNews(now = new Date()): string {

@@ -1,7 +1,7 @@
 import { TIME_ZONE } from './activity-dates'
 import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
 
-export { dayOf, formatDays, formatTime, holidayNews, lastMoment } from './activity-dates'
+export { dayOf, daysAndHours, formatDays, formatTime, holidayNews, lastMoment } from './activity-dates'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */
 export interface Activity {
