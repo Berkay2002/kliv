@@ -92,7 +92,7 @@ export async function sendEmail({ to, subject, text, html, replyTo, unsubscribeU
     return 'sent'
   } catch (error) {
     const { code, command, responseCode } = error as { code?: string; command?: string; responseCode?: number }
-    console.error('A mail could not be sent:', code ?? 'unknown error')
+    console.error('A mail could not be sent:', code ?? 'unknown error', responseCode ?? '')
     if (isHandedOver && !responseCode) return 'unknown'
     return command === 'RCPT TO' && responseCode ? 'refused' : 'failed'
   }
