@@ -123,6 +123,8 @@
   .hero .bar:nth-child(-n + 2) { --rest: -3rem; }
   .hero .bar:nth-child(3), .hero .bar:nth-child(5) { --ahead: 0; }
   .hero .bar:nth-child(4), .hero .bar:nth-child(6) { --ahead: -0.38; }
+  /* With more space between the letters a line wraps instead. */
+  .hero h1 { max-width: calc(33.5vw - var(--edge)); }
   .hero-facts { max-width: 58vw; font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
   .hero-actions { column-gap: 1.75rem; margin-top: 1.75rem; }
   /* Text twice as large needs all of the left half. */
@@ -139,7 +141,7 @@
 /* Monday steps all the way down to the floor. A foot in the air would leave a loose triangle under the header. */
 .judo .day[data-active] .day-bar { height: calc(100% + 100cqw * var(--tan)); }
 .judo-facts { grid-column: 2 / -1; grid-row: 2; display: grid; gap: 1.75rem; padding: 1.5rem 0 2.5rem 0.75rem; }
-.judo h2 { font-size: min(13.8vw, 5rem, (100vw - 2 * var(--edge)) * 0.149); line-height: 0.95; letter-spacing: -0.05em; }
+.judo h2 { hyphens: auto; font-size: min(13.8vw, 5rem, (100vw - 2 * var(--edge)) * 0.149); line-height: 0.95; letter-spacing: -0.05em; }
 .judo h2 span { display: block; }
 .judo .type-medium { text-wrap: balance; }
 .judo address p { text-wrap: balance; }
@@ -148,19 +150,19 @@
 /* Room for the frame around the link when someone reaches it with the keyboard. */
 .judo address .link { margin-top: 0.5rem; }
 .judo dl { display: grid; gap: 1rem; }
-:is(.judo dt, .next-date) { font-size: clamp(2.5rem, 4.2vw, 5rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; }
+:is(.judo dt, .next-date) { font-size: clamp(min(2.5rem, 17vw), 4.2vw, 5rem); font-weight: 700; line-height: 1; letter-spacing: -0.045em; }
 .judo dd { max-width: 16rem; margin-top: 0.25rem; }
 
 @media (min-width: 768px) {
-  .judo-facts { grid-template-columns: 1fr 1fr; gap: 2.5rem 2rem; padding: 2.5rem 0 3.5rem 1rem; }
+  .judo-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 2rem; padding: 2.5rem 0 3.5rem 1rem; }
   .judo-facts > :is(h2, .type-medium) { grid-column: 1 / -1; }
 }
 @container page (min-width: 60rem) {
-  .judo-facts { grid-template-columns: 1.25fr 1.35fr 1.1fr; gap: 3.5rem 3rem; padding-bottom: 5rem; }
+  .judo-facts { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.35fr) minmax(0, 1.1fr); gap: 3.5rem 3rem; padding-bottom: 5rem; }
   .judo-facts > .type-medium { grid-column: auto; }
   .judo h2 { font-size: 7.6vw; }
   .judo h2 span { display: inline; }
-  .judo dl { grid-template-columns: 1fr 1.4fr; gap: 1.5rem; }
+  .judo dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.5rem; }
 }
 /* Large text, or more space between letters: one thing under the other. */
 @container page (max-width: 47.99rem) {
@@ -168,7 +170,7 @@
 }
 
 /* The narrowest phones with the largest text: Monday steps back, and the facts get the whole width. */
-@container page (max-width: 11.99rem) {
+@container page (max-width: 12.99rem) {
   .judo-facts { grid-area: 2 / 1 / auto / -1; padding-left: 0; }
   .judo .day[data-active] { grid-row: 1; }
   .judo .day[data-active] .day-bar { height: var(--short); }
@@ -186,7 +188,7 @@
   .first img { max-height: 84svh; aspect-ratio: 2; object-fit: cover; object-position: 50% 100%; }
   .first > div { padding-top: 6rem; }
   /* The steps go down to the right, like the bars on the first screen. */
-  .first ol { --step: 5.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem; margin-block: 3.5rem 0; }
+  .first ol { --step: 5.5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; margin-block: 3.5rem 0; }
   .first li { grid-template-columns: 1fr; align-content: start; gap: 1.25rem; padding: 0; font-size: 1.15em; }
   .first li:nth-child(2) { padding-top: var(--step); }
   .first li:nth-child(3) { padding-top: calc(var(--step) * 2); }
@@ -199,14 +201,15 @@
 .trainer p { margin-top: 0.75rem; text-wrap: pretty; }
 
 @container page (min-width: 48rem) {
-  .trainer { display: grid; grid-template-columns: minmax(0, 1fr) 44vw; align-items: center; }
+  /* The photo gives way to a name that needs more room. */
+  .trainer { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 44vw); align-items: center; }
   .trainer img { order: 2; }
   .trainer > div { padding-block: 0; }
 }
 @container page (min-width: 60rem) {
-  .trainer { grid-template-columns: minmax(0, 1fr) 60vw; padding-top: 9rem; }
+  .trainer { grid-template-columns: minmax(min-content, 1fr) minmax(0, 60vw); padding-top: 9rem; }
   /* The words about the belt stand level with the belt in the photo. Below them the paper is empty. */
-  .trainer > div { align-self: start; padding: 4vw 0 0 var(--edge); }
+  .trainer > div { align-self: start; padding: 4vw 1rem 0 var(--edge); }
   .trainer h2 { font-size: 8vw; line-height: 0.9; }
   .trainer p { max-width: 21em; }
   .trainer h2 + p { margin-top: 2.5rem; }
@@ -221,21 +224,22 @@
 .holiday-photos > :is(:first-child, :last-child) { grid-column: span 9; aspect-ratio: 3 / 2; }
 .holiday-photos > :nth-child(2), .holiday-photos > :nth-child(3) { grid-column: span 4; }
 .holiday-photos img { object-fit: cover; }
-.holiday-text { display: grid; gap: 2rem; }
-.holiday-text > div { display: grid; align-content: start; justify-items: start; gap: 0.5rem; }
+.holiday-text { display: grid; gap: 2rem; overflow-wrap: anywhere; }
+.holiday-text > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 0.5rem; }
+.holiday-text > div > * { max-width: 100%; }
 .holiday-text .form { margin-top: 1rem; }
 .holiday-news { width: 100%; }
 .holiday-news summary { cursor: pointer; list-style: none; }
 .holiday-news summary::-webkit-details-marker { display: none; }
 .next-date { display: block; margin-top: 0.25rem; }
-.next-title { max-width: 100%; overflow-wrap: anywhere; }
+.next-title { overflow-wrap: anywhere; }
 
 /* One line of type, one row of photos, and the text below in two columns. */
 @container page (min-width: 60rem) {
   .holiday { gap: 2.5rem; padding-block: 9rem; }
   .holiday .type-huge > span { display: inline; }
   .holiday-photos { grid-template-columns: repeat(26, minmax(0, 1fr)); }
-  .holiday-text { grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 1rem; }
+  .holiday-text { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; margin-top: 1rem; }
 }
 
 /* ---------- Movement: what moves, and when. globals.css plays it. ---------- */
