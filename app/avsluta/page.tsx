@@ -1,6 +1,6 @@
 import { Form } from "@/components/Form"
 import { PageHead } from "@/components/PageHead"
-import { organizationInfo, unsubscribePage } from "@/config/content"
+import { notSentPage, organizationInfo, unsubscribePage } from "@/config/content"
 
 // The address holds the reader's own token, so it is never passed on to another site.
 export const metadata = { title: unsubscribePage.title, robots: { index: false }, referrer: "no-referrer" as const }
@@ -19,6 +19,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   if (answer) {
     return (
       <PageHead title={answer.title} text={answer.text}>
+        {(answer === noToken || answer === error) && <p>{notSentPage.email}</p>}
         {answer !== done && emailLink}
       </PageHead>
     )

@@ -21,7 +21,7 @@
 .holiday-others ul { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
 .holiday-others li { min-height: 5rem; }
 .holiday-others li > a { position: relative; display: grid; align-content: start; padding-left: 4.25rem; }
-.holiday-others h3 { text-wrap: wrap; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+.holiday-others h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-wrap: wrap; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 .holiday-others p { text-wrap: pretty; }
 /* Not nowrap: it cuts large text, and Chrome then drops the space before the time from the link's name. */
 .holiday-others a p > span { display: inline-block; }
@@ -48,7 +48,7 @@
 .holiday-tab b { display: block; font-size: 1.5rem; letter-spacing: -0.03em; }
 @media (hover: hover) and (pointer: fine) {
   .holiday-later a:hover { text-decoration-thickness: 3px; }
-  .holiday-others a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.2em; }
+  .holiday-others a:hover h3 { text-decoration-thickness: 4px; }
 }
 
 /* ---------- What it is like: a tower of lying bars ---------- */

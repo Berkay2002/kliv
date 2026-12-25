@@ -72,7 +72,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
         {factLine(activity) && <p><strong>{factLine(activity)}</strong></p>}
         {location && (
           <address>
-            <p>{location}</p>
+            <p>{location.replace(/ (?=\d{1,3} ?[A-Z]?\b)/g, "\u00a0")}</p> {/* No line ends inside "Tomtbergavägen 370A". */}
             {isOwnHall(location) && <p>{contactPage.visit.walk}</p>}
             <a href={map} className="link">{activityPage.map}</a>
           </address>

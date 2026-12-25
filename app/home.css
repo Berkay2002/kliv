@@ -88,14 +88,14 @@
   .hero-actions .btn { padding-inline: 0.75rem 1.6rem; font-size: 1rem; }
   .hero-actions .link { font-size: 0.9375rem; }
 }
-/* On a short screen the photo loses the mat at the bottom, never the heads: they start 50cqw down in it. */
+/* On a short screen the photo loses the mat at the bottom, never the heads: the ones at the back start 45cqw down in it. */
 @media (max-width: 767px) and (min-height: 501px) {
   .hero { --text-h: calc(var(--line) * 3 + 14.125rem); }
   .hero-facts span span { display: block; }
 }
 @media (max-width: 767px) {
   .hero { --blur: url("data:image/webp;base64,UklGRuAAAABXRUJQVlA4INQAAACwBQCdASoYACMAPu1ork8ppiSiKrgMATAdiWcAuwAKu/JLDid7pePqAKIfncB1Mu8elaqoPYAA/HIP5L/4mx/IYHxBLOuB/71KG1gajMatrvvamFwzGXXrobZav74optOIcPkZZ0eMO7o0zldM6e16ieRHDTGL7/t5bYDQastnvm1AedwIvRxb9JeIXhPPvdypRVozoB+5LoQvSIuX4sT/tWgHm6vlRWBY497XlgldFJVxvlKINRbcTSHeK9CX4dn+0Pacogz8stHqgU354qTDIKlAAA=="); }
-  .hero .bar { --photo-y: min(0px, max(-50cqw, var(--l) - 194.8cqw)); }
+  .hero .bar { --photo-y: min(0px, max(-43cqw, var(--l) - 194.8cqw)); }
 }
 @media (min-width: 768px) {
   .hero .bar { --photo-w: 158.3cqw; --photo-x: 55.3cqw; }

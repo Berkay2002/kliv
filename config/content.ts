@@ -141,7 +141,7 @@ export const homePage = {
     title: "Så går första gången till",
     // En kort mening för varje steg
     steps: [
-      `Skriv till oss att ditt barn vill prova. Vi svarar inom ${replyTime}.`,
+      `Skriv till oss att ditt barn vill prova. Vi\u00a0svarar inom ${replyTime}.`,
       `När vi har svarat kommer ni till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
       "Träna gratis och bestäm er sedan.",
     ],
@@ -541,7 +541,7 @@ export const emailFaults = {
   end: "Ta bort tecknet sist i adressen.",
   letters: "Vi kan inte mejla adresser med å, ä eller ö före @. Kontrollera din adress.",
   comma: "Byt kommatecknet mot en punkt.",
-  noEnding: "Slutet saknas, till exempel .se eller .com.",
+  noEnding: "Slutet saknas, till exempel .se.",
   other: "Skriv en hel e-postadress, till exempel namn@exempel.se.",
 };
 
