@@ -38,7 +38,8 @@ export const activityData = (activity: Activity) => ({
   name: activity.title,
   description: activity.text || undefined,
   startDate: activity.start,
-  endDate: activity.end,
+  // Without a known end, the end is the same moment as the start. A whole day does end that day.
+  endDate: activity.allDay || activity.end !== activity.start ? activity.end : undefined,
   eventStatus: 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   isAccessibleForFree: true,

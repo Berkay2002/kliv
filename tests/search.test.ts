@@ -31,6 +31,17 @@ describe('search engines', () => {
   })
 })
 
+describe('the data about an activity for search engines', () => {
+  const activity = { id: '1', title: 'Judo', start: '2099-01-01', end: '2099-01-01', allDay: true, location: 'Kärsbyhallen', text: '', image: '', linkText: '', link: '' }
+
+  it('has an end only when the end is known', () => {
+    expect(activityData(activity).endDate).toBe('2099-01-01')
+    const [start, end] = ['2099-01-01T10:00:00+01:00', '2099-01-01T12:00:00+01:00']
+    expect(activityData({ ...activity, allDay: false, start, end }).endDate).toBe(end)
+    expect(activityData({ ...activity, allDay: false, start, end: start }).endDate).toBeUndefined()
+  })
+})
+
 describe('the next school holiday', () => {
   it('is the one that is going on, then the one after, then none', () => {
     expect(nextHoliday(new Date('2026-12-25'))?.name).toBe('jullovet')
