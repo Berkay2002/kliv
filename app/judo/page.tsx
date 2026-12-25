@@ -12,6 +12,7 @@ import { HallMap } from "./HallMap"
 import "./judo.css"
 
 const { search, title, where, free, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
+// A pin, not directions: Google doesn't know the lift at the metro and says 10 minutes instead of 3 (tried 2026-12-25).
 const { address, mapLink } = organizationInfo
 const [startTime, endTime] = judoFacts.time.split(/\s*[–-]\s*/)
 

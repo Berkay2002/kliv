@@ -65,8 +65,7 @@
   /* ---------- Where ---------- */
   .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
   .find-text { display: grid; gap: 1rem; justify-items: start; padding-inline: var(--edge); }
-  .find-map { position: relative; background: var(--sage); }
-  .find-map figcaption { position: absolute; bottom: 0; left: 0.75rem; font-size: 0.8125rem; }
+  .find-map figcaption { padding-inline: var(--edge); font-size: 0.875rem; }
   .find-map a { display: inline-block; padding-block: 0.6rem; }
 
   /* ---------- The trial button again ---------- */
@@ -76,7 +75,7 @@
 }
 @media (scripting: none) { .copy { display: none; } }
 
-.hall-map { width: 100%; }
+.hall-map { width: 100%; background: var(--sage); }
 .hall-map path { fill: none; }
 .hall-map .hall-map-houses { fill: #929b85; }
 .hall-map-rails { stroke: #929b85; stroke-width: 7; }
@@ -85,11 +84,19 @@
 .hall-map-walk { stroke: var(--black); stroke-width: 14; }
 .hall-map-station { stroke: var(--black); stroke-width: 14; fill: var(--paper); }
 .hall-map text { font-weight: 700; letter-spacing: -0.02em; }
-.hall-map-name { font-size: 62px; fill: var(--paper); }
-.hall-map-label { font-size: 56px; }
-.hall-map-street { font-size: 44px; font-weight: 500 !important; }
+/* On a phone of 320 px one of these is a quarter of a pixel. Only one street gets a name there. */
+.hall-map-name { font-size: 66px; fill: var(--paper); }
+.hall-map-label { font-size: 60px; }
+.hall-map-street { font-size: 56px; font-weight: 500 !important; }
+.hall-map-wide { display: none; }
 
-@media (min-width: 600px) { .judo-page .page-head-photo { height: 84vw; } }
+@media (min-width: 600px) {
+  .judo-page .page-head-photo { height: 84vw; }
+  .hall-map-name { font-size: 54px; }
+  .hall-map-label { font-size: 40px; }
+  .hall-map-street { font-size: 32px; }
+  .hall-map-wide { display: inline; }
+}
 @media (min-width: 768px) {
   .judo-page {
     .training-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 2rem; padding: 3.5rem 0 0 1.5rem; }
@@ -131,9 +138,7 @@
 
     .find { grid-template-columns: minmax(0, 1fr) 58vw; gap: 4rem; padding-top: 11rem; }
     .find-text { align-content: start; padding-right: 0; }
-    .hall-map-name { font-size: 54px; }
-    .hall-map-label { font-size: 40px; }
-    .hall-map-street { font-size: 32px; }
+    .find-map figcaption { padding-left: 0; }
     .ending { padding-block: 10rem; }
   }
 }
