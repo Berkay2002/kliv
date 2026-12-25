@@ -82,6 +82,7 @@ body:has(.admin) > :is(.header, .footer) { display: none; }
 .activity-pictures :focus-visible + .activity-picture { outline: 4px solid var(--black); outline-offset: 4px; }
 .activity-upload label { position: relative; cursor: pointer; }
 .activity-upload label:focus-within { outline: 3px solid var(--black); outline-offset: 2px; }
+.activity-in-list { scroll-margin-bottom: 2rem; }
 .activity-show { justify-self: start; }
 
 /* ---------- Dialogs ---------- */

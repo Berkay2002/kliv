@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { use, useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from "react"
+import { use, useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react"
 import { flushSync } from "react-dom"
 import { ActivityArticle } from "@/app/aktivitet/[id]/ActivityArticle"
 import { Field } from "@/components/Field"
@@ -26,16 +26,28 @@ export function keptDraft(activity?: Activity): Draft | undefined {
   return isSame(draft, savedDraft(activity)) ? undefined : draft
 }
 
+/** For a new activity, and for a change. */
+const listTexts = {
+  looking: ["Vänta lite. Vi tittar om aktiviteten sparades ändå.", "Vänta lite. Vi tittar om ändringen sparades ändå."],
+  missing: ["Aktiviteten finns inte i listan. Du kan spara igen.", "Ändringen syns inte i listan. Du kan spara igen."],
+  unknown: ["Aktiviteten kan vara sparad, men listan går inte att hämta. Titta i listan innan du sparar igen.", "Listan går inte att hämta. Spara igen om en stund."],
+}
+
+const showOnScreen = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" })
+
 interface ActivityFormProps {
   /** Leave out for a new one. */
   activity?: Activity
-  onSaved: () => void
+  /** Gets the activity from the list when the answer was lost and it turned out to be saved. */
+  onSaved: (found?: Activity) => void
+  /** Fetches the list again and gives it, or nothing when that fails. */
+  loadList: () => Promise<Activity[] | undefined>
   /** Wants to throw away what is written. The parent asks first, and then shows a fresh form. */
   onRestart: () => void
 }
 
 /** What is typed is also kept in the tab's own storage: a phone can throw the page away while someone signs in elsewhere. */
-export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps) {
+export function ActivityForm({ activity, onSaved, loadList, onRestart }: ActivityFormProps) {
   const key = storageKey(activity)
   const [{ initial, isRestored }] = useState(() => {
     const kept = keptDraft(activity)
@@ -44,16 +56,50 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
   const [draft, setDraft] = useState(initial)
   const [failed, setFailed] = useState<Answer>()
   const [uploading, setUploading] = useState(false)
+  /** What the list says after a save without a yes: we are looking, it isn't there, or the list can't be read. */
+  const [inList, setInList] = useState<"looking" | "missing" | "unknown">()
 
   useEffect(() => {
     if (draft !== initial) sessionStorage.setItem(key, JSON.stringify(draft))
   }, [draft, initial, key])
 
   const read = (data: FormData) => ({ ...emptyDraft, allDay: "", ...Object.fromEntries(data) }) as Draft
-  function saved() {
+  function saved(found?: Activity) {
+    const typed = sessionStorage.getItem(key)
     sessionStorage.removeItem(key)
-    onSaved()
+    // What was typed after the save becomes a change that waits.
+    if (found && typed && !isSame(JSON.parse(typed), toDraft(found))) sessionStorage.setItem(storageKey(found), typed)
+    onSaved(found)
   }
+
+  /** A save can have worked although no yes came. Then a second save would give two of the same. */
+  async function lookInList(answer: Answer) {
+    setFailed(answer)
+    if ([400, 401, 403].includes(answer.status)) return setInList(undefined)
+    setInList("looking")
+    // Twice, because the calendar can still be busy with it the first time.
+    for (const wait of [0, 5000]) {
+      await new Promise((done) => setTimeout(done, wait))
+      const list = await loadList()
+      if (!list) return setInList("unknown")
+      const found = list.find((item) => (!activity || item.id === activity.id) && isSame(draft, toDraft(item)))
+      if (found) return saved(found)
+    }
+    setInList("missing")
+  }
+
+  /** What the main button does before it can save. */
+  function holdBack(event: SyntheticEvent) {
+    const mustLook = !activity && inList === "unknown"
+    if (!uploading && inList !== "looking" && !mustLook) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (mustLook) lookInList(failed!)
+  }
+
+  const button = uploading ? "Laddar upp bilden" : inList === "looking" ? "Tittar i listan"
+    : !activity && inList === "unknown" ? "Titta i listan" : activity ? "Spara ändringen" : "Spara aktiviteten"
+
 
   return (
     <div
@@ -62,8 +108,7 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
         const { form, type } = target as HTMLInputElement
         if (form && type !== "file") setDraft(read(new FormData(form)))
       }}
-      // The picture must be in place before it can be saved.
-      onSubmitCapture={(event) => { if (uploading) { event.preventDefault(); event.stopPropagation() } }}
+      onSubmitCapture={holdBack}
     >
       {isRestored && (
         <p className="activity-kept">
@@ -73,11 +118,11 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
       <Form
         action="/api/admin/events"
         method={activity ? "PUT" : "POST"}
-        button={uploading ? "Laddar upp bilden" : activity ? "Spara ändringen" : "Spara aktiviteten"}
+        button={button}
         values={(data) => ({ id: activity?.id, ...fromDraft(read(data)) })}
         timeout={20_000}
-        onDone={saved}
-        onFail={setFailed}
+        onDone={() => saved()}
+        onFail={lookInList}
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
         <When draft={draft} initial={initial} />
@@ -93,7 +138,9 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
         <Preview draft={draft} />
       </Form>
       {failed && isSignedOut(failed) && <SignIn then="Kom sedan tillbaka hit och spara igen." />}
-      {failed?.status === 0 && !activity && <p>Titta i listan först. Aktiviteten kan ha blivit sparad ändå.</p>}
+      <div role="status">
+        {inList && <p key={inList} ref={showOnScreen} className="activity-in-list">{listTexts[inList][activity ? 1 : 0]}</p>}
+      </div>
     </div>
   )
 }

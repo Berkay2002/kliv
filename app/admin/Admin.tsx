@@ -9,7 +9,7 @@ import type { Activity } from "@/lib/activities"
 import { sendForm, type Answer } from "@/lib/send-form"
 import { ActivityForm, keptDraft, storageKey } from "./ActivityForm"
 import { Ask, isSignedOut, SignIn, type Question } from "./Ask"
-import { formatWhen } from "./draft"
+import { formatWhen, isSame, toDraft } from "./draft"
 
 const { upcoming } = holidayPage
 const NEW = "ny"
@@ -42,6 +42,7 @@ export function Admin() {
   const [round, setRound] = useState(0)
   const noticeLine = useRef<HTMLParagraphElement>(null)
   const latest = useRef(0)
+  const isFirst = useRef(true)
   /** The open form's own step in the browser's history. The preview adds one more on top of it. */
   const step = useRef(0)
   /** What is open right now. An answer can come after the administrator has left the form it belongs to. */
@@ -50,9 +51,18 @@ export function Admin() {
   const load = useCallback(async () => {
     const mine = ++latest.current
     const answer = await sendForm("/api/admin/events", undefined, "GET", 20_000)
-    if (mine !== latest.current) return
-    setProblem(answer.ok ? undefined : answer)
-    if (answer.ok) setOverview(answer.data as unknown as AdminOverview)
+    const fresh = answer.ok ? answer.data as unknown as AdminOverview : undefined
+    if (mine === latest.current) {
+      setProblem(answer.ok ? undefined : answer)
+      if (fresh) {
+        // The tab can have been thrown away before anyone knew that the activity was saved. No form is on the screen yet.
+        const kept = isFirst.current && keptDraft()
+        if (kept && fresh.activities.some((item) => isSame(kept, toDraft(item)))) sessionStorage.removeItem(storageKey())
+        isFirst.current = false
+        setOverview(fresh)
+      }
+    }
+    return fresh?.activities
   }, [])
 
   // Also when the administrator comes back to the tab, for example after signing in or changing the calendar itself.
@@ -103,8 +113,9 @@ export function Admin() {
     else noticeLine.current?.focus()
   }
 
-  function saved() {
+  function saved(found?: Activity) {
     const isNew = !open || open === NEW
+    if (found) return finish(isNew ? "Aktiviteten sparades ändå. Den finns i listan." : "Ändringen sparades ändå.")
     finish(!isNew ? "Ändringen är sparad." : subscribers ? "Sparat. Snart kommer frågan om prenumeranterna ska få ett mejl." : "Sparat.")
     // Google tells the site about new activities a little later.
     if (isNew) [5, 20, 60].forEach((seconds) => setTimeout(load, seconds * 1000))
@@ -224,7 +235,7 @@ export function Admin() {
                 {isWide && activity && <button type="button" className="link" onClick={() => show(NEW)}>Ny aktivitet</button>}
               </div>
               {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
-              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} onRestart={() => askToRestart(activity)} />
+              <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} onSaved={saved} loadList={load} onRestart={() => askToRestart(activity)} />
               {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
             </section>
           )}
