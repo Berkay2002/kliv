@@ -37,6 +37,12 @@
 .activity-photo { --cut-w: 32vw; margin: 2.5rem calc(var(--edge) * -1) 0; }
 .activity-photo img { width: 100%; background: var(--sage); clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut-w) 100%, 0 calc(100% - var(--cut-w) * var(--tan))); }
 .activity-ask { padding-top: 1.25rem; }
+
+/* When the activity is over: the next one. */
+.activity-next { display: grid; justify-items: start; margin-top: 2rem; font-size: 1.25rem; line-height: 1.4; }
+.activity-next h2 > span { display: block; }
+.activity-next .activity-when { margin-top: 0.75rem; }
+.activity-next .btn { margin-block: 1.5rem 0.75rem; }
 .activity-all { padding-top: 2rem; }
 
 @media (min-width: 768px) {
