@@ -1,11 +1,11 @@
 "use client"
 
 import Image from "next/image"
-import { use, useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type SyntheticEvent } from "react"
 import { flushSync } from "react-dom"
 import { ActivityArticle } from "@/app/aktivitet/[id]/ActivityArticle"
 import { Field } from "@/components/Field"
-import { Form, FormErrors } from "@/components/Form"
+import { Form } from "@/components/Form"
 import { adminPage } from "@/config/content"
 import type { Activity } from "@/lib/activities"
 import { isTooFar, shiftDay, tooFar, twoYearsAhead } from "@/lib/activity-dates"
@@ -126,7 +126,6 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
 }
 
 function When({ draft, initial }: { draft: Draft; initial: Draft }) {
-  const errors = use(FormErrors)
   const preview = toPreview(draft)
   const allDay = draft.allDay !== ""
   // The API has one message for a day and its time. It belongs to the one that is missing or wrong.
@@ -143,10 +142,10 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
         Hela dagen
       </label>
-      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart || (startAtTime ? "" : errors.start)} />
-      <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd || (endAtTime ? "" : errors.end)} />
-      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} error={startAtTime ? errors.start : ""} /></div>
-      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} error={endAtTime ? errors.end : ""} /></div>
+      <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart} errorOf={startAtTime ? "" : "start"} />
+      <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd} errorOf={endAtTime ? "" : "end"} />
+      <div hidden={allDay}><Field name="startTime" label="Börjar" type="time" required defaultValue={initial.startTime} errorOf={startAtTime ? "start" : ""} /></div>
+      <div hidden={allDay}><Field name="endTime" label="Slutar" type="time" defaultValue={initial.endTime} errorOf={endAtTime ? "end" : ""} /></div>
       <p className="activity-reads">{preview && !farStart && !farEnd && <>Besökarna ser: <strong>{formatWhen(preview)}</strong></>}</p>
     </fieldset>
   )
