@@ -116,6 +116,14 @@ export function Admin() {
     goTo(document.getElementById("formular"))
   }
 
+  /** The mail is decided. What is being written in the form beside it stays. */
+  function decided(text: string) {
+    load()
+    flushSync(() => setNotice(text))
+    goTo(noticeLine.current)
+  }
+
+  /** The form's activity is saved or removed, so the form closes. */
   function finish(text: string) {
     load()
     if (shown.current !== open) return setNotice(text)
@@ -245,7 +253,7 @@ export function Admin() {
       },
       onDone: ({ data }) => {
         const { sent, total } = data as { sent: number; total: number }
-        finish(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
+        decided(sent === total ? `Klart. ${people(total)} fick mejlet.` : `Klart. ${sent} till fick mejlet. Nu har alla ${total} fått det.`)
       },
     })
   }
@@ -256,7 +264,7 @@ export function Admin() {
     button: mailed ? "Skicka inte fler" : "Skicka inte",
     busy: "Sparar.",
     run: decide(id, false),
-    onDone: () => finish(mailed ? "Klart. Inga fler mejl skickas." : "Klart. Inget mejl skickas."),
+    onDone: () => decided(mailed ? "Klart. Inga fler mejl skickas." : "Klart. Inget mejl skickas."),
   })
 
   const askToRemove = (activity: Activity) => ask({
