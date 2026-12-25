@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { emptyDatabase, everythingSaved } from './database'
+import { emptyDatabase, everythingSaved, query } from './database'
 
 const mocks = vi.hoisted(() => ({ sendMail: vi.fn() }))
 vi.mock('pg', async () => (await import('./database')).pg)
@@ -71,6 +71,12 @@ it('keeps nothing that can be read', async () => {
   await send()
   expect(await everythingSaved()).toContain('same:')
   expect(await everythingSaved()).not.toMatch(/anna|example\.com/i)
+})
+
+it('gives the club one mail when the database only wakes up after the first try', async () => {
+  query.mockRejectedValueOnce(new Error('asleep'))
+  expect([await send(), await send()]).toEqual([200, 200])
+  expect(mocks.sendMail).toHaveBeenCalledTimes(1)
 })
 
 it('reaches the club without the database', async () => {

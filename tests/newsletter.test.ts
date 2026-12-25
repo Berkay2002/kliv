@@ -39,7 +39,8 @@ const { POST: contact } = await import('@/app/api/contact/route')
 const { POST: signUp } = await import('@/app/api/subscribers/route')
 const { GET: openLink, POST: unsubscribe } = await import('@/app/api/subscribers/unsubscribe/route')
 const { calendarWebhookToken } = await import('@/lib/google')
-const { addSubscriber, countSubscribers, getPendingEventIds, getSubscribers, unsubscribe: unsubscribeToken } = await import('@/lib/subscribers')
+const { addSubscriber, countSubscribers, getPending, getSubscribers, unsubscribe: unsubscribeToken } = await import('@/lib/subscribers')
+const getPendingEventIds = async () => new Set((await getPending()).keys())
 
 const post = (body: unknown, headers = {}) =>
   new Request('https://example.com/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...headers } })
@@ -166,6 +167,7 @@ describe('a new event in the calendar', () => {
     mocks.sendMail.mockResolvedValue({})
     expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 2, total: 7 })
     expect(new Set(mocks.sendMail.mock.calls.map(([mail]) => mail.to.address)).size).toBe(7)
+    expect((await query('select * from mailed')).rows).toEqual([]) // Decided, so the list of who got it is gone.
   })
 
   it('keeps waiting when the server refuses someone, until the administrator is content', async () => {

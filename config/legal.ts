@@ -31,7 +31,7 @@ export const privacyPolicy: LegalPage = {
         'Vill ditt barn prova judo? Då frågar vi också hur gammalt barnet är, men inte vad barnet heter.',
         'Uppgifterna skickas som ett mejl till föreningen. De sparas inte på webbplatsen.',
         'Vi får använda uppgifterna för att vi behöver dem för att svara dig. Lagen kallar det berättigat intresse. Vill du att vi tar bort mejlet? Skriv till oss.',
-        'När du skickar ett formulär sparar vi en kod för din ip-adress. Den stoppar robotar. Koden är borta inom två dygn.',
+        'När du skickar ett formulär sparar vi en kod för din ip-adress. Den stoppar robotar. Koden är borta inom tre dygn.',
         'Skriver du till oss sparar vi också en kod för meddelandet lika länge. Den hjälper oss att undvika dubbla mejl. Ingen kan läsa meddelandet i koden.',
         'Skriv inte känsliga uppgifter i formuläret, till exempel om hälsa.',
       ],

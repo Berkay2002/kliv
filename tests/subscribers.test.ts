@@ -1,4 +1,4 @@
-import { createServer, type Socket } from 'node:net'
+import { createServer } from 'node:net'
 import { inspect } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HONEYPOT } from '@/lib/honeypot'
@@ -26,11 +26,13 @@ describe('POST /api/subscribers', () => {
   })
 
   it('answers at once when the database is not configured or refuses the connection', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.stubEnv('DATABASE_URL', '')
     expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
+    expect(log).toHaveBeenLastCalledWith('Database: DATABASE_URL is not configured')
     vi.stubEnv('DATABASE_URL', 'postgresql://127.0.0.1:1/x')
     expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
+    expect(log).toHaveBeenLastCalledWith('Database: ECONNREFUSED')
   })
 
   it('answers, and keeps the password out of the log, when the address of the database is mistyped', async () => {
@@ -45,8 +47,7 @@ describe('POST /api/subscribers', () => {
 
   it('gives up within a few seconds when the database accepts the connection but never answers', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const sockets: Socket[] = []
-    const silent = createServer(socket => { sockets.push(socket) })
+    const silent = createServer(socket => { socket.resume().on('error', () => {}) })
     await new Promise<void>(resolve => silent.listen(0, '127.0.0.1', resolve))
     const address = silent.address()
     if (!address || typeof address === 'string') throw new Error('no port')
@@ -57,7 +58,7 @@ describe('POST /api/subscribers', () => {
     expect(response.status).toBe(503)
     expect(Date.now() - started).toBeLessThan(5000)
 
-    sockets.forEach(socket => socket.destroy())
-    silent.close()
+    // Ends only when the site has closed its side too.
+    await new Promise(resolve => silent.close(resolve))
   }, 10_000)
 })

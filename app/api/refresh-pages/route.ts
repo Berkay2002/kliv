@@ -9,6 +9,6 @@ export async function GET(request: Request) {
   const denied = await requireAdminOrCron(request)
   if (denied) return denied
 
-  const [opened, forgot] = await Promise.all([openPages(siteUrl), forgetOldMarks().then(() => true, error => { console.error('Old codes are left:', error.message) })])
+  const [opened, forgot] = await Promise.all([openPages(siteUrl), forgetOldMarks().catch(forgetOldMarks).then(() => true, error => { console.error('Old codes are left:', error.message) })])
   return opened && forgot ? NextResponse.json({ ok: true }) : NextResponse.json({ error: opened ? 'The database did not answer' : 'A page did not answer' }, { status: 502 })
 }

@@ -12,21 +12,26 @@ type Ask = <Row = unknown>(sql: string, values?: unknown[]) => Promise<Row[]>
  * Throws when the database is not configured or does not answer in time. Callers turn that into a clear message.
  */
 async function withDatabase<T>(work: (ask: Ask) => Promise<T>): Promise<T> {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured')
   let client: Client | undefined
   let timer: NodeJS.Timeout | undefined
-  const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('The database did not answer in time')), DEADLINE_MS) })
+  const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject({ code: 'no answer in time' }), DEADLINE_MS) })
   const run = async () => {
-    client = new Client({ connectionString: process.env.DATABASE_URL })
+    if (!process.env.DATABASE_URL) throw { code: 'DATABASE_URL is not configured' }
+    // Without its own limit, a connection that hangs while it opens is never closed.
+    client = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: DEADLINE_MS })
     client.on('error', () => {}) // The query fails too, and tells.
     await client.connect()
     return work(async <Row>(sql: string, values?: unknown[]) => (await client!.query(sql, values)).rows as Row[])
   }
 
   try {
-    // What the database says can repeat an address or its own password, and end up in the log, so only the kind of error goes on.
-    const answer = run().catch(({ code, name }) => { throw new Error(`Database: ${code ?? name}`) })
-    return await Promise.race([answer, deadline])
+    return await Promise.race([run(), deadline])
+  } catch (error) {
+    // What the database says can repeat an address or its own password, so only the kind of error goes on.
+    const { code, name } = error as { code?: string; name?: string }
+    const safe = new Error(`Database: ${code ?? name}`)
+    console.error(safe.message) // Many callers go on without the database and say nothing.
+    throw safe
   } finally {
     clearTimeout(timer)
     void client?.end().catch(() => {})
@@ -117,7 +122,8 @@ export async function startForm(form: string): Promise<'mine' | 'sending' | 'sen
 /** Only when the club surely has no mail does the mark go away, so that the next try is sent. */
 export async function endForm(form: string, result: 'sent' | 'unknown' | 'refused' | 'failed'): Promise<void> {
   await withDatabase(ask => result === 'sent' || result === 'unknown'
-    ? ask('update marks set value = $2, ends_at = $3 where name = $1', [sameForm(form), result, Date.now() + SAME_FORM_SECONDS * 1000])
+    // The mark is missing when the database didn't answer at the start.
+    ? ask('insert into marks (name, value, ends_at) values ($1, $2, $3) on conflict (name) do update set value = excluded.value, ends_at = excluded.ends_at', [sameForm(form), result, Date.now() + SAME_FORM_SECONDS * 1000])
     : removeMark(ask, sameForm(form)))
 }
 
@@ -144,7 +150,7 @@ export async function addPendingEvents(events: Pick<CalendarEvent, 'id' | 'summa
   for (const { id, summary = 'Aktivitet' } of events) if (!names.has(seriesId(id))) names.set(seriesId(id), summary)
   if (names.size === 0) return
   await withDatabase(ask =>
-    ask('insert into events (series, name) select * from unnest($1::text[], $2::text[]) on conflict (series) do nothing', [[...names.keys()], [...names.values()]]))
+    ask('insert into events (series, name) select * from unnest($1::text[], $2::text[]) order by 1 on conflict (series) do nothing', [[...names.keys()], [...names.values()]]))
 }
 
 /** Longer than the function that sends may run. */
@@ -175,10 +181,15 @@ export async function tellAboutNew(tell: (names: string[]) => Promise<boolean>):
   }
 }
 
-/** The events that wait. For a series it is the id of the series: compare with seriesId(). */
-export async function getPendingEventIds(): Promise<Set<string>> {
-  const waiting = await withDatabase(ask => ask<{ series: string }>('select series from events where not decided'))
-  return new Set(waiting.map(({ series }) => series))
+/**
+ * The events that wait, and how many of those who subscribe now already have the mail about each. For a series the key is
+ * the id of the series: use seriesId().
+ */
+export async function getPending(): Promise<Map<string, number>> {
+  const waiting = await withDatabase(ask => ask<{ series: string; count: string }>(
+    `select series, count(subscribers.token) from events left join mailed using (series) left join subscribers using (token)
+     where not decided group by series`))
+  return new Map(waiting.map(({ series, count }) => [series, Number(count)]))
 }
 
 /** Closes an event for good, so that it is never mailed twice. False when it was not waiting. */
@@ -210,13 +221,6 @@ export async function stopSending(id: string): Promise<void> {
 export async function getMailed(id: string): Promise<Set<string>> {
   const mailed = await withDatabase(ask => ask<{ token: string }>('select token from mailed where series = $1', [seriesId(id)]))
   return new Set(mailed.map(({ token }) => token))
-}
-
-/** How many of those who subscribe now already have the mail about an event. */
-export async function countMailed(id: string): Promise<number> {
-  const [{ count }] = await withDatabase(ask =>
-    ask<{ count: string }>('select count(*) from mailed join subscribers using (token) where series = $1', [seriesId(id)]))
-  return Number(count)
 }
 
 export async function addMailed(id: string, tokens: string[]): Promise<void> {

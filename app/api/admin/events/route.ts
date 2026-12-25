@@ -6,7 +6,7 @@ import { isTooFar, isWholeDate, TIME_ZONE, tooFar } from '@/lib/activity-dates'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
 import { openPages } from '@/lib/open-pages'
-import { countMailed, countSubscribers, getPendingEventIds } from '@/lib/subscribers'
+import { countSubscribers, getPending } from '@/lib/subscribers'
 
 /** What GET answers. `subscribers` is null when the subscriber storage can't be reached. */
 export interface AdminOverview {
@@ -35,11 +35,6 @@ function failed(error: unknown) {
   if (status === 404 || status === 410) return NextResponse.json({ error: 'Aktiviteten finns inte längre i kalendern.' }, { status: 404 })
   if (status === 403) return NextResponse.json({ error: 'Webbplatsen får inte ändra i kalendern. Dela kalendern med tjänstekontot.' }, { status: 502 })
   return NextResponse.json({ error: 'Kalendern svarar inte. Försök igen om en stund.' }, { status: 502 })
-}
-
-/** The number of mails sent so far for each event that waits. */
-async function getPending() {
-  return new Map(await Promise.all([...(await getPendingEventIds())].map(async id => [id, await countMailed(id)] as const)))
 }
 
 export async function GET() {
