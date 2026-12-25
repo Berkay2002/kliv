@@ -9,7 +9,8 @@ import { pageMetadata } from "@/lib/metadata"
 import { siteUrl } from "@/lib/site"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
 import { shortDate } from "@/lib/week"
-import { findActivity, type Props } from "./find"
+import { canBeId, findActivity, type Props } from "./find"
+import ActivityNotFound from "./not-found"
 import { Share } from "./Share"
 import "./activity.css"
 
@@ -24,7 +25,7 @@ const when = (activity: Activity) => [formatDays(activity), formatTime(activity)
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const activity = await findActivity(props)
-  if (!activity) return { title: activityPage.notFound.title }
+  if (!activity) return { title: activityPage.notFound.title, robots: { index: false } }
   const { title, location, text, image } = activity
   const description = [when(activity), location, activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
   return pageMetadata({
@@ -72,7 +73,9 @@ function CalendarLink({ link, linkText }: Activity) {
 
 export default async function ActivityPage(props: Props) {
   const activity = await findActivity(props)
-  if (!activity) notFound()
+  if (!canBeId((await props.params).id)) notFound()
+  // Old mails and shared links end here. notFound() would send an empty page that only JavaScript can fill.
+  if (!activity) return <ActivityNotFound />
 
   const { title, location, text, image, link } = activity
   const time = formatTime(activity)
