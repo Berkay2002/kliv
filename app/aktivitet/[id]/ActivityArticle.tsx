@@ -69,6 +69,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
         <p className="activity-when">{days} {hours && <span>{hours}</span>}</p>
+        {factLine(activity) && <p><strong>{factLine(activity)}</strong></p>}
         {location && (
           <address>
             <p>{location}</p>
@@ -76,7 +77,6 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
             <a href={map} className="link">{activityPage.map}</a>
           </address>
         )}
-        {factLine(activity) && <p><strong>{factLine(activity)}</strong></p>}
       </header>
 
       <div className="activity-actions">
