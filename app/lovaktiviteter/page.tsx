@@ -1,10 +1,118 @@
+import Image from "next/image"
+import Link from "next/link"
+import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
-import { holidayPage } from "@/config/content"
+import { SignupForm } from "@/components/SignupForm"
+import { Week } from "@/components/Week"
+import { activityPage, holidayPage } from "@/config/content"
+import { nextHoliday } from "@/config/holidays"
+import { formatDays, formatTime, getActivities, holidayNews, type Activity } from "@/lib/activities"
 import { pageMetadata } from "@/lib/metadata"
+import { breadcrumbData } from "@/lib/structured-data"
+import { shortDate, weekOf } from "@/lib/week"
+import "./holiday.css"
 
-export const metadata = pageMetadata({ ...holidayPage.search, path: "/lovaktiviteter" })
+const { search, title, upcoming, stations, about } = holidayPage
+const path = "/lovaktiviteter"
 
-// shortcut: only the top of the page, until the page itself is built.
-export default function HolidayPage() {
-  return <PageHead title={holidayPage.title} text={holidayPage.text} photo={holidayPage.photo} />
+export const metadata = pageMetadata({ ...search, path })
+// The calendar can change at any time.
+export const revalidate = 300
+
+const pageOf = ({ id }: Activity) => `/aktivitet/${encodeURIComponent(id)}`
+
+function Head({ next }: { next?: Activity }) {
+  if (next) {
+    const time = formatTime(next)
+    return (
+      <PageHead title={title} cut={<Week {...weekOf(next)} className="holiday-week" />}>
+        <section className="holiday-next">
+          <h2>
+            <span className="holiday-date">{formatDays(next)}</span>{" "}
+            <span className="type-medium">{next.title}</span>
+          </h2>
+          <p>{time && <strong>Kl. {time}</strong>}{time && next.location && ", "}{next.location}</p>
+          <p><strong>{activityPage.free}</strong></p>
+          <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
+        </section>
+      </PageHead>
+    )
+  }
+  const holiday = nextHoliday()
+  const news = holidayNews()
+  return (
+    <PageHead title={title} cut={holiday && <Week days={weekOf(holiday).days} className="holiday-week" />}>
+      <section className="holiday-next">
+        <h2 className="type-large">{upcoming.emptyTitle}</h2>
+        {news && <p>{news}</p>}
+        <SignupForm title={upcoming.emptyText} />
+      </section>
+    </PageHead>
+  )
+}
+
+/** The rest of the activities, as compact rows with a small date tab each. */
+function Others({ activities }: { activities: Activity[] }) {
+  return (
+    <section className="holiday-others">
+      <h2 className="type-large">{upcoming.others}</h2>
+      <ul>
+        {activities.map((activity) => {
+          const [, day, month] = shortDate(activity.start)
+          const time = formatTime(activity)
+          return (
+            <li key={activity.id}>
+              <Link href={pageOf(activity)}>
+                <span className="holiday-tab" aria-hidden="true"><b>{day}</b>{month}</span>
+                <h3 className="type-medium">{activity.title}</h3>
+                <p>{formatDays(activity)} {time && <span>kl. {time}</span>}</p>
+                {activity.location && <p>{activity.location}</p>}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+export default async function HolidayPage() {
+  const activities = await getActivities()
+  const [next, ...rest] = activities ?? []
+
+  return (
+    <div className="holiday-page">
+      <JsonLd data={breadcrumbData([title, path])} />
+      {activities ? <Head next={next} /> : <PageHead title={title} text={upcoming.unavailable} />}
+      {rest.length > 0 && <Others activities={rest} />}
+
+      {/* Giant Jenga is one of the things to try, so the photos are blocks in a tower. Each one is pushed in from its side. */}
+      <section className="tower">
+        <h2 className="type-large">{stations.title}</h2>
+        <ul>
+          {stations.photos.map(({ name, image, focus, alt }) => (
+            <li key={name} data-step="">
+              <div className="tower-block moves">
+                <Image src={image} alt={alt} fill sizes="(max-width: 1023px) 72vw, 36vw" style={{ objectPosition: focus }} />
+              </div>
+              <h3>{name}</h3>
+            </li>
+          ))}
+        </ul>
+        <div className="tower-about">
+          <h2 className="type-large">
+            {about.titleLines.map((line) => <span key={line}>{line} </span>)}
+          </h2>
+          <p>{about.text}</p>
+        </div>
+      </section>
+
+      {/* Without activities the form stands at the top of the page. */}
+      {(next || !activities) && (
+        <section className="holiday-signup">
+          <SignupForm />
+        </section>
+      )}
+    </div>
+  )
 }

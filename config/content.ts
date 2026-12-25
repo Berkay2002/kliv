@@ -223,24 +223,53 @@ export const holidayPage = {
   },
 
   title: "Gratis lovaktiviteter",
-  text: "På skolloven får barn prova olika idrotter. Utbildade ledare är med.",
-  photo: {
-    src: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp",
-    alt: "Två barn spelar innebandy.",
-  },
-
   upcoming: {
+    more: "Mer om aktiviteten",
     title: "Kommande aktiviteter",
+    // Rubriken över alla utom den första
+    others: "Fler lovaktiviteter",
     emptyTitle: "Just nu är inget planerat.",
     emptyText: "Skriv din e-post, så mejlar vi när nästa lovaktivitet är klar.",
     // Visas när kalendern inte svarar
     unavailable: "Vi kan inte visa aktiviteterna just nu. Försök igen om en stund.",
   },
 
+  stations: {
+    title: "Det här har barnen fått prova",
+    // focus = vilken del av bilden som syns, från sidan och uppifrån.
+    // Ett hörn klipps bort: uppe till höger på bild 1, 3, 5 och 7, uppe till vänster på de andra. Där ska ingen ha sitt ansikte.
+    photos: [
+      { name: "Boxning", image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", focus: "50% 45%", alt: "En ledare håller en mits medan en flicka boxas." },
+      { name: "Bågskytte", image: "/images/sportstruck-06-25-25/Landscape/DSC00488.webp", focus: "50% 25%", alt: "En flicka siktar med pilbåge bredvid en ledare." },
+      { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Barn hänger i romerska ringar bredvid en ledare." },
+      { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "50% 80%", alt: "Två barn spelar innebandy." },
+      { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En ledare och en pojke spelar schack på golvet." },
+      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00496.webp", focus: "50% 60%", alt: "En ledare bygger ett högt torn av klossar medan två flickor tittar på." },
+      { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "50% 60%", alt: "En pojke sparkar en gul fotboll mot en ledare." },
+    ],
+  },
+
   about: {
-    title: "Gratis och utan krav",
+    titleLines: ["Utbildade ledare är med.", "Det finns inga krav."],
     text: "Vi vill att fler barn ska börja idrotta. Därför kostar det ingenting. Vi samarbetar med lokala föreningar.",
   },
+};
+
+// Sidan för en enda aktivitet. Aktiviteten själv kommer från kalendern.
+export const activityPage = {
+  free: "Gratis",
+  to: "till",
+  map: "Visa på karta",
+  // Knappen från kalendern, när den inte har fått någon egen text
+  link: "Läs mer",
+  linkGoesTo: "Knappen går till",
+  calendar: "Lägg till i kalendern",
+  share: "Dela",
+  shared: "Länken är kopierad.",
+  notShared: "Kopiera länken:",
+  all: "Alla lovaktiviteter",
+  notFound: { title: "Aktiviteten finns inte", text: "Den är kanske över. Se vad som händer härnäst." },
+  unavailable: { title: "Aktiviteten kan inte visas just nu", text: "Vår kalender svarar inte. Försök igen om en stund." },
 };
 
 // =============================================================================
