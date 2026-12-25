@@ -37,10 +37,8 @@ export const organizationInfo = {
     // Hit skickas det som någon skriver i formuläret på webbplatsen
     email: "kontakt@klivif.se",
   },
-  socialMedia: {
-    facebook: "https://www.facebook.com/spearif",
-    instagram: "https://www.instagram.com/spear_if/",
-  },
+  // Föreningens egna konton. De visas längst ner på varje sida: { name: "Instagram", href: "https://www.instagram.com/…" }
+  socialMedia: [] as { name: string; href: string }[],
 };
 
 // Styrelsen. Lägg till en person genom att kopiera en hel rad. E-posten kan utelämnas.

@@ -29,7 +29,7 @@ export const clubData = {
   taxID: organizationNumber,
   address: hall,
   geo: { '@type': 'GeoCoordinates', latitude: 59.24471, longitude: 17.81015 }, // The hall, from OpenStreetMap.
-  sameAs: Object.values(socialMedia),
+  sameAs: socialMedia.length > 0 ? socialMedia.map(({ href }) => href) : undefined,
 }
 
 /** The address, but only when the place ends with a whole one: `Folkets hus, Borgvägen 1, 145 68 Norsborg`. Not "bakom Borgvägen 1". */

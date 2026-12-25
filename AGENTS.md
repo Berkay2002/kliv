@@ -60,7 +60,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 ## Rules
 
 - Never invent facts about the club: no names, prices, times, numbers, results, partners or quotes that the repo lacks.
-  Left out until the club has confirmed them: the trainer's grade, parking, that the leaders are trained, and Maria's address. The git history has them.
+  Left out until the club has confirmed them: the trainer's grade, parking, that the leaders are trained, Maria's address, and the Instagram and Facebook accounts, which belong to Spear IF. The git history has them.
 - The photos show real people, many of them children. Don't alter them, send them to an image model or another service,
   or add names to them. Never pass a generated picture off as the club.
 - Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret. Three are open to

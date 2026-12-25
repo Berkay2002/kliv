@@ -27,8 +27,7 @@ export function Footer() {
           <p className="footer-org">Org.nr {organizationNumber}</p>
         </address>
         <ul>
-          <li><a href={socialMedia.instagram}>Instagram</a></li>
-          <li><a href={socialMedia.facebook}>Facebook</a></li>
+          {socialMedia.map((account) => <li key={account.href}><a href={account.href}>{account.name}</a></li>)}
           {footer.links.map((item) => <li key={item.href}><Link href={item.href} prefetch={false}>{item.name}</Link></li>)}
         </ul>
       </div>
