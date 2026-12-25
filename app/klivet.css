@@ -205,7 +205,19 @@ a, button { touch-action: manipulation; }
   height: var(--l);
   overflow: hidden;
   background: var(--papper);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--w) 100%, 0 calc(100% - var(--snedd)));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1rem), var(--w) calc(100% - 1rem), var(--w) 100%, 0 calc(100% - var(--snedd)));
+}
+/* The bars stand in front of the paper. The shadow is a blurred copy of the foot that takes the same steps. */
+.skugga { position: absolute; top: 0; left: 0; width: var(--w); height: var(--l); }
+.skugga::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -10px;
+  height: calc(var(--w) * 1.2);
+  background: rgb(0 0 0 / 0.32);
+  transform: skewY(30deg);
+  transform-origin: 100% 100%;
+  filter: blur(12px);
 }
 .motvikt { position: absolute; inset: 0 var(--g) 0 0; overflow: hidden; background: var(--matta); }
 .stolpe img {
@@ -219,6 +231,8 @@ a, button { touch-action: manipulation; }
 }
 
 @keyframes kliv-till { to { transform: none; } }
+@keyframes syns { to { opacity: 1; } }
+@keyframes syns-inte { to { opacity: 0; } }
 @keyframes kliv-fran { from { transform: translateY(var(--fran)); } }
 @keyframes hall-fran { from { transform: translateY(calc(var(--fran) * -1)); } }
 
@@ -250,7 +264,7 @@ a, button { touch-action: manipulation; }
   --vila: calc(100cqh - var(--texthojd) - 0.75rem + (var(--i) - 1 + var(--fore, 0)) * var(--steg));
   --fran: calc(var(--vila) - var(--l));
 }
-.hero .fonster { transform: translateY(var(--fran)); }
+.hero :is(.fonster, .skugga) { transform: translateY(var(--fran)); }
 .hero .motvikt { transform: translateY(calc(var(--fran) * -1)); }
 .hero .stolpe img { object-position: 100% 100%; }
 .hero .stolpe:nth-child(n + 5) { display: none; }
@@ -306,7 +320,7 @@ a, button { touch-action: manipulation; }
   background: var(--bla);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 100cqw * var(--tan)));
 }
-.dag-namn { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 0.5rem; font-size: 1rem; line-height: 1.1; font-weight: 700; }
+.dag-namn { position: absolute; inset: 0 0 auto; padding: 0.55rem 0 0 0.35rem; font-size: 1rem; line-height: 1.1; font-weight: 700; }
 .dag[data-aktiv] { grid-row: 1 / 3; height: auto; --fran: calc(var(--kort) - 100%); }
 .dag[data-aktiv] .dag-stolpe { background: var(--rod); }
 .judo-fakta { grid-column: 2 / -1; grid-row: 2; padding: 1.75rem 0 1.5rem 0.75rem; }
@@ -402,18 +416,20 @@ a, button { touch-action: manipulation; }
   top: 0;
   left: calc(var(--k) * (var(--w) + var(--g)));
   width: calc(var(--w) + var(--g));
-  background: var(--papper);
 }
 .lov-stolpe .fonster { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--snedd)), var(--w) calc(100% - var(--snedd)), 0 100%); }
 .lov-stolpe img { object-fit: cover; }
+.lov-stolpe .skugga::before { transform: skewY(-30deg); transform-origin: 0 100%; }
 .lov-namn { display: block; padding: 0.35rem 0 0.35rem 0.5rem; font-weight: 700; font-size: 1rem; line-height: 1.2; }
 .lov-stolpe:first-child .lov-namn, .lov-stolpe:nth-child(4) .lov-namn { padding-left: var(--kant); }
 .jatte { font-size: min(19.5vw, 14svh); line-height: 0.9; letter-spacing: -0.045em; }
 .lov-rubrik { position: absolute; right: var(--kant); bottom: 1.75rem; left: var(--kant); }
 @media (max-width: 1023px) {
   /* The next three sports wait above the edge and step down over the first three. */
-  .lov-stolpe:nth-child(n + 4) { --undan: calc(-1 * var(--l) - 2.5rem); transform: translateY(var(--undan)); }
-  .lov-stolpe:nth-child(n + 4) .motvikt { transform: translateY(calc(var(--undan) * -1)); }
+  .lov-stolpe:nth-child(n + 4) { --fran: calc(-1 * var(--l)); }
+  .lov-stolpe:nth-child(n + 4) :is(.fonster, .skugga) { transform: translateY(var(--fran)); }
+  .lov-stolpe:nth-child(n + 4) .motvikt { transform: translateY(calc(var(--fran) * -1)); }
+  .lov-stolpe:nth-child(n + 4) .lov-namn { opacity: 0; }
 }
 @media (min-width: 1024px) {
   .lov { height: auto; --fas: cover; }
@@ -430,12 +446,12 @@ a, button { touch-action: manipulation; }
 }
 
 /* ---------- Next activity ---------- */
-.nasta { grid-template-columns: minmax(0, 1fr); padding: 5rem var(--kant) 6rem; display: grid; gap: 4rem; }
-.nasta-om { display: grid; grid-template-columns: minmax(0, 1fr) 36vw; gap: 3rem 1.25rem; }
+.nasta { grid-template-columns: minmax(0, 1fr); padding: 2.75rem var(--kant) 6rem; display: grid; gap: 4rem; }
+.nasta-om { display: grid; grid-template-columns: minmax(0, 1fr) 38vw; gap: 3rem 1.25rem; }
 .nasta-intro { grid-column: 1 / -1; }
 .nasta-ledare { align-self: end; }
 .nasta-ledare .stor { margin-bottom: 0.75rem; }
-.ledare-stolpe { --w: 36vw; --l: 72vw; --bredd: 108vw; --g: 0px; position: relative; left: 0; margin-right: calc(var(--kant) * -1); }
+.ledare-stolpe { --w: 38vw; --l: 76vw; --bredd: 108vw; --g: 0px; position: relative; left: 0; margin-right: calc(var(--kant) * -1); }
 .ledare-stolpe img { left: -2.5vw !important; object-position: 0 50%; }
 .nasta-aktivitet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
 .nasta-vecka { grid-template-rows: 5.5rem 5rem; }
@@ -451,9 +467,10 @@ a, button { touch-action: manipulation; }
 .mejl-svar[data-fel] { color: var(--rod); font-weight: 600; }
 @media (min-width: 1024px) {
   .nasta { padding-top: 9rem; gap: 9rem; }
-  .nasta-om { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) 24vw; gap: 4rem; align-items: end; }
-  .nasta-intro { grid-column: auto; align-self: start; }
-  .ledare-stolpe { --w: 24vw; --l: 46vw; --bredd: 69vw; margin-right: 0; }
+  .nasta-om { grid-template: 1fr auto / minmax(0, 1fr) 27vw; gap: 4rem; }
+  .nasta-intro { grid-column: 1; font-size: min(4.7vw, 5.5rem); line-height: 1; letter-spacing: -0.04em; }
+  .nasta-ledare { grid-column: 1; margin-bottom: 1rem; }
+  .ledare-stolpe { grid-area: 1 / 2 / 3; --w: 27vw; --l: 46vw; --bredd: 69vw; }
   .ledare-stolpe img { left: -1.5vw !important; }
   .nasta-aktivitet { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 4rem; }
   .nasta-vecka { grid-template-rows: 9rem 14rem; }
@@ -484,8 +501,9 @@ a, button { touch-action: manipulation; }
   .lov-scen { position: relative; top: 0; }
   @media (max-width: 1023px) {
     .lov-scen { height: calc(100svh - var(--head) + 62svh); }
-    .lov-stolpe:nth-child(n + 4) { top: 62svh; transform: none; }
-    .lov-stolpe:nth-child(n + 4) .motvikt { transform: none; }
+    .lov-stolpe:nth-child(n + 4) { top: 62svh; }
+    .lov-stolpe:nth-child(n + 4) :is(.fonster, .motvikt, .skugga) { transform: none; }
+    .lov-stolpe:nth-child(n + 4) .lov-namn { opacity: 1; }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -495,33 +513,37 @@ a, button { touch-action: manipulation; }
 
   [data-kliv] { view-timeline: --kliv block; view-timeline-inset: var(--head) 0; }
 
-  .hero .fonster, .hero .motvikt { --s: calc(var(--i) * 0.09); --e: calc(var(--i) * 0.09 + 0.5); }
-  .tranare .fonster, .tranare .motvikt { --s: calc(0.1 + var(--i) * 0.06); --e: calc(0.4 + var(--i) * 0.06); }
+  .hero .stolpe { --s: calc(var(--i) * 0.09); --e: calc(var(--i) * 0.09 + 0.5); }
+  .tranare .stolpe { --s: calc(0.1 + var(--i) * 0.06); --e: calc(0.4 + var(--i) * 0.06); }
   .judo-vecka .dag-stolpe { --s: 0.24; --e: 0.46; }
   .nasta-vecka .dag-stolpe { --s: 0.5; --e: 0.68; }
   .forsta-stolpe i { --fran: -100%; --s: calc(0.18 + var(--i) * 0.08); --e: calc(0.34 + var(--i) * 0.08); }
   .fot-logo path { --fran: -480px; --s: calc(0.1 + var(--i) * 0.07); --e: calc(0.55 + var(--i) * 0.07); }
 
-  .hero :is(.fonster, .motvikt) { --namn: kliv-till; }
-  .tranare .fonster, .dag[data-aktiv] .dag-stolpe, .forsta-stolpe i, .fot-logo path { --namn: kliv-fran; }
+  .hero :is(.fonster, .motvikt, .skugga) { --namn: kliv-till; }
+  .tranare :is(.fonster, .skugga), .dag[data-aktiv] .dag-stolpe, .forsta-stolpe i, .fot-logo path { --namn: kliv-fran; }
   .tranare .motvikt { --namn: hall-fran; }
   @media (max-width: 1023px) {
-    .lov-stolpe:nth-child(n + 4) { --s: calc(0.08 + var(--k) * 0.2); --e: calc(0.52 + var(--k) * 0.2); --namn: kliv-till; }
-    .lov-stolpe:nth-child(n + 4) .motvikt { --namn: kliv-till; }
+    .lov-stolpe:nth-child(n + 4) { --s: calc(0.08 + var(--k) * 0.2); --e: calc(0.52 + var(--k) * 0.2); }
+    .lov-stolpe:nth-child(-n + 3) { --s: calc(0.34 + var(--k) * 0.2); --e: calc(0.42 + var(--k) * 0.2); }
+    .lov-stolpe:nth-child(n + 4) :is(.fonster, .motvikt, .skugga) { --namn: kliv-till; }
+    .lov-stolpe:nth-child(n + 4) .lov-namn { --s: calc(0.4 + var(--k) * 0.2); --namn: syns; }
+    .lov-stolpe:nth-child(-n + 3) .lov-namn { --namn: syns-inte; }
   }
   @media (min-width: 1024px) {
-    .lov-stolpe { --s: calc(0.08 + var(--i) * 0.035); --e: calc(0.34 + var(--i) * 0.035); --namn: kliv-fran; }
+    .lov-stolpe { --s: calc(0.08 + var(--i) * 0.035); --e: calc(0.34 + var(--i) * 0.035); }
+    .lov-stolpe :is(.fonster, .skugga) { --namn: kliv-fran; }
     .lov-stolpe .motvikt { --namn: hall-fran; }
   }
 
   @supports (animation-timeline: view()) {
-    :is(.hero, .tranare) :is(.fonster, .motvikt), .dag[data-aktiv] .dag-stolpe, .forsta-stolpe i, .lov-stolpe, .lov-stolpe .motvikt, .fot-logo path {
+    :is(.hero, .tranare) :is(.fonster, .motvikt, .skugga), .dag[data-aktiv] .dag-stolpe, .forsta-stolpe i, .lov-stolpe :is(.fonster, .motvikt, .skugga, .lov-namn), .fot-logo path {
       animation: var(--namn, none) var(--kliv) both;
       animation-timeline: --kliv;
       animation-range: var(--fas, cover) calc(var(--s) * 100%) var(--fas, cover) calc(var(--e) * 100%);
     }
   }
-  [data-kliv-js] :is(:is(.hero, .tranare) :is(.fonster, .motvikt), .dag[data-aktiv] .dag-stolpe, .forsta-stolpe i, .lov-stolpe, .lov-stolpe .motvikt, .fot-logo path) {
+  [data-kliv-js] :is(:is(.hero, .tranare) :is(.fonster, .motvikt, .skugga), .dag[data-aktiv] .dag-stolpe, .forsta-stolpe i, .lov-stolpe :is(.fonster, .motvikt, .skugga, .lov-namn), .fot-logo path) {
     animation: var(--namn, none) 1s var(--kliv) calc((var(--s) - var(--p, 0)) / (var(--e) - var(--s)) * 1s) both paused;
   }
 }

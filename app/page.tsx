@@ -2,6 +2,7 @@ import Image, { getImageProps } from "next/image"
 import Link from "next/link"
 import type { CSSProperties } from "react"
 import { homePage } from "@/config/content"
+import { Fonster } from "@/components/klivet/Fonster"
 import { KlivFallback } from "@/components/klivet/KlivFallback"
 import { MejlForm } from "@/components/klivet/MejlForm"
 import { Vecka } from "@/components/klivet/Vecka"
@@ -14,7 +15,7 @@ const i = (index: number) => ({ "--i": index }) as CSSProperties
 const SAMPLE_ACTIVITY = {
   title: "Idrottsdag",
   weekday: 2,
-  date: "Onsdag 3 mars",
+  date: "onsdag 3 mars",
   time: "10.00–15.00",
   place: "Kärsbyhallen, Norsborg",
 }
@@ -42,11 +43,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         <div className="hero-scen" role="img" aria-label={hero.imageAlt}>
           {[0, 1, 2, 3, 4, 5].map((n) => (
             <div key={n} className="stolpe" style={i(n)}>
-              <div className="fonster">
-                <div className="motvikt">
-                  <HeroPhoto />
-                </div>
-              </div>
+              <Fonster>
+                <HeroPhoto />
+              </Fonster>
             </div>
           ))}
         </div>
@@ -109,11 +108,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         <div className="tranare-bild" role="img" aria-label={trainer.imageAlt}>
           {[0, 1, 2].map((n) => (
             <div key={n} className="stolpe" style={i(n)}>
-              <div className="fonster">
-                <div className="motvikt">
+              <Fonster>
                   <Image src={trainer.image} alt="" fill sizes="(max-width: 767px) 120vw, 50vw" />
-                </div>
-              </div>
+                </Fonster>
             </div>
           ))}
         </div>
@@ -156,8 +153,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
           <ul className="lov-stolpar">
             {holiday.sports.map((sport, n) => (
               <li key={sport.name} className="lov-stolpe" style={{ ...i(n), "--k": n % 3 } as CSSProperties}>
-                <div className="fonster">
-                  <div className="motvikt">
+                <Fonster>
                     <Image
                       src={sport.image}
                       alt={sport.alt}
@@ -165,8 +161,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
                       sizes={sport.image.includes("Landscape") ? "(max-width: 1023px) 160vw, 75vw" : "(max-width: 1023px) 70vw, 35vw"}
                       style={{ objectPosition: sport.focus }}
                     />
-                  </div>
-                </div>
+                  </Fonster>
                 <span className="lov-namn">{sport.name}</span>
               </li>
             ))}
@@ -187,11 +182,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
             <p>{holiday.noDemands}</p>
           </div>
           <div className="stolpe ledare-stolpe" style={i(0)}>
-            <div className="fonster">
-              <div className="motvikt">
+            <Fonster>
                 <Image src={holiday.leaderImage} alt={holiday.leaderAlt} fill sizes="(max-width: 767px) 170vw, 65vw" />
-              </div>
-            </div>
+              </Fonster>
           </div>
         </div>
         <div className="nasta-aktivitet">
@@ -199,8 +192,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
           <div className="nasta-text">
             {activity ? (
               <>
-                <h3>{holiday.nextTitle}</h3>
-                <p className="rubrik">{activity.date}</p>
+                <h3 className="rubrik">
+                  {holiday.nextTitle} {activity.date}
+                </h3>
                 <p className="mellan">
                   {activity.title}, {activity.time}
                 </p>

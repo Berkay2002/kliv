@@ -205,7 +205,7 @@ export const homePage = {
     ],
     leaderImage: "/images/events/hostlov.webp",
     leaderAlt: "En ledare med texten Ledare Kliv på ryggen.",
-    nextTitle: "Nästa lovaktivitet",
+    nextTitle: "Nästa lovaktivitet är",
     emptyTitle: "Just nu är inget planerat.",
     // Nästa skollov enligt Botkyrka kommun. Uppdatera när lovet är slut.
     nextBreak: { name: "sportlovet", dates: "1–5 mars", monday: "2027-03-01" },
