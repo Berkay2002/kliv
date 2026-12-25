@@ -191,9 +191,17 @@
   .hero-stage { position: relative; top: 0; }
   .safety { margin-top: 0; padding-block: 2.5rem; }
 }
+@keyframes arrived { to { transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* Arrival: the bars step down into place, one after another. */
-  .hero .bar { animation: step-in 850ms var(--ease-out) calc(var(--i) * 75ms) backwards; }
+  /* Arrival: the bars step down into place, one after another. Only at the top of the page: scrolling takes over
+     from where they are, so a page that is loaded again further down has no arrival at all. */
+  @supports (animation-timeline: scroll()) {
+    .hero .bar {
+      animation: step-in 850ms var(--ease-out) calc(var(--i) * 75ms) backwards, arrived linear forwards;
+      animation-timeline: auto, scroll();
+      animation-range: normal, 0px 4rem;
+    }
+  }
 
   /* The step goes from right to left: the bars above the text come last, when the visitor has scrolled on. */
   .hero .bar { --start: calc(0.3 - 0.3 * var(--i) / (var(--bars) - 1)); --end: calc(var(--start) + 0.7); }
