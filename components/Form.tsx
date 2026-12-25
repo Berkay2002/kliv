@@ -52,6 +52,12 @@ const SLOW_MS = 4000
 /** After Back the browser scrolls to where the visitor was, a moment after the form has come back. What we show must come later. */
 const BACK_MS = 100
 
+/** Shows what took the place of a form. One that fills most of a phone is read from its beginning. */
+function showEnd(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true })
+  element?.scrollIntoView({ block: element.offsetHeight > innerHeight / 2 ? "start" : "nearest" })
+}
+
 /** What was typed in the forms with `keep`, by field name. Only in memory: it is gone when the tab closes or the form is sent. */
 const typed = new Map<string, string>()
 
@@ -152,7 +158,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   }, [])
 
   const end = answer?.ok ? done : answer?.status === 404 ? gone : undefined
-  if (end) return <div ref={goTo} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
+  if (end) return <div ref={showEnd} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
   const isLost = !!keep && !!answer?.unsure
