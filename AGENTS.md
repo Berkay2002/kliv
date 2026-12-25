@@ -22,7 +22,8 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
   the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
 - `lib/metadata.ts`: title, description and share picture of each page, each used once (`tests/titles.test.ts`).
   The start page, judo and the holidays have a finished picture. `lib/share-image.tsx` draws the others from the page's title: `app/dela/[name]` for four fixed pages,
-  and `app/aktivitet/[id]/dela.png` for an activity without a photo. `lib/familjen-bold.ttf` is the font they need.
+  and `app/aktivitet/[id]/dela.png` for an activity without a photo. `lib/familjen-bold.ttf` is the font they need. Signs outside it, like emoji, are left out,
+  or next/og would fetch them from another server. The words in a finished picture are part of it: when they change, make a new picture with a new name.
   `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.

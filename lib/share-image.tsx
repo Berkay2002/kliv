@@ -28,8 +28,14 @@ const Bar = ({ width, height, color, children }: { width: number; height: number
   </div>
 )
 
+/** Only what our font holds, or next/og fetches emoji and other alphabets from outside, and fails without them. */
+const drawable = (text: string) =>
+  text.normalize('NFC').replace(/[^ -~\u00a0-\u0131\u0134-\u0148\u014a-\u017e–—‘’“”•…]/g, '').replace(/ +/g, ' ').trim()
+
 /** The picture that chats and social media show with a link, drawn from the page's own words. */
-export async function shareImage({ title, look = 'white', facts = [], days }: ShareImageProps) {
+export async function shareImage({ look = 'white', days, ...text }: ShareImageProps) {
+  const title = drawable(text.title)
+  const facts = (text.facts ?? []).map(drawable).filter(Boolean)
   const { ground, ink, bars, last } = LOOKS[look]
   const longest = Math.max(...title.split(/\s/).map(word => word.length))
   const size = title.length > 45 || longest > 18 ? 56 : title.length > 20 || longest > 12 ? 80 : 120
