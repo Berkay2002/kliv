@@ -28,6 +28,16 @@ module.exports = {
     // Pictures that the administrator uploads.
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
   },
+  // Addresses from before 2027, in bookmarks, search engines, shared links and phones.
+  redirects: async () =>
+    Object.entries({
+      '/admin/dashboard': '/admin',
+      '/admin/create-event': '/admin',
+      '/manifest.json': '/manifest.webmanifest',
+      '/transparant-vit.png': '/opengraph-image.png',
+      '/apple-touch-icon.png': '/apple-icon.png',
+      '/logo/:file': '/icon.svg',
+    }).map(([source, destination]) => ({ source, destination, permanent: true })),
   headers: async () => [
     { source: '/:path*', headers: list(headers) },
     { source: '/((?!admin).*)', headers: list({ 'Content-Security-Policy': contentSecurityPolicy }) },

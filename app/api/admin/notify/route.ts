@@ -29,8 +29,8 @@ export async function POST(request: Request) {
       if (left > 0) {
         const error = sent === 0
           ? 'Inget mejl kunde skickas. Försök igen senare, eller välj att inte skicka fler.'
-          : `${sent} fick mejlet nu. ${left} är kvar. Tryck igen för att skicka till dem, eller välj att inte skicka fler.`
-        return NextResponse.json({ error }, { status: 502 })
+          : `${sent} fick mejlet nu. ${left} är kvar. Tryck igen för att skicka till resten, eller välj att inte skicka fler.`
+        return NextResponse.json({ error, mailed: total - left, total }, { status: 502 })
       }
       await decideEvent(id)
       return NextResponse.json({ sent, total })

@@ -447,9 +447,6 @@ a.header-menu { display: none; }
 @keyframes step-in { from { transform: translateY(-45%); } }
 @keyframes step-to { to { transform: none; } }
 @keyframes step-from { from { transform: translateY(var(--from)); } }
-@keyframes hold-from { from { transform: translateY(calc(var(--from) * -1)); } }
-@keyframes show { to { opacity: 1; } }
-@keyframes hide { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .page-head-photo .bar, .page-head-cut i { animation: step-in 700ms var(--ease-out) calc(var(--i) * 75ms) backwards; }

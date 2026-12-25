@@ -1,4 +1,5 @@
-import { dayOf, formatDays, lastMoment, shiftDay, type Activity } from './activities'
+import type { Activity } from './activities'
+import { dayOf, formatDays, lastMoment, shiftDay } from './activity-dates'
 
 const NAMES = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön']
 

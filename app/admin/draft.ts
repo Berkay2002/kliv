@@ -1,6 +1,7 @@
 import { organizationInfo } from "@/config/content"
 import type { Activity } from "@/lib/activities"
-import { formatDays, formatTime, TIME_ZONE } from "@/lib/activity-dates"
+import { formatDays, formatTime, isWholeDate, TIME_ZONE } from "@/lib/activity-dates"
+import { isSafeLink } from "@/lib/site"
 
 /** The form's fields as the browser gives them: days `2027-03-01`, times `10:00`, and `allDay` is "on" or empty. */
 export interface Draft {
@@ -41,12 +42,22 @@ export function toDraft({ title, start, end, allDay, location, text, image, link
 }
 
 /** What the API takes. A missing part gives a value that the API refuses with a message, never a guess. */
-export function fromDraft({ allDay, start, startTime, end, endTime, ...rest }: Draft): Omit<Activity, "id"> {
+export function fromDraft({ allDay, start, startTime, end, endTime, location, ...others }: Draft): Omit<Activity, "id"> {
+  const rest = { ...others, location: location.replace(/\s+/g, " ").trim() }
   if (allDay) return { ...rest, allDay: true, start, end: end || start }
   return {
     ...rest, allDay: false, start: `${start}T${startTime}:00`,
     end: end || endTime ? `${end || start}T${endTime}:00` : "",
   }
+}
+
+/** Whether both would save the same thing. Extra space doesn't count, because the calendar changes it. */
+export function isSame(one: Draft, other: Draft): boolean {
+  const [a, b] = [one, other].map((draft) => {
+    const { title, start, end, allDay, location, text, image, linkText, link } = fromDraft(draft)
+    return [title, start, end || start, allDay, location, text, image, linkText, link].map((value) => String(value).replace(/\s+/g, " ").trim())
+  })
+  return a.every((value, i) => value === b[i])
 }
 
 /** A Swedish local time as an exact moment. */
@@ -55,14 +66,13 @@ function toMoment(local: string): string {
   return new Date(2 * asUtc - Date.parse(`${swedish(asUtc).replace(" ", "T")}Z`)).toISOString()
 }
 
-/** The activity as visitors would meet it, or null until the days and times make sense. */
+/** The activity as visitors would meet it, or null until the days and times make sense. Without what can't be saved. */
 export function toPreview(draft: Draft): Omit<Activity, "id"> | null {
   const { start, end: givenEnd, ...rest } = fromDraft(draft)
   const end = givenEnd || start
-  // Date.parse() alone also accepts half a date, and then guesses a year.
-  const isWhole = (value: string) => /^\d{4}-\d\d-\d\d(T\d\d:\d\d:00)?$/.test(value) && !Number.isNaN(Date.parse(value))
-  if (!isWhole(start) || !isWhole(end) || end < start) return null
-  return draft.allDay ? { ...rest, start, end } : { ...rest, start: toMoment(start), end: toMoment(end) }
+  if (![start, end].every((value) => isWholeDate(value, rest.allDay)) || end < start) return null
+  const whole = { ...rest, title: rest.title || "Namn saknas", text: rest.text.trim(), link: rest.linkText && isSafeLink(rest.link) ? rest.link : "" }
+  return draft.allDay ? { ...whole, start, end } : { ...whole, start: toMoment(start), end: toMoment(end) }
 }
 
 /** `måndag 1 mars 2027, 10.00–15.00`. The year is left out when it is this year. */

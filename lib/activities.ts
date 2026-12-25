@@ -1,7 +1,9 @@
-import { TIME_ZONE } from './activity-dates'
+import { shiftDay, TIME_ZONE } from './activity-dates'
 import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
+import { isSafeLink } from './site'
 
-export { dayOf, formatDays, formatTime, holidayNews, lastMoment } from './activity-dates'
+export { dayOf, formatDays, formatTime, holidayNews, lastMoment, shiftDay } from './activity-dates'
+export { isSafeLink } from './site'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */
 export interface Activity {
@@ -35,8 +37,7 @@ function plainText(html: string): string {
     .trim()
 }
 
-/** Links and pictures come from the calendar, so only our own paths and ordinary web and mail addresses are let through. */
-export const isSafeLink = (href: string) => /^\/(?![/\\])[^\s]*$/.test(href) || /^(https?:\/\/|mailto:)[^\s]+$/.test(href)
+/** Pictures come from the calendar, so only our own and those that were uploaded are let through. */
 export const isAllowedImage = (src: string) => /^\/images\/[^\s]+$/.test(src) || /^https:\/\/res\.cloudinary\.com\/[^\s]+$/.test(src)
 
 /**
@@ -67,9 +68,6 @@ export function formatDescription({ text, image, linkText, link }: Pick<Activity
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-export const shiftDay = (date: string, days: number) =>
-  new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
-
 export function toActivity(event: CalendarEvent): Activity {
   const allDay = !event.start?.dateTime
   const start = event.start?.dateTime ?? event.start?.date ?? ''
@@ -91,8 +89,8 @@ export function toCalendarEvent(activity: Omit<Activity, 'id'>): Omit<CalendarEv
   // null tells Google to drop the other kind of date when an event changes between whole day and fixed time.
   const moment = (value: string) =>
     activity.allDay
-      ? { date: value, dateTime: null as unknown as undefined }
-      : { dateTime: value, date: null as unknown as undefined, timeZone: TIME_ZONE }
+      ? { date: value, dateTime: null }
+      : { dateTime: value, date: null, timeZone: TIME_ZONE }
   return {
     summary: activity.title,
     location: activity.location,

@@ -11,6 +11,13 @@ export interface Answer {
   data: Record<string, unknown>
 }
 
+/** What our API routes send. The admin routes add their own fields, and call the message `error`. */
+interface ServerAnswer extends Record<string, unknown> {
+  message?: string
+  error?: string
+  errors?: Record<string, string>
+}
+
 /** Sends values to one of our API routes. Never throws, and gives up after ten seconds unless told otherwise. */
 export async function sendForm(url: string, values?: object, method = 'POST', timeout = 10_000): Promise<Answer> {
   let errorStatus = 0
@@ -22,8 +29,7 @@ export async function sendForm(url: string, values?: object, method = 'POST', ti
       signal: AbortSignal.timeout(timeout),
     })
     if (!response.ok) errorStatus = response.status
-    // The admin routes call the message `error`.
-    const data = await response.json()
+    const data: ServerAnswer = await response.json()
     const { message, error, errors } = data
     return { ok: response.ok, status: response.status, message: message ?? error ?? (response.ok ? '' : formTexts.failed), errors: errors ?? {}, data }
   } catch (error) {

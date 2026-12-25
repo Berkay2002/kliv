@@ -29,7 +29,7 @@ interface FormProps {
   /** What to send, when it isn't just the text of every field. */
   values?: (data: FormData) => object
   /** After the server has said yes. */
-  onDone?: () => void
+  onDone?: (answer: Answer) => void
   /** After the message is shown, when the server has said no or nothing. */
   onFail?: (answer: Answer) => void
   /** How long to wait for an answer, in milliseconds. */
@@ -96,7 +96,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     if (result.ok) {
       form.reset()
       typed.clear()
-      onDone?.()
+      onDone?.(result)
     } else {
       const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
       if (wrong) wrong.focus()

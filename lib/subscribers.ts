@@ -2,14 +2,28 @@ import { randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
 import { seriesId } from './google'
 
-const client = createClient({
-  url: process.env.REDIS_URL,
-  // One attempt per request. The next request tries again.
-  socket: { connectTimeout: 3000, reconnectStrategy: false },
-  disableOfflineQueue: true,
-})
+const newClient = () =>
+  createClient({
+    url: process.env.REDIS_URL,
+    // One attempt per request. The next request tries again.
+    socket: { connectTimeout: 3000, reconnectStrategy: false },
+    disableOfflineQueue: true,
+  })
 
-client.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'))
+let sharedClient: ReturnType<typeof newClient> | undefined
+
+function getClient() {
+  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
+  if (sharedClient) return sharedClient
+  try {
+    sharedClient = newClient()
+  } catch {
+    // The original error holds the whole address with its password, and would end up in the log.
+    throw new Error('REDIS_URL is not an address that starts with redis:// or rediss://')
+  }
+  sharedClient.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'))
+  return sharedClient
+}
 
 /** Redis can accept a connection and then never answer, so each piece of work has a hard limit. */
 const REDIS_DEADLINE_MS = 4000
@@ -17,9 +31,8 @@ const REDIS_DEADLINE_MS = 4000
 let connecting: Promise<unknown> | null = null
 
 /** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
-async function withRedis<T>(work: (redis: typeof client) => Promise<T>): Promise<T> {
-  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
-
+async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promise<T>): Promise<T> {
+  const client = getClient()
   let timer: NodeJS.Timeout | undefined
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -58,21 +71,37 @@ const SENDING_SECONDS = 90
 const mailedKey = (id: string) => `mailed:${seriesId(id)}`
 const MAILED_SECONDS = 730 * 24 * 60 * 60 // As far ahead as the calendar is read.
 
-export async function addSubscriber(email: string): Promise<void> {
-  await withRedis(redis => redis.sAdd(SUBSCRIBERS, email))
+const newToken = () => randomBytes(24).toString('base64url')
+
+/** Gives the token for the unsubscribe link when the address is new, and null when it was there already. */
+export async function addSubscriber(email: string): Promise<string | null> {
+  return withRedis(async redis => {
+    // All or nothing, and an address that already has a token keeps it.
+    const [added, , token] = await redis.multi().sAdd(SUBSCRIBERS, email).hSetNX(TOKENS, email, newToken()).hGet(TOKENS, email).execTyped()
+    return added > 0 ? token : null
+  })
+}
+
+const WELCOMES_PER_HOUR = 30
+
+/** Stops the form from being used to flood strangers with mail, or to use up what the mail server allows in a day. */
+export async function mayWelcome(): Promise<boolean> {
+  const key = `welcomes:${new Date().toISOString().slice(0, 13)}`
+  const [count] = await withRedis(redis => redis.multi().incr(key).expire(key, 3600).execTyped())
+  return count <= WELCOMES_PER_HOUR
 }
 
 export async function countSubscribers(): Promise<number> {
   return withRedis(redis => redis.sCard(SUBSCRIBERS))
 }
 
-/** Every subscriber with the token for their unsubscribe link. Tokens are made the first time they are needed. */
+/** Every subscriber with the token for their unsubscribe link. The oldest subscribers may not have one yet. */
 export async function getSubscribers(): Promise<{ email: string; token: string }[]> {
   return withRedis(async redis => {
     const [emails, known] = await Promise.all([redis.sMembers(SUBSCRIBERS), redis.hGetAll(TOKENS)])
     const missing = emails.filter(email => !known[email])
     // Someone else may make the same token right now: only the first one counts, so read them again.
-    await Promise.all(missing.map(email => redis.hSetNX(TOKENS, email, randomBytes(24).toString('base64url'))))
+    await Promise.all(missing.map(email => redis.hSetNX(TOKENS, email, newToken())))
     const tokens = missing.length > 0 ? await redis.hGetAll(TOKENS) : known
     return emails.map(email => ({ email, token: tokens[email] }))
   })
@@ -133,6 +162,12 @@ export async function stopSending(id: string): Promise<void> {
 
 export async function getMailed(id: string): Promise<Set<string>> {
   return withRedis(async redis => new Set(await redis.sMembers(mailedKey(id))))
+}
+
+/** How many of those who subscribe now already have the mail about an event. */
+export async function countMailed(id: string): Promise<number> {
+  const mailed = await getMailed(id)
+  return mailed.size && (await getSubscribers()).filter(({ token }) => mailed.has(token)).length
 }
 
 export async function addMailed(id: string, tokens: string[]): Promise<void> {

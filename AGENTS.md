@@ -5,14 +5,22 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 
 ## Commands
 
-- `npm ci`, `npm run dev`, `npm run build`, `npm run start -- -p <port>`
+- First `npm ci` and `cp .env.example .env.local`. The public pages work with it as it is; each line says what it is for.
+- `npm run dev`, `npm run build`, `npm run start -- -p <port>`
 - `npm run typecheck`, `npm run lint`, `npm test`. GitHub runs them all, the audit and the build on every push (`.github/workflows/check.yml`).
 
 ## Where things are
 
 - `config/content.ts`: text and image paths that the club edits. Keep content there, not in components.
+- `config/legal.ts`: the privacy policy and the terms. Price, bankgiro and the first free training stand there too: change both files.
+  Change `updated` with the text, and the privacy policy whenever the site starts to save or send something new.
+- `config/holidays.ts`: the school holidays. **Add next school year's dates every summer.** The site mails the club monthly from three
+  months before the list ends.
 - `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. Each page has its own small css file; `home.css` is one.
-- `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `lib/metadata.ts`: page titles.
+- `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TextPage`, `Form` with `Field`, `SignupForm`. `StepFallback` moves
+  the bars in browsers without scroll timelines. `VisitCounter` counts visits, without the unsubscribe token.
+- `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
+- `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
   `/kontakta-oss?amne=prova-judo` is the short form for the free trial. `/tack` and `/skickades-inte` answer forms sent without
   JavaScript, and `/avsluta` ends the newsletter.
@@ -20,20 +28,25 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
   `lib/week.ts` turns a period into the days of `Week`. `lib/calendar-file.ts` writes `/aktivitet/[id]/kalender.ics`.
   The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
+- `app/api/setup-calendar-watch`: Google's watch ends after a week, so `vercel.json` renews it every third day. The same job reminds about
+  the holidays. The club gets a mail when it fails.
 - `app/admin/`: `Admin` (question, list, form), `ActivityForm`, `Ask` (asks once more), `draft.ts` (form fields to and from an activity),
-  `upload.ts` (pictures to Cloudinary). Browser code imports `lib/activity-dates.ts`, never `lib/activities.ts`, which brings Google's client.
-- `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing.
-- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook and the renewal of its watch, which
-  `vercel.json` schedules. `lib/forms.ts` answers both fetch and forms without JavaScript.
+  `upload.ts` (pictures to Cloudinary).
+  The preview draws `app/aktivitet/[id]/ActivityArticle.tsx`, the same component as the public page.
+  Browser code imports `lib/activity-dates.ts`, never `lib/activities.ts`, which brings Google's client.
+- `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing. A new address
+  gets a welcome mail with a way out instead of a question to confirm, at most 30 mails an hour.
+- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook and the renewal of its watch.
+  `lib/forms.ts` answers both fetch and forms without JavaScript.
 - `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
-- `.env.example`: every setting. `GOOGLE_API_BASE` points the calendar at a local stand-in.
+- `.env.example`: every setting and what stops without it. `GOOGLE_API_BASE` points the calendar at a local stand-in.
 
 ## Design
 
 - Bars cut at 30 degrees like the club's mark, on white, with planned empty space. No equal cards, icon tiles, pills, gradients or shadows elsewhere.
 - Per page at most one large cut moment and one information bar (`Week`). Forms, legal pages, errors and admin get the small cut.
 - Red is only for the trial button and the one day that matters. Sage (`--sage`) is one quiet surface per page. Everything else is black.
-- Only the start page pins anything. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
+- Only the start page pins a section. The header, and the contents of a legal page, stay in view. Motion is CSS, moves transform or opacity, and disappears with reduced motion.
 - Shared layouts change with `@container page (…rem)`, not `@media`, so they also fit when the visitor has made the text larger. Test at 200 %.
 - Every form works without JavaScript. Plain Swedish: about 10 words per sentence, never over 18.
 
