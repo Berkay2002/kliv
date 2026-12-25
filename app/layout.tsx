@@ -28,7 +28,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="innehall" tabIndex={-1}>{children}</main>
         <Footer />
         <StepFallback />
-        <Analytics />
+        {/* The script only exists on Vercel. */}
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   )

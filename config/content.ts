@@ -92,7 +92,7 @@ export const homePage = {
     titleLines: ["Judo", "för barn", "7–12 år"],
     where: "Kärsbyhallen i Norsborg",
     free: "Första träningen är gratis.",
-    secondary: { label: "Lovaktiviteter", href: "/lovaktiviteter" },
+    secondary: { label: "Gratis lovaktiviteter", href: "/lovaktiviteter" },
     // Samma foto, beskuret för dator och för mobil
     image: "/images/judo/judo-rad.webp",
     imagePortrait: "/images/judo/judo-rad-mobil.webp",
@@ -111,47 +111,46 @@ export const homePage = {
       { amount: "0 kr", text: "Den första träningen." },
       { amount: judoFacts.price, text: "Per termin efter det. Medlemskap ingår." },
     ],
-    freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
+    freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
+  },
+
+  firstTime: {
+    title: "Så går första gången till",
+    // En kort mening för varje steg
+    steps: [
+      "Skriv till oss att ditt barn vill prova.",
+      "Kom till Kärsbyhallen en måndag kl. 17.30.",
+      "Träna gratis och bestäm er sedan.",
+    ],
+    image: "/images/judo/judo1.webp",
+    alt: "Barn i judodräkt sitter på rad på den gröna mattan.",
   },
 
   trainer: {
-    nameLines: ["Raja", "Fernando"],
-    role: "Tränare i judo",
+    title: "Raja Fernando är tränare",
     text: [
       "Raja har tävlat internationellt i judo.",
       "År 2023 fick Raja 6 dan. Det är en hög grad av svart bälte. Då får man bära ett rött och vitt bälte.",
     ],
     image: "/images/judo/raja-klar.webp",
-    alt: "Raja Fernando i vit judodräkt med rött och vitt bälte.",
-  },
-
-  firstTime: {
-    title: "Så går första gången till",
-    steps: [
-      { title: "Skriv till oss", text: "Berätta att ditt barn vill prova." },
-      { title: "Kom till hallen", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
-      { title: "Prova en träning", text: "Den är gratis. Sedan bestämmer ni om ni vill fortsätta." },
-    ],
+    alt: "Raja Fernando i vit judodräkt med rött och vitt bälte och en blombukett.",
   },
 
   holiday: {
     titleLines: ["Gratis", "på loven"],
-    text: "På skolloven ordnar vi lovaktiviteter. Barnen får prova olika idrotter.",
-    leaders: "Utbildade ledare är med.",
+    text: "På skolloven får barn prova olika idrotter. Utbildade ledare är med.",
     noDemands: "Det kostar ingenting och det finns inga krav.",
-    // focus = vilken del av bilden som syns i den smala stolpen
-    sports: [
-      { name: "Bågskytte", image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", focus: "27% 50%", alt: "En flicka siktar med pilbåge." },
-      { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", focus: "20% 50%", alt: "En pojke hoppar från en plint." },
-      { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "77% 50%", alt: "En pojke sparkar en gul fotboll." },
-      { name: "Boxning", image: "/images/sportstruck-06-25-25/Portrait/DSC00457.webp", focus: "32% 50%", alt: "Två pojkar provar boxning med handskar." },
-      { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "63% 50%", alt: "En pojke spelar schack på golvet." },
-      { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "42% 50%", alt: "Två barn spelar innebandy." },
+    // Fyra bilder, två på varje rad: först liggande och stående, sedan stående och liggande
+    photos: [
+      { image: "/images/events/hostlov.webp", alt: "En ledare med texten Ledare Kliv på ryggen pratar med barn vid boxningshandskar." },
+      { image: "/images/sportstruck-06-25-25/Portrait/DSC00486.webp", alt: "En flicka siktar med pilbåge bredvid en ledare." },
+      { image: "/images/sportstruck-06-25-25/Portrait/DSC00548.webp", alt: "Två pojkar hoppar från en plint." },
+      { image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", alt: "En pojke sparkar en gul fotboll." },
     ],
-    leaderImage: "/images/events/hostlov.webp",
-    leaderAlt: "En ledare med texten Ledare Kliv på ryggen.",
-    nextTitle: "Nästa lovaktivitet är",
+    // Aktiviteterna hämtas från kalendern och loven från config/holidays.ts
+    nextTitle: "Nästa lovaktivitet är", // sedan kommer dagen, till exempel "måndag 1 mars"
     emptyTitle: "Just nu är inget planerat.",
+    signup: "Vill du få ett mejl när nästa lovaktivitet är klar?",
     all: { label: "Alla lovaktiviteter", href: "/lovaktiviteter" },
   },
 };

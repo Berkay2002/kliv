@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextHoliday, holidays } from '@/config/holidays'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
-import { activityData } from '@/lib/structured-data'
+import { holidayNews } from '@/lib/activities'
+import { activityData, clubData } from '@/lib/structured-data'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -16,6 +17,11 @@ describe('search engines', () => {
     expect(paths).toContain('/aktivitet/lov')
     for (const path of paths.filter(path => !path.startsWith('/aktivitet/'))) expect(existsSync(`app${path}/page.tsx`), path).toBe(true)
     expect(robots().sitemap).toBe('https://www.klivif.se/sitemap.xml')
+  })
+
+  it('get pictures of the club that exist', () => {
+    expect(existsSync(`public${new URL(clubData.logo).pathname}`)).toBe(true)
+    expect(existsSync(`app${new URL(clubData.image).pathname}`)).toBe(true)
   })
 
   it('get the full address for something in our own hall', () => {
@@ -32,6 +38,12 @@ describe('the next school holiday', () => {
     expect(nextHoliday(new Date('2027-03-05T20:00:00Z'))?.name).toBe('sportlovet')
     expect(nextHoliday(new Date('2027-03-06T10:00:00Z'))?.name).toBe('påsklovet')
     expect(nextHoliday(new Date('2099-01-01'))).toBeUndefined()
+  })
+
+  it('is told in a sentence', () => {
+    expect(holidayNews(new Date('2026-12-25'))).toBe('Jullovet pågår till 7 januari.')
+    expect(holidayNews(new Date('2027-01-08T10:00:00Z'))).toBe('Nästa lov är sportlovet, 1–5 mars.')
+    expect(holidayNews(new Date('2099-01-01'))).toBe('')
   })
 
   it('comes from a list in order', () => {
