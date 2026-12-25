@@ -14,17 +14,23 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
   const { token, svar } = await searchParams
   const answer = answers[String(svar)] ?? (token ? undefined : noToken)
   const { email } = organizationInfo.contact
+  const emailLink = <p><a href={`mailto:${email}`} className="link">{email}</a></p>
 
   if (answer) {
     return (
       <PageHead title={answer.title} text={answer.text}>
-        {answer !== done && <p><a href={`mailto:${email}`} className="link">{email}</a></p>}
+        {answer !== done && emailLink}
       </PageHead>
     )
   }
   return (
     <PageHead title={title} text={text}>
-      <Form action="/api/subscribers/unsubscribe" button={button} done={<p className="type-medium">{done.title}. {done.text}</p>}>
+      <Form
+        action="/api/subscribers/unsubscribe"
+        button={button}
+        done={<p className="type-medium">{done.title}. {done.text}</p>}
+        gone={<><h2 className="type-medium">{oldLink.title}</h2><p>{oldLink.text}</p>{emailLink}</>}
+      >
         <input type="hidden" name="token" value={String(token)} />
       </Form>
     </PageHead>
