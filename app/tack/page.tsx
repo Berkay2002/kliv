@@ -16,6 +16,7 @@ export default async function SentPage({ searchParams }: { searchParams: Promise
       <PageHead title={sentPage.title} text={sentPage.text}>
         {isTrial && <p><strong>{contactPage.trial.wait}</strong></p>}
         <p>{amne === undefined ? sentPage.signup : sentPage.contact}</p>
+        {isTrial && <p>{contactPage.trial.thanks.moreChildren}</p>}
         <p><Link href="/" className="link">{sentPage.link}</Link></p>
       </PageHead>
       {isTrial ? <TrainingWeek /> : <Logo className="answer-mark" />}
