@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isEmailAddress } from '@/lib/email';
 import { addSubscriber } from '@/lib/subscribers';
 
 export async function POST(request: Request) {
@@ -6,7 +7,7 @@ export async function POST(request: Request) {
   const input = body && typeof body === 'object' && 'email' in body ? body.email : null;
   const email = typeof input === 'string' ? input.trim().toLowerCase() : '';
 
-  if (email.length > 254 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>".]{2,}$/.test(email)) {
+  if (!isEmailAddress(email)) {
     return NextResponse.json({ message: 'Ange en giltig e-postadress.' }, { status: 400 });
   }
 

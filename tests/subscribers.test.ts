@@ -10,7 +10,8 @@ const subscribe = async (body: string) => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('POST /api/subscribers', () => {
-  it.each(['', '{}', '{"email":5}', '{"email":"a@b"}', '{"email":"a b@c.se"}', '{"email":"<a>@c.se"}'])(
+  it.each(['', '{}', '{"email":5}', '{"email":"a@b"}', '{"email":"a b@c.se"}', '{"email":"<a>@c.se"}',
+    '{"email":"a,b@c.se"}', '{"email":"a;b@c.se"}', '{"email":"a(b)@c.se"}'])(
     'refuses %s', async body => expect((await subscribe(body)).status).toBe(400),
   )
 
