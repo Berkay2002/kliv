@@ -49,6 +49,9 @@ interface FormProps {
 /** When to say that it still goes on. */
 const SLOW_MS = 4000
 
+/** After Back the browser scrolls to where the visitor was, a moment after the form has come back. What we show must come later. */
+const BACK_MS = 100
+
 /** What was typed in the forms with `keep`, by field name. Only in memory: it is gone when the tab closes or the form is sent. */
 const typed = new Map<string, string>()
 
@@ -109,7 +112,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     const timer = setTimeout(() => {
       flushSync(() => setSlow(true))
       element.current?.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
-    }, startedAt + SLOW_MS - Date.now())
+    }, Math.max(BACK_MS, startedAt + SLOW_MS - Date.now()))
     const result = await answer
     clearTimeout(timer)
     // The visitor is on another page. This form's next life tells them.
@@ -142,7 +145,8 @@ export function Form({ action, button, buttonColor = "black", children, classNam
 
   useEffect(() => {
     const before = keep && sendings.get(keep)
-    if (before) follow(before)
+    const settled = new Promise((resolve) => setTimeout(resolve, BACK_MS))
+    if (before) follow({ ...before, answer: settled.then(() => before.answer) })
     // Only when the form comes back. What is sent later is followed by `submit`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
