@@ -4,8 +4,8 @@ import { Field } from "@/components/Field"
 import { Form, SentAddress } from "@/components/Form"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
-import { Week } from "@/components/Week"
-import { board, contactForm, contactPage, footer, judoFacts, organizationInfo, trial } from "@/config/content"
+import { TrainingWeek } from "@/components/TrainingWeek"
+import { board, contactForm, contactPage, footer, organizationInfo, trial } from "@/config/content"
 import { formatDays, getActivities } from "@/lib/activities"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
@@ -57,13 +57,13 @@ function Thanks({ children }: { children?: ReactNode }) {
 }
 
 function TrialForm() {
-  const { button, thanks, wait } = contactPage.trial
+  const { button, wait } = contactPage.trial
   return (
     <Form
       key={TRIAL}
       action="/api/contact"
       timeout={TIMEOUT}
-      keep
+      keep="trial"
       button={button}
       buttonColor="red"
       className="contact-trial"
@@ -72,14 +72,7 @@ function TrialForm() {
           <Thanks>
             <p className="type-medium">{wait}</p>
           </Thanks>
-          <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday} className="contact-week">
-            <div className="contact-training">
-              <h3>{thanks.training}</h3>
-              <p className="type-large">{judoFacts.days} {judoFacts.time}</p>
-              <p>{address.hall}, {address.street}</p>
-              <a href={mapLink} className="link">{contactPage.visit.map}</a>
-            </div>
-          </Week>
+          <TrainingWeek />
         </>
       }
     >
@@ -98,7 +91,7 @@ function TrialForm() {
 /** `activity`: what it is about, when the visitor comes from an activity's page. Then there is nothing to choose. */
 function OtherForm({ activity }: { activity?: string }) {
   return (
-    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep button={button} done={<Thanks />}>
+    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep="contact" button={button} done={<Thanks />}>
       {activity ? (
         <>
           <p className="contact-about">{contactPage.aboutActivity} <strong>{activity}</strong></p>
@@ -130,9 +123,9 @@ export default async function ContactPage(props: Props) {
         <PageHead title={title} text={wantsTrial ? undefined : contactPage.text}>
           {wantsTrial ? (
             <p className="contact-facts">
-              <span>{trialText.after}</span>
               <strong>{trialText.when}</strong>
               <span>{trialText.where}</span>
+              <span>{trialText.after}</span>
             </p>
           ) : (
             <p>

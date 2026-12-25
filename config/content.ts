@@ -52,6 +52,12 @@ export const board = [
   { name: "Leah Aybar", role: "PR-ansvarig", email: "leah@klivif.se" },
 ];
 
+// Håller ihop "750 kr" och "2–3" på samma rad. Det finns inget synligt tecken för det.
+const unbroken = (text: string) => text.replace(/ (?=kr)/, "\u00a0").replace("–", "\u2060–\u2060");
+
+// Så snabbt svarar vi. Ändra här, så ändras det på alla sidor.
+const replyTime = unbroken("2–3 arbetsdagar");
+
 const weekdays = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"] as const;
 
 // Dag, tid, pris och bankgiro för judon. Ändra här, så ändras det på alla sidor.
@@ -64,7 +70,7 @@ const training: { day: (typeof weekdays)[number]; start: string; end: string } =
 };
 export const judoFacts = {
   ...training,
-  price: "750 kr",
+  price: unbroken("750 kr"),
   bankgiro: "5220-6166",
   // Räknas ut från dagen och tiderna. Ändra inget här.
   weekday: weekdays.indexOf(training.day),
@@ -120,7 +126,7 @@ export const homePage = {
     parking: "Gratis parkering i 5 timmar med p‑skiva.",
     map: "Visa på karta",
     prices: [
-      { amount: "0 kr", text: "Den första träningen." },
+      { amount: unbroken("0 kr"), text: "Den första träningen." },
       { amount: judoFacts.price, text: "Per termin efter det. Medlemskap ingår." },
     ],
     freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
@@ -130,8 +136,8 @@ export const homePage = {
     title: "Så går första gången till",
     // En kort mening för varje steg
     steps: [
-      "Skriv till oss att ditt barn vill prova. Vi svarar inom 2–3 arbetsdagar.",
-      `Kom till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
+      `Skriv till oss att ditt barn vill prova. Vi svarar inom ${replyTime}.`,
+      `När vi har svarat kommer ni till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
       "Träna gratis och bestäm er sedan.",
     ],
     image: "/images/judo/judo1.webp",
@@ -213,7 +219,7 @@ export const judoPage = {
     // href gör steget till en länk: till formuläret, till vägen hit och till hur man betalar
     steps: [
       { title: "Skriv till oss", href: trial.href, text: "Berätta att ditt barn vill prova." },
-      { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
+      { title: "Vänta på svar", text: `Vi svarar inom ${replyTime}.` },
       { title: "Kom till hallen", href: "#hitta", text: `Vi ses i Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.` },
       { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
       { title: "Bestäm sedan", href: "#betala", text: "Vill ni fortsätta? Då betalar ni för terminen." },
@@ -350,11 +356,11 @@ export const activityPage = {
 export const contactPage = {
   search: {
     title: "Kontakta oss",
-    description: "Skriv till Kliv IF om medlemskap, lovaktiviteter eller samarbete. Vi svarar inom 2–3 arbetsdagar.",
+    description: `Skriv till Kliv IF om medlemskap, lovaktiviteter eller samarbete. Vi svarar inom ${replyTime}.`,
   },
 
   title: "Kontakta oss",
-  text: "Skriv till oss, så svarar vi inom 2–3 arbetsdagar.",
+  text: `Skriv till oss, så svarar vi inom ${replyTime}.`,
   // Står före namnet och dagen, när någon har tryckt på "Skriv till oss" på sidan om en aktivitet
   aboutActivity: "Det gäller",
   toTrial: { text: "Vill ditt barn prova judo?", link: "Boka en gratis träning" },
@@ -363,7 +369,7 @@ export const contactPage = {
     title: "Tack! Vi har fått ditt meddelande.",
     // Mellan de två raderna står adressen som personen skrev
     to: "Vi svarar till",
-    when: "inom 2–3 arbetsdagar.",
+    when: `inom ${replyTime}.`,
     wrongAddress: "Är adressen fel? Mejla oss på",
   },
 
@@ -374,13 +380,13 @@ export const contactPage = {
       description: `Boka en gratis träning i judo för barn 7–12 år. ${judoFacts.days} ${judoFacts.time} i Kärsbyhallen i Norsborg.`,
     },
     title: "Prova judo gratis",
-    after: `Sedan ${judoFacts.price} per termin.`,
     when: `${judoFacts.days} ${judoFacts.time}`,
     where: "Kärsbyhallen i Norsborg",
+    after: `Sedan ${judoFacts.price} per termin.`,
     button: "Boka gratis träning",
     // Står med stor text både före och efter att formuläret är skickat
     wait: "Vänta på vårt svar innan ni kommer.",
-    answer: "Vi svarar inom 2–3 arbetsdagar.",
+    answer: `Vi svarar inom ${replyTime}.`,
     thanks: {
       training: "Då tränar vi",
     },
@@ -418,7 +424,7 @@ export const sentPage = {
   title: "Tack!",
   text: "Vi har fått det du skickade.",
   // En av de här två, beroende på formuläret
-  contact: "Vi svarar inom 2–3 arbetsdagar.",
+  contact: `Vi svarar inom ${replyTime}.`,
   signup: "Vi mejlar dig när det finns en ny lovaktivitet.",
   link: "Till startsidan",
 };
@@ -505,7 +511,7 @@ export const contactForm = {
   },
   button: "Skicka",
   messages: {
-    success: "Tack! Vi har fått ditt meddelande och svarar inom 2–3 arbetsdagar.",
+    success: `Tack! Vi har fått ditt meddelande och svarar inom ${replyTime}.`,
     invalid: "Något behöver ändras. Titta på fälten som är markerade.",
   },
 };
@@ -539,8 +545,8 @@ export const formTexts = {
   failed: `Det gick inte att skicka just nu. Mejla oss på ${organizationInfo.contact.email} i stället.`,
   // Visas när samma nätverk har skickat väldigt många formulär på en timme
   tooMany: `Det gick inte att skicka. Vi har fått många formulär från ditt nätverk. Vänta en timme, eller mejla oss på ${organizationInfo.contact.email}.`,
-  // Visas när svaret dröjer så länge att ingen vet om det kom fram
-  unknown: `Det tog för lång tid. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
+  // Visas när svaret dröjer eller nätet bryts, så att ingen vet om det kom fram. Knappen försvinner då.
+  unknown: `Vi fick inget svar. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
 };
 
 // =============================================================================

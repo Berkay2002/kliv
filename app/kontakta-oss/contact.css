@@ -40,8 +40,7 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
 .form-done { display: grid; gap: 0.75rem; max-width: 34rem; }
 .form-done > p { text-wrap: balance; }
 .form-done > p > a { text-decoration: underline; text-underline-offset: 0.25em; }
-.contact-week { margin-top: 1.5rem; }
-.contact-training { grid-column: 2 / -1; grid-row: 2; padding: 1.25rem 0 1rem 0.75rem; }
+.contact .first-training { margin-top: 1.5rem; }
 
 /* The mat. */
 .contact-board { display: grid; gap: 1.5rem; padding: 3rem var(--edge) 3.25rem; background: var(--sage); }
@@ -54,9 +53,9 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
   .contact-board li { grid-template-columns: minmax(0, 1fr); }
 }
 @container page (min-width: 37.5rem) {
-  .contact-board li { grid-template-columns: 1fr 1fr 1fr; align-items: baseline; }
+  .contact-board ul { grid-template-columns: repeat(3, auto); gap: 0.5rem 1rem; }
+  .contact-board li { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
   .contact-board a { grid-column: auto; }
-  .contact-board ul { gap: 0.5rem; }
 }
 @container page (min-width: 48rem) and (max-width: 63.99rem) {
   .contact-ways { grid-template-columns: 1fr 1fr; }
@@ -67,21 +66,19 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
 @container page (min-width: 64rem) {
   .contact {
     display: grid;
-    grid-template: auto 1fr / minmax(0, 1fr) minmax(34rem, 1fr);
-    column-gap: 4rem;
+    grid-template: auto 1fr / minmax(0, 1fr) clamp(32rem, 50% - 1.5rem, 42rem);
+    column-gap: 3rem;
     padding: 7.5rem var(--edge) 6rem;
   }
   .contact .page-head { position: static; }
   .contact .page-head-cut { top: 0; }
   .contact .page-head-cut i { --w: 1.75rem; height: calc(2.5rem + var(--i) * (var(--w) + 0.5rem) * var(--tan)); }
   .contact .page-head-cut + .page-head-text { padding: 0; }
-  .contact .type-title { margin-top: -0.1em; }
+  /* The title is the picture here: one word to a line, over the whole column. The form fills the other one, out to the edge of the bars. */
+  .contact .type-title { margin-top: -0.1em; font-size: min(9.2vw, 17svh, 10rem); line-height: 0.9; letter-spacing: -0.045em; }
+  .contact .type-title + p { margin-top: 2.25rem; }
+  .contact :is(.form, .form-done) { max-width: none; }
   .contact-form { grid-area: 1 / 2 / 3; padding: 0; }
   .contact-ways { align-self: end; padding: 4rem 0 0; max-width: 36rem; }
-  .contact-board ul { max-width: 34rem; }
-  .contact-board { grid-template-columns: minmax(0, 1fr) minmax(34rem, 1fr); column-gap: 4rem; padding-block: 4.5rem; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .contact-week .day-bar { animation: step-from 800ms var(--ease-step) 250ms backwards; }
+  .contact-board { grid-template-columns: minmax(0, 1fr) clamp(32rem, 50% - 1.5rem, 42rem); column-gap: 3rem; padding-block: 4.5rem; }
 }
