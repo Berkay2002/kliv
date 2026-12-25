@@ -376,7 +376,8 @@ a.header-menu { display: none; }
 /* The thickness is a shadow, so that nothing on the page moves. */
 .field [aria-invalid="true"] { border-color: var(--black); box-shadow: inset 0 0 0 3px var(--black); }
 .field :is(input, textarea, select):focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
-.form-answer:empty { display: none; }
+/* Empty it takes no room, but screen readers must know the place before the answer comes, or they say nothing. */
+.form-answer:empty { position: absolute; }
 .form-answer { font-weight: 600; scroll-margin-bottom: 2rem; }
 .form-done:focus { outline: none; }
 /* What to do is no longer news once it is done. */
