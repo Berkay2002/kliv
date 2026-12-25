@@ -21,7 +21,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const activity = await findActivity(props)
   if (!activity) return { title: activityPage.notFound.title, robots: { index: false } }
   const { title, location, text, image } = activity
-  const facts = [daysAndHours(activity).join(" "), factLine(activity).replace(/\.$/, ""), location, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
+  const facts = [daysAndHours(activity).join(" ").trim(), factLine(activity).replace(/\.$/, ""), location, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
   const description = facts[0].toUpperCase() + facts.slice(1)
   return pageMetadata({
     title,

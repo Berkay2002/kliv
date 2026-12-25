@@ -169,7 +169,7 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
       <legend>När</legend>
       <label className="activity-check">
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
-        Hela dagen
+        Bara dag, ingen tid
       </label>
       <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} error={startAtTime ? "" : errors.start} />
       <Field name="end" label="Sista dag" type="date" min={draft.start} defaultValue={initial.end} error={endAtTime ? "" : errors.end} />

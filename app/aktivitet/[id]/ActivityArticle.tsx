@@ -68,7 +68,7 @@ export function ActivityArticle({ activity, path, children }: ActivityArticlePro
       <DateBar activity={activity} />
       <header className="activity-head">
         <h1 className="type-large">{title}</h1>
-        <p className="activity-when">{days} <span>{hours}</span></p>
+        <p className="activity-when">{days} {hours && <span>{hours}</span>}</p>
         {location && (
           <address>
             <p>{location}</p>

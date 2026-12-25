@@ -123,6 +123,9 @@ describe('a new event in the calendar', () => {
     }
     const paid = await mailAbout('age: 7-12\nprice: 50\ncontent: Kom!')
     for (const body of [paid.text, paid.html]) expect(body).toContain('7–12\u00a0år. Kostar 50\u00a0kr.')
+    // No time in the calendar isn't an answer about the hours.
+    expect(paid.text).toContain('Dag: 1–5 mars')
+    expect(paid.text).not.toMatch(/Tid:|hela dagen/i)
     redis.reset()
     await addSubscriber('a@example.com')
     expect((await mailAbout('content: Kostar 50. Ledarna är 16-20 år.')).text).not.toMatch(/Gratis|Kostar 50\u00a0kr|–20/)

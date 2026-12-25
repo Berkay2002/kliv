@@ -49,10 +49,13 @@ it.each([
 describe('dates', () => {
   const holiday = toActivity({ id: '1', start: { date: '2027-03-01' }, end: { date: '2027-03-06' } })
 
+  it('say nothing about the hours when no time is given', () => {
+    expect(daysAndHours(holiday)).toEqual(['1–5 mars', ''])
+  })
+
   it('end on the last day, not the day after as Google counts', () => {
     expect([holiday.end, formatDays(holiday), formatTime(holiday)]).toEqual(['2027-03-05', '1–5 mars', ''])
     expect(toCalendarEvent(holiday).end?.date).toBe('2027-03-06')
-    expect(daysAndHours(holiday).join(' ')).toBe('1–5 mars, hela dagen')
   })
 
   it('are written in Swedish local time', () => {

@@ -32,7 +32,9 @@ function Head({ next }: { next?: Activity }) {
             <span className="holiday-date">{formatDays(next)}</span>{" "}
             <span className="type-medium">{next.title}</span>
           </h2>
-          <p><strong>{hours[0].toUpperCase() + hours.slice(1)}</strong>{next.location && `, ${next.location}`}</p>
+          {(hours || next.location) && (
+            <p>{hours && <strong>{hours.replace(/^k/, "K")}</strong>}{hours && next.location && ", "}{next.location}</p>
+          )}
           {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
         </section>
@@ -88,7 +90,7 @@ function Others({ activities }: { activities: Activity[] }) {
               <Link href={pageOf(activity)}>
                 <span className="holiday-tab" aria-hidden="true"><b>{day}</b>{month}</span>
                 <h3 className="type-medium">{activity.title}</h3>
-                <p>{days} <span>{hours}</span></p>
+                <p>{days} {hours && <span>{hours}</span>}</p>
                 {activity.location && <p>{activity.location}</p>}
                 {/* The page says that holiday activities are free, so a price must stand out. */}
                 {facts && <p>{Number(activity.price) > 0 ? <strong>{facts}</strong> : facts}</p>}
