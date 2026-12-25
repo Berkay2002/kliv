@@ -79,6 +79,7 @@
   .tower li:nth-child(even) { align-items: end; }
   .tower h3, .tower li:nth-child(even) h3 { margin: 0.5rem 0 0; padding-inline: var(--edge); }
   .holiday-others :is(ul, a) { grid-template-columns: minmax(0, 1fr); }
+  .holiday-others p { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 }
 
 .tower-about { display: grid; gap: 1rem; padding: 5rem var(--edge); }

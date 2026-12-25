@@ -53,7 +53,12 @@
   .activity-head { font-size: 1.25rem; }
   .activity > .activity-date { grid-row: 1 / 9; align-self: start; min-height: 22rem; font-size: 1.25rem; }
 }
-@media (min-width: 1024px) {
+/* Large text on a phone: a street name breaks with a hyphen. */
+@container page (max-width: 18rem) {
+  .activity-head p { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+}
+/* Text twice as large keeps the layout for tablets. */
+@container page (min-width: 1024px) and (min-width: 42rem) {
   .activity { grid-template: auto auto auto auto 1fr / var(--bar) minmax(0, 1fr) minmax(0, 1fr); padding-bottom: 8rem; }
   .activity > .activity-head { padding-top: 3rem; }
   .activity > .activity-date { padding-top: 3rem; }
