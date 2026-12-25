@@ -1,3 +1,4 @@
+import { nextHoliday } from '@/config/holidays'
 import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */
@@ -140,4 +141,13 @@ export function formatTime({ start, end, allDay }: Pick<Activity, 'start' | 'end
   if (allDay) return ''
   const [from, to] = [start, end].map(value => format({ hour: '2-digit', minute: '2-digit' }, value).replace(':', '.'))
   return from === to ? from : `${from}–${to}`
+}
+
+/** `Nästa lov är sportlovet, 1–5 mars.` or `Jullovet pågår till 7 januari.`, or nothing when the list has run out. */
+export function holidayNews(now = new Date()): string {
+  const holiday = nextHoliday(now)
+  if (!holiday) return ''
+  const { name, start, end } = holiday
+  if (start > now.toLocaleDateString('sv-SE', { timeZone: TIME_ZONE })) return `Nästa lov är ${name}, ${formatDays(holiday)}.`
+  return `${name[0].toUpperCase()}${name.slice(1)} pågår till ${format({ day: 'numeric', month: 'long' }, end)}.`
 }
