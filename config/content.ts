@@ -267,6 +267,9 @@ export const holidayPage = {
     title: "Kommande aktiviteter",
     // Rubriken över alla utom den första
     others: "Fler lovaktiviteter",
+    // När samma aktivitet kommer flera gånger: "Även 8 mars, 15 mars och 9 gånger till"
+    also: "Även",
+    moreTimes: "gånger till",
     emptyTitle: "Just nu är inget planerat.",
     emptyText: "Skriv din e-post, så mejlar vi när nästa lovaktivitet är klar.",
     // Visas när kalendern inte svarar

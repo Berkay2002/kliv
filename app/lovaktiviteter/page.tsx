@@ -6,7 +6,7 @@ import { SignupForm } from "@/components/SignupForm"
 import { Week } from "@/components/Week"
 import { activityPage, holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
-import { daysAndHours, formatDays, getActivities, holidayNews, type Activity } from "@/lib/activities"
+import { daysAndHours, formatDays, getActivities, groupSeries, holidayNews, type Activity } from "@/lib/activities"
 import { ageOf, needsNoSignup } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
@@ -52,13 +52,34 @@ function Head({ next }: { next?: Activity }) {
   )
 }
 
+/** An activity that comes every week would fill the page. */
+const DAYS_SHOWN = 5
+
+/** The other days of a repeated activity. Each has its own page. */
+function LaterDays({ later }: { later: Activity[] }) {
+  const shown = later.length > DAYS_SHOWN + 1 ? later.slice(0, DAYS_SHOWN) : later
+  const left = later.length - shown.length
+  return (
+    <p className="holiday-later">
+      {upcoming.also}{" "}
+      {shown.map((activity, i) => (
+        <span key={activity.id}>
+          {i > 0 && (i === later.length - 1 ? " och " : ", ")}
+          <Link href={pageOf(activity)}>{formatDays(activity).replace(/^\p{L}+dag /u, "")}</Link>
+        </span>
+      ))}
+      {left > 0 && ` och ${left} ${upcoming.moreTimes}`}
+    </p>
+  )
+}
+
 /** The rest of the activities, as compact rows with a small date tab each. */
 function Others({ activities }: { activities: Activity[] }) {
   return (
     <section className="holiday-others">
       <h2 className="type-large">{upcoming.others}</h2>
       <ul>
-        {activities.map((activity) => {
+        {groupSeries(activities).map(([activity, ...later]) => {
           const [, day, month] = shortDate(activity.start)
           const [days, hours] = daysAndHours(activity)
           return (
@@ -70,6 +91,7 @@ function Others({ activities }: { activities: Activity[] }) {
                 {activity.location && <p>{activity.location}</p>}
                 {ageOf(activity) && <p>{ageOf(activity)}</p>}
               </Link>
+              {later.length > 0 && <LaterDays later={later} />}
             </li>
           )
         })}

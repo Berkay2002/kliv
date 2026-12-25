@@ -1,5 +1,5 @@
-import { shiftDay, TIME_ZONE } from './activity-dates'
-import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
+import { formatTime, shiftDay, TIME_ZONE } from './activity-dates'
+import { CalendarError, listPublicEvents, seriesId, type CalendarEvent } from './google'
 import { isSafeLink } from './site'
 
 export { dayOf, daysAndHours, formatDays, formatTime, holidayNews, lastMoment, shiftDay } from './activity-dates'
@@ -118,3 +118,7 @@ export async function getActivities(now = new Date()): Promise<Activity[] | null
     return null
   }
 }
+
+/** One group per activity: the days of a series stand together, unless one of them has another name, time or place. */
+export const groupSeries = (activities: Activity[]): Activity[][] =>
+  [...Map.groupBy(activities, activity => [seriesId(activity.id), activity.title, formatTime(activity), activity.location].join('\n')).values()]

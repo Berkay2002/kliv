@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { daysAndHours, formatDays, formatDescription, formatTime, getActivities, parseDescription, toActivity, toCalendarEvent } from '@/lib/activities'
+import { daysAndHours, formatDays, formatDescription, formatTime, getActivities, groupSeries, parseDescription, toActivity, toCalendarEvent } from '@/lib/activities'
 
 describe('the description of a calendar event', () => {
   it('survives being saved and read again, line breaks included', () => {
@@ -44,6 +44,15 @@ describe('dates', () => {
     expect(formatDays({ start: '2027-03-01T17:00:00+01:00', end: '2027-03-02T00:00:00+01:00' })).toBe('måndag 1 mars')
     expect(daysAndHours(evening).join(' ')).toBe('måndag 1 mars kl. 18.30–20.30')
     expect(formatDays({ start: '2027-03-30', end: '2027-04-02' })).toBe('30 mars – 2 april')
+  })
+})
+
+describe('an activity that comes every week', () => {
+  it('is one group, and a day with another time stands alone', () => {
+    const on = (day: string, hour = '16') => toActivity({ id: `judo_202703${day}T${hour}0000Z`, summary: 'Judo', start: { dateTime: `2027-03-${day}T${hour}:00:00Z` }, end: { dateTime: `2027-03-${day}T18:00:00Z` } })
+    const other = toActivity({ id: 'schack', summary: 'Judo', start: { date: '2027-03-09' }, end: { date: '2027-03-10' } })
+    const groups = groupSeries([on('01'), on('08'), other, on('15', '17'), on('22')])
+    expect(groups.map(days => days.map(({ start }) => start.slice(8, 10)))).toEqual([['01', '08', '22'], ['09'], ['15']])
   })
 })
 
