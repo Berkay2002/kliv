@@ -36,6 +36,10 @@
   .training[data-left] { --side: 1 / calc(var(--active) + 1); --side-pad: 0 0.75rem 0 0; }
   .training .week:has(> .day[data-active]:not(:first-child)) > .training-head { grid-row: 2; grid-column: var(--side); padding: var(--side-pad); margin-top: 1.75rem; }
   .training .type-huge { display: block; }
+  /* The font leaves white on the left of a letter, which shows in the largest type. These start with 1, I, 5 and b: a new first letter needs a new number. */
+  .training .type-huge, .coach-safety h2 { text-indent: -0.06em; }
+  .slip-number strong { margin-left: -0.04em; }
+  .ending h2 > :last-child { text-indent: -0.055em; }
   .training-age { margin-top: 1rem; text-wrap: balance; }
   .training-end { margin-top: 1rem; }
   .training-place { margin-top: 2rem; }
@@ -210,7 +214,7 @@
     .stairs li { margin: calc((4 - var(--i)) * var(--rise)) 0 0; padding: calc(var(--thick) + 1.25rem) 0 0 calc(var(--thick) + 0.75rem); }
     .stairs li:first-child { padding-left: 0; }
     /* The last step is the highest, so it is met first on the way down the page. */
-    .stairs h3::before { content: counter(list-item); display: block; margin-bottom: 0.75rem; font-size: 5.4vw; line-height: 0.9; letter-spacing: -0.045em; }
+    .stairs h3::before { content: counter(list-item); display: block; margin: 0 0 0.75rem -0.04em; font-size: 5.4vw; line-height: 0.9; letter-spacing: -0.045em; }
     .stairs li a::after, .stairs li:last-child a::after { inset: calc(var(--thick) + 0.75rem) 0 -0.75rem calc(var(--thick) + 0.25rem); }
     .stairs li:first-child a::after { left: -0.5rem; }
     .stairs a:focus-visible::after { outline-offset: -3px; }
