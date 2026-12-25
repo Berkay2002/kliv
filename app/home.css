@@ -129,7 +129,7 @@
   .hero-facts { max-width: 58vw; font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
   .hero-actions { column-gap: 1.75rem; margin-top: 1.75rem; }
   /* Text twice as large needs all of the left half. */
-  @container page (max-width: 39.99rem) {
+  @container page (max-width: 42rem) {
     .hero .bar:nth-child(3) { --rest: -3rem; }
     .hero-facts { max-width: 45vw; }
   }
