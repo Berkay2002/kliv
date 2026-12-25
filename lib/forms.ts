@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 
 /**
- * Both public forms are sent with fetch, and as ordinary form posts when JavaScript is missing.
- * The first gets JSON back, the second a page.
+ * The public forms are sent with fetch, and as ordinary form posts when JavaScript is missing.
+ * The first gets JSON back, the second a page: /tack or /skickades-inte, or `ownPage` with the status as ?svar=.
  */
-export async function readForm(request: Request) {
+export async function readForm(request: Request, ownPage?: string) {
   const isPlainForm = !request.headers.get('content-type')?.includes('application/json')
   const body: unknown = await (isPlainForm ? request.formData().then(Object.fromEntries) : request.json()).catch(() => null)
   const values = body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
@@ -15,7 +15,8 @@ export async function readForm(request: Request) {
     reply(status: number, message: string, errors?: Record<string, string>) {
       if (!isPlainForm) return NextResponse.json({ message, errors }, { status })
       // A relative address: behind a proxy the server doesn't always know its own name.
-      return new NextResponse(null, { status: 303, headers: { Location: status < 400 ? '/tack' : '/skickades-inte' } })
+      const page = ownPage ? `${ownPage}?svar=${status}` : status < 400 ? '/tack' : '/skickades-inte'
+      return new NextResponse(null, { status: 303, headers: { Location: page } })
     },
   }
 }
