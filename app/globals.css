@@ -325,7 +325,8 @@ a.header-menu { display: none; }
 }
 
 /* ---------- Long text (components/TextPage.tsx) ---------- */
-.text { max-width: 38rem; padding: 0 var(--edge) 6rem; box-sizing: content-box; }
+.text { padding: 0 var(--edge) 6rem; }
+.text-body, .text-contents { max-width: 38rem; }
 .text h2 { margin-top: 3rem; scroll-margin-top: 1rem; }
 .text :is(p, ul, ol) { margin-top: 0.75rem; }
 .text :is(ul, ol) { padding-left: 1.25rem; list-style: disc; }
@@ -335,6 +336,20 @@ a.header-menu { display: none; }
 .text .text-contents ul { margin: 0; padding: 0; list-style: none; }
 .text .text-contents li { margin: 0; }
 .text .text-contents a { display: block; padding-block: 0.6rem; }
+.text .text-date { margin-top: 3rem; }
+@media (min-width: 1024px) {
+  /* The contents stay beside the text. */
+  .text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 38rem); column-gap: 4rem; align-items: start; }
+  .text-contents { position: sticky; top: calc(var(--head) + 1rem); max-width: 24rem; }
+  .text-body > :first-child h2 { margin-top: 0; }
+}
+@media print {
+  .header, .footer, .page-head-cut, .text-contents, .skip { display: none; }
+  .text { display: block; }
+  .page-head-text { padding-block: 0 1rem; }
+  .text h2 { break-after: avoid; }
+  .text p { orphans: 3; widows: 3; }
+}
 
 /* ---------- Forms (components/Form.tsx, components/Field.tsx) ---------- */
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; max-width: 34rem; }
