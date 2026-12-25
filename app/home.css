@@ -184,7 +184,7 @@
 .holiday-text { display: grid; align-content: start; justify-items: start; gap: 0.5rem; }
 .holiday-text h3 { margin-top: 1.5rem; }
 .holiday-text .form { margin-top: 1rem; }
-.holiday-next { max-width: 100%; overflow-wrap: anywhere; }
+.next-title { max-width: 100%; overflow-wrap: anywhere; }
 
 @media (min-width: 1024px) {
   .holiday { grid-template: auto 1fr / 56vw minmax(0, 1fr); gap: 2.5rem 0; padding-block: 9rem; }
