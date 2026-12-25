@@ -122,14 +122,14 @@
     .trying > * { grid-area: 1 / 1; }
     .trying h2 { max-width: 9em; }
     .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; }
-    .stairs li { margin: calc((4 - var(--i)) * var(--rise)) 0 0; padding: calc(var(--thick) + 1.25rem) 0 0 calc(var(--thick) + 1rem); }
+    .stairs li { margin: calc((4 - var(--i)) * var(--rise)) 0 0; padding: calc(var(--thick) + 1.25rem) 0 0 calc(var(--thick) + 0.75rem); }
     .stairs li:first-child { padding-left: 0; }
     .stairs li::before { inset: 0 0 auto; width: auto; height: var(--thick); }
     .stairs li:not(:last-child)::after { bottom: auto; left: 100%; top: calc(var(--rise) * -1); width: var(--thick); height: calc(var(--rise) + var(--thick)); }
 
     .payment { grid-template-columns: 1fr 1.6fr; gap: 4rem; padding-top: 11rem; }
     .payment > div p { max-width: 20rem; }
-    p:not(.stairs p, [class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
+    p:not([class]), .slip p, .training-start, .training-end { font-size: 1.25rem; }
 
     .coach { display: grid; grid-template-columns: 55vw minmax(0, 1fr); gap: 7rem 4rem; padding-top: 11rem; }
     .coach-safety { grid-column: 1 / -1; padding-bottom: 0; }
