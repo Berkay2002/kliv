@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { AdminOverview } from "@/app/api/admin/events/route"
 import { goTo } from "@/components/go-to"
@@ -49,7 +49,7 @@ export function Admin() {
   const [problem, setProblem] = useState<Answer>()
   const [open, setOpen] = useState<Activity | typeof NEW | null>(null)
   const [question, setQuestion] = useState<Question & { onClose: () => void }>()
-  const [notice, setNotice] = useState("")
+  const [notice, setNotice] = useState<ReactNode>("")
   /** The activity that was just saved. Google tells the site about it a little later, and only then can the mail be decided. */
   const [latestSaved, setLatestSaved] = useState<{ activity: Activity; mail: "soon" | "ready" | "late" }>()
   /** The saves that have no yes yet, by the form's storage key. */
@@ -122,7 +122,7 @@ export function Admin() {
   }
 
   /** The form's activity is saved or removed, so the form closes. */
-  function finish(text: string) {
+  function finish(text: ReactNode) {
     load()
     if (shown.current !== open) return setNotice(text)
     flushSync(() => {
@@ -181,8 +181,11 @@ export function Admin() {
     if (typed && !isSame(JSON.parse(typed), toDraft(activity))) sessionStorage.setItem(storageKey(activity), typed)
     mark(before)
     finish(
-      isNew ? (wasLost ? "Aktiviteten sparades ändå. Den finns i listan." : "Aktiviteten är sparad.")
-      : wasLost ? "Ändringen sparades ändå." : "Ändringen är sparad.",
+      <>
+        {isNew ? "Aktiviteten" : "Ändringen"} {wasLost ? "sparades ändå." : "är sparad."}{" "}
+        {/* Not Link: the browser would show the page it has kept, from before the save. */}
+        <a href={`/aktivitet/${encodeURIComponent(activity.id)}`}>Se aktiviteten på webbplatsen</a>
+      </>,
     )
     if (!isNew || !subscribers) return
     setLatestSaved({ activity, mail: "soon" })

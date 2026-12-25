@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { revalidateTag } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
 import { readFacts } from '@/lib/activity-facts'
 import { isTooFar, isWholeDate, TIME_ZONE, tooFar } from '@/lib/activity-dates'
@@ -21,9 +21,12 @@ export interface AdminOverview {
 
 /** The administrator often looks at the site next, and must find the activity as it is now. */
 function showOnSite(request: Request, id: string) {
+  const page = `/aktivitet/${encodeURIComponent(id)}`
   revalidateTag('activities', 'max')
+  // Its own page at once, because the message after a save leads there. The others keep the old one until there is a new.
+  revalidatePath(page)
   // Not `siteUrl`: a save on someone's own computer must not call the live site.
-  after(() => openPages(new URL(request.url).origin, `/aktivitet/${encodeURIComponent(id)}`))
+  after(() => openPages(new URL(request.url).origin, page))
 }
 
 function failed(error: unknown) {

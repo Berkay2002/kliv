@@ -7,7 +7,7 @@ import { dayOf, shiftDay } from '@/lib/activity-dates'
 const createEvent = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/google', async original => ({ ...(await original<object>()), createEvent }))
 vi.mock('@/lib/admin-auth', () => ({ requireAdminAuth: async () => null }))
-vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
+vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {} }))
 vi.mock('next/server', async original => ({ ...(await original<object>()), after: (work: () => unknown) => { work() } }))
 
 const rest = { title: 'Schack', location: 'Hallen', age: '7-12', price: '0', signup: 'no', text: 'Kom.', image: '', linkText: '', link: '' }
