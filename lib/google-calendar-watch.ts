@@ -59,7 +59,8 @@ export async function setupGoogleCalendarWatch(): Promise<WatchResponse | null> 
       expiration: response.data.expiration!,
     };
   } catch (error) {
-    console.error('Error setting up Google Calendar watch:', error);
+    // The full error repeats the request, webhook token included.
+    console.error('Error setting up Google Calendar watch:', error instanceof Error && 'code' in error ? error.code : 'unknown');
     return null;
   }
 }
@@ -91,7 +92,8 @@ export async function stopGoogleCalendarWatch(channelId: string, resourceId: str
     console.log('Google Calendar watch stopped successfully');
     return true;
   } catch (error) {
-    console.error('Error stopping Google Calendar watch:', error);
+    // The full error repeats the request, webhook token included.
+    console.error('Error stopping Google Calendar watch:', error instanceof Error && 'code' in error ? error.code : 'unknown');
     return false;
   }
 }
