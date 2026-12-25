@@ -294,7 +294,7 @@ export const holidayPage = {
 
   stations: {
     title: "Det här har barnen fått prova",
-    // focus = vilken del av bilden som syns, från sidan och uppifrån.
+    // focus = vilken del av bilden som syns, från sidan och uppifrån. zoom = hur mycket bilden förstoras mot den punkten, 1 är inget.
     // Ett hörn klipps bort: uppe till höger på bild 1, 3, 5 och 7, uppe till vänster på de andra. Där ska ingen ha sitt ansikte.
     photos: [
       { name: "Boxning", image: "/images/sportstruck-06-25-25/Landscape/DSC00572.webp", focus: "50% 45%", alt: "En ledare håller en mits medan en flicka boxas." },
@@ -302,7 +302,7 @@ export const holidayPage = {
       { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Barn hänger i romerska ringar bredvid en ledare." },
       { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "50% 80%", alt: "Två barn spelar innebandy." },
       { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En ledare och en pojke spelar schack på golvet." },
-      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "50% 60%", alt: "En ledare rör vid en kloss i ett högt torn. Några barn är med." },
+      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "95% 54%", zoom: 1.84, alt: "En ledare rör vid en kloss i ett högt torn. Några barn är med." },
       { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "50% 60%", alt: "En pojke sparkar en gul fotboll mot en ledare." },
     ],
   },

@@ -118,10 +118,10 @@ export default async function HolidayPage() {
       <section className="tower">
         <h2 className="type-large">{stations.title}</h2>
         <ul>
-          {stations.photos.map(({ name, image, focus, alt }) => (
+          {stations.photos.map(({ name, image, focus, zoom = 1, alt }) => (
             <li key={name} data-step="">
               <div className="tower-block moves">
-                <Image src={image} alt={alt} fill sizes="(max-width: 1023px) 72vw, 36vw" style={{ objectPosition: focus }} />
+                <Image src={image} alt={alt} fill sizes={`(max-width: 1023px) ${72 * zoom}vw, ${36 * zoom}vw`} style={{ objectPosition: focus, transformOrigin: focus, scale: zoom }} />
               </div>
               <h3>{name}</h3>
             </li>
