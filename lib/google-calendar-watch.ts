@@ -1,11 +1,20 @@
 import { google } from 'googleapis';
-import { v4 as uuidv4 } from 'uuid';
+import { createHmac, randomUUID } from 'node:crypto';
 
 export interface WatchResponse {
   id: string;
   resourceId: string;
   resourceUri: string;
   expiration: string;
+}
+
+/**
+ * Google repeats this token in every webhook call, which proves that the call belongs to a watch we
+ * registered. It is derived from the service account key, so there is no extra secret to configure.
+ */
+export function calendarWebhookToken(): string | undefined {
+  const key = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
+  return key && createHmac('sha256', key).update('google-calendar-webhook').digest('hex');
 }
 
 export async function setupGoogleCalendarWatch(): Promise<WatchResponse | null> {
@@ -29,22 +38,19 @@ export async function setupGoogleCalendarWatch(): Promise<WatchResponse | null> 
     const calendar = google.calendar({ version: 'v3', auth: jwtClient });
 
     const watchRequest = {
-      id: uuidv4(),
+      id: randomUUID(),
       type: 'web_hook',
       address: webhookUrl,
+      token: calendarWebhookToken(),
       params: {
         ttl: '3600', // 1 hour TTL
       },
     };
 
-    console.log('Setting up Google Calendar watch with request:', watchRequest);
-
     const response = await calendar.events.watch({
       calendarId: calendarId,
       requestBody: watchRequest,
     });
-
-    console.log('Google Calendar watch setup successful:', response.data);
 
     return {
       id: response.data.id!,

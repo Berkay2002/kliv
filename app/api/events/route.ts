@@ -68,9 +68,6 @@ export async function GET() {
     const apiKey = process.env.GOOGLE_CALENDAR_API_KEY;
     const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
-    console.log('API Key exists:', !!apiKey);
-    console.log('Calendar ID exists:', !!calendarId);
-
     if (!apiKey || !calendarId) {
       console.error('Missing credentials - API Key:', !!apiKey, 'Calendar ID:', !!calendarId);
       return NextResponse.json(
@@ -125,9 +122,8 @@ export async function GET() {
     });
   } catch (error) {
     console.error('Error fetching calendar events:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { error: 'Failed to fetch events', details: errorMessage },
+      { error: 'Failed to fetch events' },
       { status: 500 }
     );
   }

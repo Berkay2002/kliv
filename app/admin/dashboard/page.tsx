@@ -153,15 +153,10 @@ export default function AdminDashboard() {
 
   const fetchSubscriberCount = async () => {
     try {
-      const response = await fetch('/api/subscribers')
+      const response = await fetch('/api/admin/subscriber-count')
       if (response.ok) {
         const data = await response.json()
-        console.log('📊 Dashboard received subscriber data:', data)
-        
-        // Use the count field first, then fallback to calculating from array
-        const count = data.count ?? (Array.isArray(data.subscribers) ? data.subscribers.length : 0)
-        console.log('📊 Setting subscriber count to:', count)
-        setSubscriberCount(count)
+        setSubscriberCount(data.count)
       } else {
         console.error('Failed to fetch subscribers:', response.status, response.statusText)
         setSubscriberCount(0)
