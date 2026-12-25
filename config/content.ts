@@ -531,8 +531,8 @@ export const formTexts = {
   failed: `Det gick inte att skicka just nu. Mejla oss på ${organizationInfo.contact.email} i stället.`,
   // Visas när samma nätverk har skickat väldigt många formulär på en timme
   tooMany: `Det gick inte att skicka. Vi har fått många formulär från ditt nätverk. Vänta en timme, eller mejla oss på ${organizationInfo.contact.email}.`,
-  // Visas när svaret dröjer så länge att ingen vet om det kom fram
-  unknown: `Det tog för lång tid. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
+  // Visas när svaret dröjer eller nätet bryts, så att ingen vet om det kom fram. Knappen försvinner då.
+  unknown: `Vi fick inget svar. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
 };
 
 // =============================================================================

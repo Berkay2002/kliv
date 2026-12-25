@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, use, useRef, useState, type ReactNode, type SubmitEvent } from "react"
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react"
 import { flushSync } from "react-dom"
 import { formTexts } from "@/config/content"
 import { HONEYPOT } from "@/lib/honeypot"
@@ -34,8 +34,11 @@ interface FormProps {
   onFail?: (answer: Answer) => void
   /** How long to wait for an answer, in milliseconds. */
   timeout?: number
-  /** Bring back what was typed when the visitor returns from another page. */
-  keep?: boolean
+  /**
+   * The name of a form that becomes a mail to a person, so it must not be sent twice. When the visitor returns from another page
+   * it has what was typed, or tells how it went. When nobody knows if it arrived, the button is gone.
+   */
+  keep?: string
   /** Takes the place of the form after the server has said yes, so it can't be sent twice. The focus moves there. */
   done?: ReactNode
   /** Takes the place of the form when the server says 404: there is nothing left to do here. */
@@ -50,13 +53,16 @@ const takeFocus = (element: HTMLElement | null) => element?.focus()
 /** What was typed in the forms with `keep`, by field name. Only in memory: it is gone when the tab closes or the form is sent. */
 const typed = new Map<string, string>()
 
-/** The server's messages replace the browser's, which can be in another language than the page. */
-function setUp(form: HTMLFormElement | null) {
-  if (form) form.noValidate = true
+interface Sending {
+  to: string
+  startedAt: number
+  answer: Promise<Answer>
 }
 
-function setUpAndKeep(form: HTMLFormElement) {
-  setUp(form)
+/** What the forms with `keep` have sent, until the visitor has seen how it went. Only in memory, like `typed`. */
+const sendings = new Map<string, Sending>()
+
+function keepTyped(form: HTMLFormElement) {
   const fields = [...form.elements].filter((field): field is HTMLInputElement => "value" in field && "name" in field && !!field.name && field.name !== HONEYPOT && (field as HTMLInputElement).type !== "hidden")
   for (const field of fields) {
     if (!typed.get(field.name)) continue
@@ -73,20 +79,41 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   const [slow, setSlow] = useState(false)
   const [sentTo, setSentTo] = useState("")
   const busy = useRef(false)
+  const element = useRef<HTMLFormElement>(null)
 
-  async function submit(event: SubmitEvent<HTMLFormElement>) {
+  const setUp = useCallback((form: HTMLFormElement) => {
+    element.current = form
+    // The server's messages replace the browser's, which can be in another language than the page.
+    form.noValidate = true
+    const stop = keep && keepTyped(form)
+    return () => {
+      element.current = null
+      if (stop) stop()
+    }
+  }, [keep])
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy.current) return
-    const form = event.currentTarget
+    const data = new FormData(event.currentTarget)
+    const sending = { to: String(data.get("email") ?? "").trim(), startedAt: Date.now(), answer: sendForm(action, values(data), method, timeout) }
+    if (keep) sendings.set(keep, sending)
+    follow(sending)
+  }
+
+  async function follow({ to, startedAt, answer }: Sending) {
+    const form = element.current!
     busy.current = true
     setSending(true)
     setAnswer(null)
-    const timer = setTimeout(() => setSlow(true), SLOW_MS)
-    const data = new FormData(form)
-    setSentTo(String(data.get("email") ?? "").trim())
-    const result = await sendForm(action, values(data), method, timeout)
+    setSentTo(to)
+    const timer = setTimeout(() => setSlow(true), startedAt + SLOW_MS - Date.now())
+    const result = await answer
     clearTimeout(timer)
+    // The visitor is on another page. This form's next life tells them.
+    if (keep && !element.current) return
     busy.current = false
+    if (keep && !result.unsure) sendings.delete(keep)
     // At once, so that the field to move to is marked and has its message when focus arrives.
     flushSync(() => {
       setSending(false)
@@ -100,20 +127,33 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     } else {
       const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
       if (wrong) wrong.focus()
-      // The message stands under the button, which can be the last thing on a small screen.
-      else form.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
+      else {
+        // The message stands under the button, which can be the last thing on a small screen.
+        const message = form.querySelector<HTMLElement>(".form-answer")!
+        message.scrollIntoView({ block: "nearest" })
+        // The button that had the focus is gone.
+        if (keep && result.unsure) message.focus()
+      }
       onFail?.(result)
     }
   }
+
+  useEffect(() => {
+    const before = keep && sendings.get(keep)
+    if (before) follow(before)
+    // Only when the form comes back. What is sent later is followed by `submit`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const end = answer?.ok ? done : answer?.status === 404 ? gone : undefined
   if (end) return <div ref={takeFocus} tabIndex={-1} className="form-done"><SentTo value={sentTo}>{end}</SentTo></div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
-  const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
+  const isLost = !!keep && !!answer?.unsure
+  const message = isLost ? formTexts.unknown : answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
 
   return (
-    <form ref={keep ? setUpAndKeep : setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
+    <form ref={setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
       <FormErrors value={answer?.errors ?? {}}>{children}</FormErrors>
       <div className="visually-hidden" aria-hidden="true">
         <label>
@@ -122,10 +162,12 @@ export function Form({ action, button, buttonColor = "black", children, classNam
         </label>
       </div>
       {/* Not `disabled`: that would drop the keyboard focus. */}
-      <button type="submit" className={`btn btn-${buttonColor}`} aria-disabled={sending}>
-        <span>{sending ? formTexts.sending : button}</span>
-      </button>
-      <p role="status" className="form-answer">{slow ? formTexts.stillSending : withLinks(message)}</p>
+      {!isLost && (
+        <button type="submit" className={`btn btn-${buttonColor}`} aria-disabled={sending}>
+          <span>{sending ? formTexts.sending : button}</span>
+        </button>
+      )}
+      <p role="status" tabIndex={-1} className="form-answer">{slow ? formTexts.stillSending : withLinks(message)}</p>
     </form>
   )
 }

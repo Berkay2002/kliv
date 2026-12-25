@@ -113,6 +113,10 @@ export async function mayWelcome(): Promise<boolean> {
 /** For one network. A family or a school shares one, so this is far above what people do, and still far below Gmail's 500 a day. */
 const FORMS_PER_HOUR = { contact: 10, signup: 20 }
 
+/** A code that only this server can make, for what must be recognised but never read. */
+const code = (text: string) =>
+  createHmac('sha256', `${process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY}${process.env.REDIS_URL}`).update(text).digest('base64url')
+
 /** False when so many forms come from one network that it must be a robot. */
 export async function maySend(form: keyof typeof FORMS_PER_HOUR, request: Request): Promise<boolean> {
   // Vercel writes this header itself and drops what the visitor put there: vercel.com/docs/headers/request-headers.
@@ -120,10 +124,28 @@ export async function maySend(form: keyof typeof FORMS_PER_HOUR, request: Reques
   if (!address) return true
   // With IPv6 one visitor has endless addresses, which all begin with the same four groups.
   const network = address.split(':').slice(0, 4).join(':')
-  // Never the address itself: a code that only this server can make, and that is gone after an hour.
-  const key = `${process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY}${process.env.REDIS_URL}`
-  const code = createHmac('sha256', key).update(network).digest('base64url')
-  return (await countOne(`form:${form}:${code}`, HOUR)) <= FORMS_PER_HOUR[form]
+  return (await countOne(`form:${form}:${code(network)}`, HOUR)) <= FORMS_PER_HOUR[form]
+}
+
+/** For how long the same form counts as the same message. */
+const SAME_FORM_SECONDS = 10 * 60
+const sameFormKey = (form: string) => `same:${code(form.toLowerCase())}`
+
+/**
+ * Two forms with the same text are one message: the visitor pressed again because no answer came. `mine` goes to the first,
+ * who sends the mail and then calls endForm(). The next ones hear that it is being sent, or is `sent`.
+ */
+export async function startForm(form: string): Promise<'mine' | 'sending' | 'sent'> {
+  const [isFirst, state] = await withRedis(redis =>
+    redis.multi().set(sameFormKey(form), 'sending', { condition: 'NX', expiration: { type: 'EX', value: SAME_FORM_SECONDS } }).get(sameFormKey(form)).execTyped())
+  return isFirst ? 'mine' : state === 'sent' ? 'sent' : 'sending'
+}
+
+/** When the mail failed the mark goes away, so that the next try is sent. */
+export async function endForm(form: string, isSent: boolean): Promise<void> {
+  await withRedis<unknown>(redis => isSent
+    ? redis.set(sameFormKey(form), 'sent', { expiration: { type: 'EX', value: SAME_FORM_SECONDS } })
+    : redis.del(sameFormKey(form)))
 }
 
 export async function countSubscribers(): Promise<number> {

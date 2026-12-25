@@ -53,7 +53,7 @@ function TrialForm() {
       key={TRIAL}
       action="/api/contact"
       timeout={TIMEOUT}
-      keep
+      keep="trial"
       button={button}
       buttonColor="red"
       className="contact-trial"
@@ -87,7 +87,7 @@ function TrialForm() {
 
 function OtherForm() {
   return (
-    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep button={button} done={<Thanks />}>
+    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep="contact" button={button} done={<Thanks />}>
       <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
         <option value="" disabled>Välj</option>
         {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}

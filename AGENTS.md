@@ -62,6 +62,7 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - Every API route that reads personal data, sends mail or changes anything calls `requireAdminAuth()` or checks a secret. Three are open to
   everyone by design, and never tell a visitor who subscribes:
   - `contact` mails only the club. `subscribers` adds one address and sends it at most one welcome mail, 30 an hour and 100 a day in all.
+    The same contact form sent twice within ten minutes is one mail (`startForm()`), recognised by a code that nobody can read.
     Both have a hidden field for robots, and `maySend()` in `lib/subscribers.ts` limits each network: 10 messages and 20 sign-ups an hour.
   - `subscribers/unsubscribe` removes one address, and only for the random token from that person's own mail.
 - Never log or return an email address or a key. `tests/no-secrets.test.ts` lets everything fail and reads the log.
