@@ -22,7 +22,8 @@
 .holiday-others li > a { position: relative; display: grid; align-content: start; padding-left: 4.25rem; }
 .holiday-others h3 { text-wrap: wrap; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 .holiday-others p { text-wrap: pretty; }
-.holiday-others a p > span { white-space: nowrap; }
+/* Not nowrap: it cuts large text, and Chrome then drops the space before the time from the link's name. */
+.holiday-others a p > span { display: inline-block; }
 .holiday-others p::first-letter { text-transform: uppercase; }
 .holiday-later { line-height: 1.75; }
 .holiday-others .holiday-later { padding-left: 4.25rem; }
@@ -32,9 +33,10 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: var(--w);
-  height: 5rem;
-  padding: 0.4rem 0 0 0.4rem;
+  /* Grows with the space that a visitor puts between lines and letters. The text ends above the cut. */
+  min-width: var(--w);
+  min-height: 5rem;
+  padding: 0.4rem 0 calc(var(--w) * var(--tan)) 0.4rem;
   background: var(--black);
   color: var(--paper);
   font-weight: 700;
@@ -77,7 +79,6 @@
   .tower li:nth-child(even) { align-items: end; }
   .tower h3, .tower li:nth-child(even) h3 { margin: 0.5rem 0 0; padding-inline: var(--edge); }
   .holiday-others :is(ul, a) { grid-template-columns: minmax(0, 1fr); }
-  .holiday-others a p > span { white-space: normal; }
 }
 
 .tower-about { display: grid; gap: 1rem; padding: 5rem var(--edge); }
