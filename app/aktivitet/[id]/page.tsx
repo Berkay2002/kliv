@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
 import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
 import { daysAndHours, getActivities, type Activity } from "@/lib/activities"
@@ -7,7 +6,7 @@ import { ageOf } from "@/lib/activity-facts"
 import { pageMetadata } from "@/lib/metadata"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
 import { ActivityArticle } from "./ActivityArticle"
-import { canBeId, findActivity, type Props } from "./find"
+import { findActivity, type Props } from "./find"
 import ActivityNotFound from "./not-found"
 
 // The calendar can change at any time.
@@ -35,7 +34,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function ActivityPage(props: Props) {
   const activity = await findActivity(props)
-  if (!canBeId((await props.params).id)) notFound()
   // Old mails and shared links end here. notFound() would send an empty page that only JavaScript can fill.
   if (!activity) return <ActivityNotFound />
 
