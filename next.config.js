@@ -25,8 +25,8 @@ module.exports = {
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
-    // 60 is for the big photo on the start page, which slow phones wait for.
-    qualities: [60, 75],
+    // 50 is for the big photo on the start page, which slow phones wait for.
+    qualities: [50, 75],
     // Pictures that the administrator uploads.
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
   },
