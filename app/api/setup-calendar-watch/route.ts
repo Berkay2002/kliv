@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { organizationInfo } from '@/config/content'
+import { holidays, holidaysRunOut } from '@/config/holidays'
 import { requireAdminOrCron } from '@/lib/admin-auth'
 import { sendEmail } from '@/lib/email'
 import { CalendarError, watchCalendar } from '@/lib/google'
@@ -26,11 +27,27 @@ Till den som sköter webbplatsen:
 ${reason}. Se loggen för /api/setup-calendar-watch hos Vercel.`,
 })
 
-/** Renews the watch that makes Google call our webhook. Run by the schedule in vercel.json. */
+/** Here and not on GitHub, which turns scheduled runs off when a repository has been quiet for 60 days. */
+const holidayMail = () => ({
+  to: organizationInfo.contact.email,
+  subject: 'Skolloven på webbplatsen tar snart slut',
+  text: `Hej!
+
+Webbplatsen berättar när nästa skollov är. Det sista lovet i listan är ${holidays.at(-1)!.name}, som börjar ${holidays.at(-1)!.start}. Sedan står det ingenting.
+
+Vad ska du göra?
+Skicka det här mejlet till den som sköter webbplatsen. Det kommer varje månad tills listan är påfylld.
+
+Till den som sköter webbplatsen:
+Lägg till nästa läsårs lov i config/holidays.ts. Där står också var datumen finns.`,
+})
+
+/** Renews the watch that makes Google call our webhook. Run by the schedule in vercel.json, also on the first of each month. */
 export async function GET(request: Request) {
   const denied = await requireAdminOrCron(request)
   if (denied) return denied
 
+  if (new Date().getUTCDate() === 1 && holidaysRunOut()) after(() => sendEmail(holidayMail()))
   try {
     return NextResponse.json({ expiration: (await watchCalendar()).expiration })
   } catch (error) {
