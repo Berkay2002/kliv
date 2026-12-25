@@ -1,4 +1,5 @@
 import { createServer, type Socket } from 'node:net'
+import { inspect } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const subscribe = async (body: string) => {
@@ -21,6 +22,16 @@ describe('POST /api/subscribers', () => {
     expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
     vi.stubEnv('REDIS_URL', 'redis://127.0.0.1:1')
     expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
+  })
+
+  it('answers, and keeps the password out of the log, when the address of Redis is mistyped', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubEnv('REDIS_URL', 'redis-cli -u redis://default:hunter2@redis.example:6379')
+    expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
+    const { countSubscribers } = await import('@/lib/subscribers')
+    const error = await countSubscribers().catch(reason => reason)
+    expect(error.message).toContain('REDIS_URL')
+    expect(inspect([error, log.mock.calls])).not.toContain('hunter2')
   })
 
   it('gives up within a few seconds when Redis accepts the connection but never answers', async () => {

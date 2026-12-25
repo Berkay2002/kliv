@@ -2,14 +2,28 @@ import { randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
 import { seriesId } from './google'
 
-const client = createClient({
-  url: process.env.REDIS_URL,
-  // One attempt per request. The next request tries again.
-  socket: { connectTimeout: 3000, reconnectStrategy: false },
-  disableOfflineQueue: true,
-})
+const newClient = () =>
+  createClient({
+    url: process.env.REDIS_URL,
+    // One attempt per request. The next request tries again.
+    socket: { connectTimeout: 3000, reconnectStrategy: false },
+    disableOfflineQueue: true,
+  })
 
-client.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'))
+let sharedClient: ReturnType<typeof newClient> | undefined
+
+function getClient() {
+  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
+  if (sharedClient) return sharedClient
+  try {
+    sharedClient = newClient()
+  } catch {
+    // The original error holds the whole address with its password, and would end up in the log.
+    throw new Error('REDIS_URL is not an address that starts with redis:// or rediss://')
+  }
+  sharedClient.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'))
+  return sharedClient
+}
 
 /** Redis can accept a connection and then never answer, so each piece of work has a hard limit. */
 const REDIS_DEADLINE_MS = 4000
@@ -17,9 +31,8 @@ const REDIS_DEADLINE_MS = 4000
 let connecting: Promise<unknown> | null = null
 
 /** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
-async function withRedis<T>(work: (redis: typeof client) => Promise<T>): Promise<T> {
-  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured')
-
+async function withRedis<T>(work: (redis: ReturnType<typeof newClient>) => Promise<T>): Promise<T> {
+  const client = getClient()
   let timer: NodeJS.Timeout | undefined
   const deadline = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
