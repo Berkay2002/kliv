@@ -1,12 +1,12 @@
 # KLIV IF website
 
 Public site of Kliv Idrottsförening, a judo and youth sports club in Norra Botkyrka, Sweden. Live at www.klivif.se.
-Next.js App Router, React, TypeScript, Tailwind 4, npm (`package-lock.json`). Visible text is Swedish.
+Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Visible text is Swedish.
 
 ## Commands
 
 - `npm ci`, `npm run dev`, `npm run build`, `npm run start -- -p <port>`
-- `npm run typecheck`, `npm run lint`, `npm test`
+- `npm run typecheck`, `npm run lint`, `npm test`. GitHub runs them all, the audit and the build on every push (`.github/workflows/check.yml`).
 
 ## Where things are
 
