@@ -26,6 +26,14 @@
   .training-start { margin-top: 1.5rem; }
   .training-place { margin-block: 2rem 1.5rem; }
 
+  /* ---------- Safe, and with whom ---------- */
+  .coach { padding-top: 8rem; }
+  .coach-safety { padding: 0 var(--edge) 5rem; }
+  .coach-safety p { margin-top: 1rem; }
+  .coach-photo { width: 100%; }
+  .coach-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 0; }
+  .coach-text p { max-width: 30rem; }
+
   /* ---------- Price ---------- */
   .price { padding: 6rem var(--edge) 0; }
   .price h2 + p { margin-top: 1rem; text-wrap: balance; }
@@ -72,14 +80,6 @@
   .slip p { margin-top: 0.35rem; }
   .slip-number { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
   .slip-number strong { font-size: 2.75rem; line-height: 1.1; letter-spacing: -0.04em; user-select: all; -webkit-user-select: all; }
-
-  /* ---------- Safe, and with whom ---------- */
-  .coach { padding-top: 8rem; }
-  .coach-safety { padding: 0 var(--edge) 5rem; }
-  .coach-safety p { margin-top: 1rem; }
-  .coach-photo { width: 100%; }
-  .coach-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 0; }
-  .coach-text p { max-width: 30rem; }
 
   /* ---------- Where ---------- */
   .find { display: grid; gap: 2.5rem; padding-top: 7rem; }
