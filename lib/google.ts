@@ -9,6 +9,13 @@ const API_BASE = process.env.GOOGLE_API_BASE ?? 'https://www.googleapis.com'
 const TOKEN_URL = process.env.GOOGLE_API_BASE ? `${process.env.GOOGLE_API_BASE}/token` : 'https://oauth2.googleapis.com/token'
 const TIMEOUT_MS = 8000
 
+/** A whole day has `date`, a fixed time has `dateTime`. When an event is changed, null removes the other one. */
+interface EventTime {
+  date?: string | null
+  dateTime?: string | null
+  timeZone?: string
+}
+
 /** The parts of a Google Calendar event that the site reads or writes. */
 export interface CalendarEvent {
   id: string
@@ -17,8 +24,8 @@ export interface CalendarEvent {
   description?: string
   location?: string
   created?: string
-  start?: { date?: string; dateTime?: string; timeZone?: string }
-  end?: { date?: string; dateTime?: string; timeZone?: string }
+  start?: EventTime
+  end?: EventTime
 }
 
 /** Each day of a weekly event has its own id, `<series>_20270301T163000Z`. This gives the id they share. */
