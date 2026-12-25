@@ -184,9 +184,12 @@ describe('a new event in the calendar', () => {
     expect(mocks.sendMail).toHaveBeenCalledOnce()
   })
 
-  it('is one question for a whole weekly series', async () => {
+  it('is one question for a whole weekly series, also to Redis', async () => {
     calendar.events = ['20990301', '20990308'].map(day => ({ ...event, id: `serie_${day}` }))
+    const asked = vi.spyOn(redis, 'hExists')
     await calendarChanged()
+    expect(asked).toHaveBeenCalledOnce()
+    asked.mockRestore()
     expect([...(await getPendingEventIds())]).toEqual(['serie'])
     expect((await notify(post({ id: 'serie_20990301', send: false }))).status).toBe(200)
     expect(await getPendingEventIds()).toEqual(new Set())
