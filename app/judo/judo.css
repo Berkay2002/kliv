@@ -5,7 +5,7 @@
    * beside every face, on every screen. Never give it a height of its own. A new photo needs a new check of the faces.
    * It leaves room for the text and the button on the first screen, but never gets narrower than 17rem.
    */
-  --shape: 1446 / 1060;
+  --shape: 1464 / 1078;
   --text-h: 18.5rem;
   .page-head-photo {
     justify-self: end;
@@ -13,6 +13,7 @@
     height: auto;
     aspect-ratio: var(--shape);
   }
+  .page-head-photo .bar:first-child { --ahead: 0.5; }
   .page-head-text { padding-block: 1.5rem 2.5rem; }
 
   .lines > * { display: block; }

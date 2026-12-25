@@ -182,7 +182,7 @@ export const judoPage = {
   free: "Första träningen är gratis.",
   // Fotot är beskuret så att inget ansikte hamnar mellan bilderna. Byter ni foto: titta på mobil och dator.
   photo: {
-    src: "/images/judo/judo-diplomen.webp",
+    src: "/images/judo/judo-gruppen.webp",
     alt: "Barn och ungdomar i judodräkt visar sina diplom. Tränaren står bakom dem.",
   },
 
