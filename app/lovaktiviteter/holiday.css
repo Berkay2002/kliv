@@ -94,6 +94,7 @@
   .holiday-week:has([data-active]) { grid-template-rows: 8rem minmax(0, 1fr); }
   .holiday-week + .page-head-text { display: flex; flex-direction: column; justify-content: space-between; padding-block: 3rem 0; }
   .holiday-next { gap: 0.5rem; }
+  .holiday-next .holiday-date { font-size: min(8.2vw, 8.5rem); }
   .holiday-others { padding-top: 8rem; }
   .tower { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 64vw; padding-block: 9rem; }
   .tower ul { grid-area: 1 / 2 / 3; gap: 0.5rem; margin: 0; }

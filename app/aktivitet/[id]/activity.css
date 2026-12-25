@@ -1,5 +1,5 @@
 /* Only /aktivitet/[id]. The shared pieces are in globals.css. */
-.activity { --bar: 4.75rem; display: grid; grid-template-columns: var(--bar) minmax(0, 1fr); column-gap: 1rem; padding: 0 var(--edge) 3.5rem; }
+.activity { --bar: min(4.75rem, 22vw); display: grid; grid-template-columns: var(--bar) minmax(0, 1fr); column-gap: 1rem; padding: 0 var(--edge) 3.5rem; }
 .activity > * { grid-column: 1 / -1; }
 
 /* The date hangs from the top like the photos on other pages, and reaches down past the facts beside it. */
@@ -9,6 +9,7 @@
   padding: 1.25rem 0 calc(var(--bar) * var(--tan) + 1rem) calc(var(--bar) * 0.16);
   background: var(--red);
   color: var(--paper);
+  font-size: min(1em, var(--bar) * 0.24);
   font-weight: 700;
   line-height: 1.15;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--bar) * var(--tan)));
@@ -21,7 +22,8 @@
 .activity-head p { text-wrap: pretty; }
 .activity-when { margin-top: 1rem; font-weight: 700; }
 .activity-when::first-letter { text-transform: uppercase; }
-.activity-when span { white-space: nowrap; }
+/* The time stays on one line, unless large text makes it wider than the screen. */
+.activity-when span { display: inline-block; }
 
 .activity-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; padding-top: 2rem; }
 .activity-actions .btn { white-space: normal; }
