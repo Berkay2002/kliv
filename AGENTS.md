@@ -6,16 +6,20 @@ Next.js App Router, React, TypeScript, Tailwind 4, npm (`package-lock.json`). Vi
 ## Commands
 
 - `npm ci`, `npm run dev`, `npm run build`, `npm run start -- -p <port>`
-- `npx tsc --noEmit`, `npm run lint`
+- `npm run typecheck`, `npm run lint`, `npm test`
 
 ## Where things are
 
 - `config/content.ts`: text and image paths that the club edits. Keep content there, not in components.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
 - `proxy.ts` and `lib/admin-auth.ts`: Clerk sign-in. Only `ADMIN_USER_EMAIL` is an administrator.
-- `lib/event-parser.ts`, `lib/google-calendar-watch.ts`: activities come from Google Calendar. An administrator approves
-  a new one before subscribers get mail.
-- `lib/subscribers.ts`: newsletter addresses and pending activities in Redis. `lib/email.ts`: SMTP.
+- `lib/google.ts`, `lib/activities.ts`: activities live in Google Calendar. The extra fields are lines in the description.
+  The webhook queues new events; an administrator decides on `/admin` if subscribers get a mail.
+- `lib/subscribers.ts` (Redis), `lib/newsletter.ts`, `lib/email.ts` (SMTP): newsletter addresses, mails and unsubscribing.
+- `app/api/`: `contact`, `subscribers`, `admin/events`, `admin/notify`, the calendar webhook and the renewal of its watch, which
+  `vercel.json` schedules. `lib/forms.ts` answers both fetch and forms without JavaScript.
+- `tests/`: Vitest. `api-access.test.ts` finds every API route and proves that strangers are refused.
+- `.env.example`: every setting. `GOOGLE_API_BASE` points the calendar at a local stand-in.
 
 ## Rules
 
