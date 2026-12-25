@@ -108,6 +108,17 @@ export function ActivityForm({ activity, save, onSave, onAnswer, onRestart }: Ac
         <When draft={draft} initial={initial} />
         {/* An address is wider than a phone, so the field can grow. A new line in it counts as a space. */}
         <Field as="textarea" rows={2} name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
+        <fieldset className="activity-part">
+          <legend>Ålder, pris och anmälan</legend>
+          <p>Det du lämnar tomt visas inte på sidan.</p>
+          <Field name="age" label="Ålder" hint="Till exempel 7–12 eller alla barn" defaultValue={initial.age} autoComplete="off" />
+          <Field name="price" label="Pris i kronor" hint="Skriv 0 om det är gratis" inputMode="numeric" defaultValue={initial.price} autoComplete="off" />
+          <Field as="select" name="signup" label="Anmälan" defaultValue={initial.signup}>
+            <option value="">Inte ifyllt</option>
+            <option value="no">Behövs inte</option>
+            <option value="yes">Behövs</option>
+          </Field>
+        </fieldset>
         <Field as="textarea" name="text" label="Text" hint="Vad får barnen göra? Vad ska de ta med?" required defaultValue={initial.text} />
         <Pictures draft={draft} onChoose={(image) => setDraft((now) => ({ ...now, image }))} uploading={uploading} setUploading={setUploading} />
         <fieldset className="activity-part">
@@ -140,7 +151,7 @@ function When({ draft, initial }: { draft: Draft; initial: Draft }) {
       <legend>När</legend>
       <label className="activity-check">
         <input type="checkbox" name="allDay" defaultChecked={initial.allDay !== ""} />
-        Hela dagen
+        Bara dag, ingen tid
       </label>
       <Field name="start" label="Första dag" type="date" required defaultValue={initial.start} max={shiftDay(twoYearsAhead(), -1)} error={farStart} errorOf={startAtTime ? "" : "start"} />
       <Field name="end" label="Sista dag" type="date" min={draft.start} max={shiftDay(twoYearsAhead(), -1)} defaultValue={initial.end} error={farEnd} errorOf={endAtTime ? "" : "end"} />

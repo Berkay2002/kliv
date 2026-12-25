@@ -1,6 +1,7 @@
 import { after, NextResponse } from 'next/server'
 import { revalidateTag } from 'next/cache'
 import { isAllowedImage, isSafeLink, toActivity, toCalendarEvent, type Activity } from '@/lib/activities'
+import { readFacts } from '@/lib/activity-facts'
 import { isTooFar, isWholeDate, TIME_ZONE, tooFar } from '@/lib/activity-dates'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { CalendarError, createEvent, deleteEvent, listEvents, seriesId, updateEvent } from '@/lib/google'
@@ -66,7 +67,9 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
   const text = (name: string) => (typeof body[name] === 'string' ? body[name].trim() : '')
   const allDay = body.allDay === true
   const start = text('start')
+  const typed = { age: text('age'), price: text('price'), signup: text('signup') }
   const activity = {
+    ...readFacts(typed),
     title: text('title'), start, end: text('end') || start, allDay, location: text('location'),
     text: text('text'), image: text('image'), linkText: text('linkText'), link: text('link'),
   }
@@ -86,6 +89,8 @@ function readActivity(body: Record<string, unknown>): { activity: Omit<Activity,
     errors[activity.end === activity.start ? 'start' : 'end'] = 'Den tiden har redan varit.'
   }
   if (!activity.location) errors.location = 'Skriv var aktiviteten är.'
+  if (typed.age && !activity.age) errors.age = 'Skriv till exempel 7–12 eller alla barn.'
+  if (typed.price && !activity.price) errors.price = 'Skriv bara hela kronor. Skriv 0 om det är gratis.'
   if (!activity.text) errors.text = 'Skriv vad som händer.'
   if (activity.image && !isAllowedImage(activity.image)) errors.image = 'Bilden måste laddas upp här eller finnas på webbplatsen.'
   if (activity.link && !isSafeLink(activity.link)) errors.link = 'Länken måste börja med https:// eller /.'

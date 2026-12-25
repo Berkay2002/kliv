@@ -1,6 +1,6 @@
 import { organizationInfo } from '@/config/content'
 import type { Activity } from './activities'
-import { isFree, isOwnHall } from './activity-facts'
+import { isOwnHall } from './activity-facts'
 import { siteUrl } from './site'
 
 const { name, organizationNumber, foundedDate, address, contact, socialMedia } = organizationInfo
@@ -32,36 +32,41 @@ export const clubData = {
   sameAs: Object.values(socialMedia),
 }
 
-/** The address, but only when the place says it: `Folkets hus, Borgvägen 1, 145 68 Norsborg`. */
+/** The address, but only when the place ends with a whole one: `Folkets hus, Borgvägen 1, 145 68 Norsborg`. Not "bakom Borgvägen 1". */
 function addressIn(place: string) {
   if (isOwnHall(place)) return hall
-  const streetAddress = /[\p{L} -]*(?:väg|gat|gränd|stig|torg|backe|allé)\p{L}* \d+(?: ?[a-z]\b)?/iu.exec(place)?.[0].trim()
-  const [, postalCode, addressLocality] = /\b(\d{3} ?\d\d) (\p{L}[\p{L} -]*)/u.exec(place) ?? []
+  const [, streetAddress, postalCode, addressLocality] =
+    /(?:^|, ?)(\p{Lu}[\p{L}-]*(?:vägen|gatan|gränd|stigen|torget|backen|allén) \d+(?: ?[A-Za-z])?), ?(\d{3} ?\d\d) (\p{L}[\p{L} -]*)(?:, ?Sverige)?$/u.exec(place.trim()) ?? []
   return streetAddress && { '@type': 'PostalAddress', streetAddress, postalCode, addressLocality, addressCountry: 'SE' }
 }
 
-/** One holiday activity with a known place, on its own page. */
-export const activityData = (activity: Activity) => ({
-  '@context': 'https://schema.org',
-  '@type': 'Event',
-  name: activity.title,
-  description: activity.text || undefined,
-  startDate: activity.start,
-  // Without a known end, the end is the same moment as the start. A whole day does end that day.
-  endDate: activity.allDay || activity.end !== activity.start ? activity.end : undefined,
-  eventStatus: 'https://schema.org/EventScheduled',
-  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  isAccessibleForFree: isFree(activity),
-  offers: isFree(activity) ? { '@type': 'Offer', price: 0, priceCurrency: 'SEK', availability: 'https://schema.org/InStock' } : undefined,
-  url: `${siteUrl}/aktivitet/${encodeURIComponent(activity.id)}`,
-  image: activity.image ? new URL(activity.image, siteUrl).href : undefined,
-  location: {
-    '@type': 'Place',
-    name: activity.location.split(',')[0],
-    address: addressIn(activity.location),
-  },
-  organizer: { '@type': 'SportsClub', '@id': clubId, name, url: siteUrl },
-})
+/** One holiday activity, on its own page. Nothing without a certain address, which Google requires. */
+export function activityData(activity: Activity) {
+  const address = addressIn(activity.location)
+  if (!address) return
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: activity.title,
+    description: activity.text || undefined,
+    startDate: activity.start,
+    // Without a known end, the end is the same moment as the start. A whole day does end that day.
+    endDate: activity.allDay || activity.end !== activity.start ? activity.end : undefined,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    // Only when the club has filled in a price.
+    isAccessibleForFree: activity.price ? activity.price === '0' : undefined,
+    offers: activity.price ? { '@type': 'Offer', price: Number(activity.price), priceCurrency: 'SEK' } : undefined,
+    url: `${siteUrl}/aktivitet/${encodeURIComponent(activity.id)}`,
+    image: activity.image ? new URL(activity.image, siteUrl).href : undefined,
+    location: {
+      '@type': 'Place',
+      name: activity.location.split(',')[0],
+      address,
+    },
+    organizer: { '@type': 'SportsClub', '@id': clubId, name, url: siteUrl },
+  }
+}
 
 /** The way from the first page to this page, given as [name, path] pairs. */
 export const breadcrumbData = (...steps: [name: string, path: string][]) => ({

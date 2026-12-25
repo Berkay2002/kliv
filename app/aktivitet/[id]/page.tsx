@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { JsonLd } from "@/components/JsonLd"
 import { activityPage, holidayPage } from "@/config/content"
 import { daysAndHours, getActivities, type Activity } from "@/lib/activities"
-import { ageOf, isFree } from "@/lib/activity-facts"
+import { factLine } from "@/lib/activity-facts"
 import { holidayImage, pageMetadata } from "@/lib/metadata"
 import { activityData, breadcrumbData } from "@/lib/structured-data"
 import { ActivityArticle } from "./ActivityArticle"
@@ -21,14 +21,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const activity = await findActivity(props)
   if (!activity) return { title: activityPage.notFound.title, robots: { index: false } }
   const { title, location, text, image } = activity
-  const facts = [daysAndHours(activity).join(" "), ageOf(activity) || activityPage.who, location, isFree(activity) && activityPage.free, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
+  const facts = [daysAndHours(activity).join(" ").trim(), factLine(activity).replace(/\.$/, ""), location, text.replace(/\s+/g, " ")].filter(Boolean).join(". ")
   const description = facts[0].toUpperCase() + facts.slice(1)
   return pageMetadata({
     title,
     description: description.length > 160 ? `${description.slice(0, 157).replace(/\s\S*$/, "")} …` : description,
     path: pathOf(activity),
     // Through our own image service, because an uploaded picture can be too heavy for the apps that show links.
-    image: image ? { url: `/_next/image?url=${encodeURIComponent(image)}&w=1200&q=75`, alt: title } : isFree(activity) ? holidayImage : undefined,
+    image: image ? { url: `/_next/image?url=${encodeURIComponent(image)}&w=1200&q=75`, alt: title } : activity.price === "0" ? holidayImage : undefined, // That picture says "Gratis".
   })
 }
 
@@ -36,11 +36,11 @@ export default async function ActivityPage(props: Props) {
   const activity = await findActivity(props)
   // Old mails and shared links end here. notFound() would send an empty page that only JavaScript can fill.
   if (!activity) return <ActivityNotFound />
+  const data = activityData(activity)
 
   return (
     <ActivityArticle activity={activity} path={pathOf(activity)}>
-      {/* Google requires a place. */}
-      {activity.location && <JsonLd data={activityData(activity)} />}
+      {data && <JsonLd data={data} />}
       <JsonLd data={breadcrumbData([holidayPage.title, "/lovaktiviteter"], [activity.title, pathOf(activity)])} />
     </ActivityArticle>
   )

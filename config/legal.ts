@@ -94,7 +94,7 @@ export const terms: LegalPage = {
     },
     {
       title: 'Lovaktiviteter',
-      text: ['Våra lovaktiviteter är gratis. Utbildade ledare är med.'],
+      text: ['Våra lovaktiviteter är gratis, om inget annat står. Utbildade ledare är med.'],
     },
     {
       title: 'Frågor',
