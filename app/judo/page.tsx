@@ -4,7 +4,7 @@ import type { CSSProperties } from "react"
 import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
-import { contactForm, judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
+import { judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
 import { pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { CopyButton } from "./CopyButton"
@@ -14,7 +14,6 @@ import "./judo.css"
 const { search, title, where, free, photo, training, price, firstTime, payment, safety, trainer, findUs, end } = judoPage
 // A pin, not directions: Google doesn't know the lift at the metro and says 10 minutes instead of 3 (tried 2026-12-25).
 const { address, mapLink } = organizationInfo
-const [startTime, endTime] = judoFacts.time.split(/\s*[–-]\s*/)
 
 export const metadata = pageMetadata({ ...search, path: "/judo" })
 
@@ -36,17 +35,21 @@ export default function JudoPage() {
       </PageHead>
 
       <section className="training" data-step="">
-        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0}>
+        <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={judoFacts.weekday}>
           <div className="training-facts">
             <h2 className="type-title">{training.title}</h2>
-            <p className="training-age">{contactForm.fields.age.hint}</p>
-            <p className="training-start"><strong className="type-huge">{startTime}</strong> {training.start}</p>
+            <div className="training-age">
+              <p>{training.age.text}</p>
+              <Link href={trial.href} className="link">{training.age.link}</Link>
+            </div>
+            <p className="training-start"><strong className="type-huge">{judoFacts.start}</strong> {training.start}</p>
+            <p className="training-end"><strong className="type-huge">{judoFacts.end}</strong> {training.end}</p>
             <address className="training-place">
               <p className="type-medium">{address.hall}</p>
               <p>{address.street}, {address.city}</p>
               <a href="#hitta" className="link">{training.findUs}</a>
             </address>
-            <p className="training-end"><strong className="type-huge">{endTime}</strong> {training.end}</p>
+            <p className="type-medium training-freedom">{training.freedom}</p>
           </div>
         </Week>
       </section>
@@ -54,11 +57,11 @@ export default function JudoPage() {
       <section className="coach">
         <div className="coach-safety">
           <h2 className="type-title">{safety.title}</h2>
-          <p>{safety.text}</p>
+          <p className="type-medium">{safety.text}</p>
         </div>
-        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 55vw" className="coach-photo" />
+        <Image src={trainer.image} alt={trainer.alt} width={828} height={890} sizes="(max-width: 767px) 100vw, 50vw" className="coach-photo" />
         <div className="coach-text">
-          <h2 className="type-huge lines">{lines(trainer.nameLines)}</h2>
+          <h2 className="type-title">{trainer.name}</h2>
           <p className="type-medium">{trainer.role}</p>
           {trainer.text.map((line) => <p key={line}>{line}</p>)}
         </div>
@@ -68,7 +71,6 @@ export default function JudoPage() {
         <h2 className="type-title lines">{lines(price.titleLines)}</h2>
         <p>{price.text}</p>
         <a href="#betala" className="link">{price.payment}</a>
-        <p className="type-large lines price-freedom">{lines(price.freedom)}</p>
       </section>
 
       <section className="trying">
@@ -83,38 +85,12 @@ export default function JudoPage() {
         </ol>
       </section>
 
-      <section className="payment" id="betala">
-        <div>
-          <h2 className="type-title">{payment.title}</h2>
-          <p>{payment.text}</p>
-        </div>
-        <dl className="slip">
-          <div>
-            <dt>{payment.bankgiro}</dt>
-            <dd className="slip-number"><strong>{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
-          </div>
-          <div>
-            <dt>{payment.amount}</dt>
-            <dd><strong>{judoFacts.price}</strong></dd>
-          </div>
-          <div>
-            <dt>{payment.message}</dt>
-            <dd><strong>{payment.example}</strong><p className="lines">{lines(payment.exampleText)}</p></dd>
-          </div>
-          <div>
-            <dt>{payment.deadline}</dt>
-            <dd><strong>{payment.deadlineText}</strong></dd>
-          </div>
-        </dl>
-      </section>
-
       <section className="find" id="hitta">
         <div className="find-text">
           <h2 className="type-title">{findUs.title}</h2>
           <address>
             <p className="type-medium">{address.hall}</p>
-            <p>{address.street}</p>
-            <p>{address.postalCode} {address.city}</p>
+            <p>{address.street}, <span className="find-city">{address.postalCode} {address.city}</span></p>
           </address>
           <p>{findUs.walk}</p>
           <p>{findUs.parking}</p>
@@ -127,6 +103,31 @@ export default function JudoPage() {
           </a>
           <figcaption><a href="https://www.openstreetmap.org/copyright">{findUs.drawing.source}</a></figcaption>
         </figure>
+      </section>
+
+      <section className="payment" id="betala">
+        <div>
+          <h2 className="type-title">{payment.title}</h2>
+          <p>{payment.text}</p>
+        </div>
+        <dl className="slip">
+          <div>
+            <dt>{payment.bankgiro}</dt>
+            <dd className="slip-number"><strong>{judoFacts.bankgiro}</strong> <CopyButton text={judoFacts.bankgiro} /></dd>
+          </div>
+          <div className="slip-short">
+            <dt>{payment.amount}</dt>
+            <dd><strong>{judoFacts.price}</strong></dd>
+          </div>
+          <div>
+            <dt>{payment.message}</dt>
+            <dd><strong>{payment.example}</strong><p className="lines">{lines(payment.exampleText)}</p></dd>
+          </div>
+          <div className="slip-short">
+            <dt>{payment.deadline}</dt>
+            <dd><strong>{payment.deadlineText}</strong></dd>
+          </div>
+        </dl>
       </section>
 
       <section className="ending">

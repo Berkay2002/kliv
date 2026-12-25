@@ -52,14 +52,24 @@ export const board = [
   { name: "Leah Aybar", role: "PR-ansvarig", email: "leah@klivif.se" },
 ];
 
-// Tid, pris och bankgiro för judon. Ändra här, så ändras det på alla sidor.
-// Där det står ${judoFacts.price} i en text längre ner hämtas priset härifrån.
+const weekdays = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"] as const;
+
+// Dag, tid, pris och bankgiro för judon. Ändra här, så ändras det på alla sidor.
+// Där det står ${judoFacts.day} eller ${judoFacts.price} i en text längre ner hämtas det härifrån.
 // Villkoren har samma uppgifter i config/legal.ts. Ändra dem där också.
+const training: { day: (typeof weekdays)[number]; start: string; end: string } = {
+  day: "måndag", // med liten bokstav
+  start: "17.30",
+  end: "19.30",
+};
 export const judoFacts = {
-  days: "Måndagar",
-  time: "17.30–19.30",
+  ...training,
   price: "750 kr",
   bankgiro: "5220-6166",
+  // Räknas ut från dagen och tiderna. Ändra inget här.
+  weekday: weekdays.indexOf(training.day),
+  days: `${training.day[0].toUpperCase()}${training.day.slice(1)}ar`,
+  time: `${training.start}–${training.end}`,
 };
 
 // Den röda knappen
@@ -121,7 +131,7 @@ export const homePage = {
     // En kort mening för varje steg
     steps: [
       "Skriv till oss att ditt barn vill prova. Vi svarar inom 2–3 arbetsdagar.",
-      "Kom till Kärsbyhallen en måndag kl. 17.30.",
+      `Kom till Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.`,
       "Träna gratis och bestäm er sedan.",
     ],
     image: "/images/judo/judo1.webp",
@@ -165,7 +175,7 @@ export const judoPage = {
   search: {
     // En annan titel än startsidan, annars tävlar sidorna med varandra i sökmotorer
     title: `Judo för barn på ${judoFacts.days.toLowerCase()} i Kärsbyhallen, Norsborg`,
-    description: `Judo för barn 7–12 år på måndagar i Kärsbyhallen i Norsborg. Prova en träning gratis. Sedan kostar det ${judoFacts.price} per termin.`,
+    description: `Judo för barn 7–12 år på ${judoFacts.days.toLowerCase()} i Kärsbyhallen i Norsborg. Prova en träning gratis. Sedan kostar det ${judoFacts.price} per termin.`,
   },
 
   // Det första man ser. Dag och tid hämtas från judoFacts.
@@ -174,14 +184,17 @@ export const judoPage = {
   free: "Första träningen är gratis.",
   // Fotot är beskuret så att inget ansikte hamnar mellan bilderna. Byter ni foto: titta på mobil och dator.
   photo: {
-    src: "/images/judo/judo-grupp.webp",
+    src: "/images/judo/judo-gruppen.webp",
     alt: "Barn och ungdomar i judodräkt visar sina diplom. Tränaren står bakom dem.",
   },
 
   training: {
-    title: "Varje måndag",
+    title: `Varje ${judoFacts.day}`,
+    // Länken går till formuläret för att prova. Samma mening står där, vid barnets ålder.
+    age: { text: "Judon är för barn 7–12 år. Yngre eller äldre?", link: "Skriv ändå." },
     start: "Då börjar träningen.",
     end: "Då slutar träningen.",
+    freedom: "Barnen behöver inte komma varje gång. De behöver inte tävla varje helg.",
     findUs: "Så hittar du hit",
   },
 
@@ -189,7 +202,6 @@ export const judoPage = {
     titleLines: ["Prova gratis.", `Sedan ${judoFacts.price} per termin.`],
     text: "Medlemskap ingår i priset. Ett år har två terminer.",
     payment: "Så betalar du",
-    freedom: ["Barnen behöver inte komma varje gång.", "De behöver inte tävla varje helg."],
   },
 
   firstTime: {
@@ -198,7 +210,7 @@ export const judoPage = {
     steps: [
       { title: "Skriv till oss", href: trial.href, text: "Berätta att ditt barn vill prova." },
       { title: "Vänta på svar", text: "Vi svarar inom 2–3 arbetsdagar." },
-      { title: "Kom till hallen", href: "#hitta", text: "Vi ses i Kärsbyhallen en måndag kl. 17.30." },
+      { title: "Kom till hallen", href: "#hitta", text: `Vi ses i Kärsbyhallen en ${judoFacts.day} kl. ${judoFacts.start}.` },
       { title: "Prova en träning", text: "Det är gratis. Ditt barn är med och tränar." },
       { title: "Bestäm sedan", href: "#betala", text: "Vill ni fortsätta? Då betalar ni för terminen." },
     ],
@@ -225,7 +237,7 @@ export const judoPage = {
   },
 
   trainer: {
-    nameLines: ["Raja", "Fernando"],
+    name: "Raja Fernando",
     role: "Tränare i judo",
     text: [
       "Raja har tävlat internationellt i judo.",
@@ -461,8 +473,7 @@ export const contactForm = {
     // Bara när ett barn ska prova judo
     age: {
       label: "Barnets ålder",
-      // Står också på sidan om judo, under "Varje måndag"
-      hint: "Judon är för barn 7–\u206012\u00a0år. Yngre eller äldre? Skriv ändå.",
+      hint: `${judoPage.training.age.text} ${judoPage.training.age.link}`,
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },
     subject: {
