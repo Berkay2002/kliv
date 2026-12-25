@@ -3,62 +3,60 @@ import { calendar_v3 } from 'googleapis';
 
 const client = createClient({
   url: process.env.REDIS_URL,
+  // One attempt per request. The next request tries again.
+  socket: { connectTimeout: 3000, reconnectStrategy: false },
+  disableOfflineQueue: true,
 });
 
-client.on('error', err => console.log('Redis Client Error', err));
+client.on('error', err => console.error('Redis client error:', err instanceof Error ? err.name : 'unknown'));
 
-async function connectRedis() {
-  if (!client.isOpen) {
-    await client.connect();
-    console.log('Connected to Redis');
+/** Redis can accept a connection and then never answer, so each piece of work has a hard limit. */
+const REDIS_DEADLINE_MS = 4000;
+
+let connecting: Promise<unknown> | null = null;
+
+/** Throws when Redis is not configured or does not answer in time. Callers turn that into a clear message. */
+async function withRedis<T>(work: (redis: typeof client) => Promise<T>): Promise<T> {
+  if (!process.env.REDIS_URL) throw new Error('REDIS_URL is not configured');
+
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      connecting = null;
+      if (client.isOpen) client.destroy();
+      reject(new Error('Redis did not answer in time'));
+    }, REDIS_DEADLINE_MS);
+  });
+  const run = async () => {
+    if (!client.isReady) {
+      connecting ??= client.connect().finally(() => { connecting = null; });
+      await connecting;
+    }
+    return work(client);
+  };
+
+  try {
+    return await Promise.race([run(), deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 const SUBSCRIBERS_KEY = 'email_subscribers';
 const PENDING_EVENTS_KEY = 'pending_events';
 
+/** True when the address was added, false when it was already there. */
 export async function addSubscriber(email: string): Promise<boolean> {
-  await connectRedis();
-  try {
-    const currentSubscribers = await client.sMembers(SUBSCRIBERS_KEY);
-    if (!currentSubscribers.includes(email)) {
-      await client.sAdd(SUBSCRIBERS_KEY, email);
-      console.log(`Subscriber added: ${email}`);
-      return true;
-    }
-    console.log(`Subscriber already exists: ${email}`);
-    return false;
-  } catch (error) {
-    console.error('Error adding subscriber:', error);
-    return false;
-  }
+  return withRedis(async redis => (await redis.sAdd(SUBSCRIBERS_KEY, email)) > 0);
 }
 
+/** True when the address was removed, false when it was not there. */
 export async function removeSubscriber(email: string): Promise<boolean> {
-  await connectRedis();
-  try {
-    const removed = await client.sRem(SUBSCRIBERS_KEY, email);
-    if (removed > 0) {
-      console.log(`Subscriber removed: ${email}`);
-      return true;
-    }
-    console.log(`Subscriber not found: ${email}`);
-    return false;
-  } catch (error) {
-    console.error('Error removing subscriber:', error);
-    return false;
-  }
+  return withRedis(async redis => (await redis.sRem(SUBSCRIBERS_KEY, email)) > 0);
 }
 
 export async function getSubscribers(): Promise<string[]> {
-  await connectRedis();
-  try {
-    const subscribers = await client.sMembers(SUBSCRIBERS_KEY);
-    return subscribers;
-  } catch (error) {
-    console.error('Error getting subscribers:', error);
-    return [];
-  }
+  return withRedis(redis => redis.sMembers(SUBSCRIBERS_KEY));
 }
 
 // Event storage functions
@@ -70,7 +68,6 @@ export interface PendingEvent {
 }
 
 export async function storePendingEvent(event: calendar_v3.Schema$Event): Promise<boolean> {
-  await connectRedis();
   try {
     const pendingEvent: PendingEvent = {
       id: event.id || '',
@@ -79,7 +76,7 @@ export async function storePendingEvent(event: calendar_v3.Schema$Event): Promis
       status: 'pending'
     };
     
-    await client.hSet(PENDING_EVENTS_KEY, event.id || '', JSON.stringify(pendingEvent));
+    await withRedis(redis => redis.hSet(PENDING_EVENTS_KEY, event.id || '', JSON.stringify(pendingEvent)));
     console.log(`Pending event stored: ${event.summary} (${event.id})`);
     return true;
   } catch (error) {
@@ -89,9 +86,8 @@ export async function storePendingEvent(event: calendar_v3.Schema$Event): Promis
 }
 
 export async function getPendingEvents(): Promise<PendingEvent[]> {
-  await connectRedis();
   try {
-    const eventData = await client.hGetAll(PENDING_EVENTS_KEY);
+    const eventData = await withRedis(redis => redis.hGetAll(PENDING_EVENTS_KEY));
     const events: PendingEvent[] = [];
     
     for (const [key, value] of Object.entries(eventData)) {
@@ -114,9 +110,8 @@ export async function getPendingEvents(): Promise<PendingEvent[]> {
 }
 
 export async function approvePendingEvent(eventId: string): Promise<boolean> {
-  await connectRedis();
   try {
-    const eventData = await client.hGet(PENDING_EVENTS_KEY, eventId);
+    const eventData = await withRedis(redis => redis.hGet(PENDING_EVENTS_KEY, eventId));
     if (!eventData) {
       console.error(`Event not found: ${eventId}`);
       return false;
@@ -125,7 +120,7 @@ export async function approvePendingEvent(eventId: string): Promise<boolean> {
     const event = JSON.parse(eventData) as PendingEvent;
     event.status = 'approved';
     
-    await client.hSet(PENDING_EVENTS_KEY, eventId, JSON.stringify(event));
+    await withRedis(redis => redis.hSet(PENDING_EVENTS_KEY, eventId, JSON.stringify(event)));
     console.log(`Event approved: ${eventId}`);
     return true;
   } catch (error) {
@@ -135,9 +130,8 @@ export async function approvePendingEvent(eventId: string): Promise<boolean> {
 }
 
 export async function deletePendingEvent(eventId: string): Promise<boolean> {
-  await connectRedis();
   try {
-    await client.hDel(PENDING_EVENTS_KEY, eventId);
+    await withRedis(redis => redis.hDel(PENDING_EVENTS_KEY, eventId));
     console.log(`Pending event deleted: ${eventId}`);
     return true;
   } catch (error) {
