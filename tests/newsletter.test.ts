@@ -69,6 +69,40 @@ describe('a new event in the calendar', () => {
     expect(mocks.sendMail.mock.calls[0][0].to.address).toBe('kontakt@klivif.se')
   })
 
+  it('is told to the club later, once, when the mail server was down', async () => {
+    mocks.sendMail.mockRejectedValue(new Error('no server'))
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(() => new Promise(resolve => setTimeout(resolve, 20, {})))
+    calendar.events = [event, { ...event, id: 'pask', summary: 'Schack' }]
+    // Google often calls several times for one change. A new watch, from the scheduled job, gives a call too.
+    await Promise.all([calendarChanged(), calendarChanged('sync'), calendarChanged()])
+    await calendarChanged()
+    expect(mocks.sendMail).toHaveBeenCalledOnce()
+    const { subject, text } = mocks.sendMail.mock.calls[0][0]
+    expect([subject, text]).toEqual(['2 nya aktiviteter väntar på dig', expect.stringContaining('– Prova <b>judo</b>\n– Schack\n')])
+  })
+
+  it('is told also when it comes while the mail about another one is on its way', async () => {
+    let arrive = () => {}
+    mocks.sendMail.mockImplementationOnce(() => new Promise(resolve => { arrive = () => resolve({}) }))
+    const first = calendarChanged()
+    await vi.waitFor(() => expect(mocks.sendMail).toHaveBeenCalledOnce())
+    calendar.events = [event, { ...event, id: 'pask', summary: 'Schack' }]
+    await calendarChanged()
+    arrive()
+    await first
+    expect(mocks.sendMail.mock.calls.map(([mail]) => mail.text.split('\n')[0])).toEqual(['– Prova <b>judo</b>', '– Schack'])
+  })
+
+  it('is not told when the club has decided already', async () => {
+    mocks.sendMail.mockRejectedValue(new Error('no server'))
+    await calendarChanged()
+    await notify(post({ id: 'sportlov', send: false }))
+    mocks.sendMail.mockReset().mockResolvedValue({})
+    await calendarChanged()
+    expect(mocks.sendMail).not.toHaveBeenCalled()
+  })
+
   it('is mailed once to everyone, even after a double click and a new call from Google', async () => {
     await calendarChanged()
     mocks.sendMail.mockClear()

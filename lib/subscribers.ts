@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { createClient } from 'redis'
-import { seriesId } from './google'
+import { seriesId, type CalendarEvent } from './google'
 
 type Redis = ReturnType<typeof newClient>
 const newClient = () =>
@@ -69,6 +69,10 @@ const OWNERS = 'token_owners'
 const PENDING = 'pending_events'
 /** Set of events that have been decided, so that one activity is never mailed twice. */
 const DECIDED = 'decided_events'
+/** Hash from event to name, for new events that the club hasn't had a mail about. */
+const UNTOLD = 'untold_events'
+/** Exists while that mail is being sent. */
+const TELLING = 'telling_club'
 /** Exists while the mails about an event are being sent. Longer than the function may run. */
 const sendingKey = (id: string) => `sending:${seriesId(id)}`
 const SENDING_SECONDS = 90
@@ -163,16 +167,37 @@ export async function unsubscribe(token: string): Promise<boolean> {
   })
 }
 
-/** Remembers new events and returns the ids that were not known before. A weekly series counts once. */
-export async function addPendingEvents(ids: string[]): Promise<string[]> {
-  return withRedis(async redis => {
-    const added: string[] = []
-    for (const id of ids) {
-      if (await redis.sIsMember(DECIDED, seriesId(id))) continue
-      if (await redis.hSetNX(PENDING, seriesId(id), new Date().toISOString())) added.push(id)
+/** Remembers new events. A weekly series counts once. */
+export async function addPendingEvents(events: Pick<CalendarEvent, 'id' | 'summary'>[]): Promise<void> {
+  await withRedis(async redis => {
+    for (const { id, summary = 'Aktivitet' } of events) {
+      const series = seriesId(id)
+      if ((await redis.hExists(PENDING, series)) || (await redis.sIsMember(DECIDED, series))) continue
+      await redis.multi().hSetNX(PENDING, series, new Date().toISOString()).hSetNX(UNTOLD, series, summary).exec()
     }
-    return added
   })
+}
+
+/**
+ * Gives `tell` the names of the events that the club hasn't heard about, to one caller at a time. They stay until it says
+ * that the mail was sent, so the next call from Google tries again.
+ */
+export async function tellAboutNew(tell: (names: string[]) => Promise<boolean>): Promise<void> {
+  const mayTell = () => withRedis(async redis =>
+    (await redis.hLen(UNTOLD)) > 0 && (await redis.set(TELLING, '1', { condition: 'NX', expiration: { type: 'EX', value: SENDING_SECONDS } })) !== null)
+  let told = true
+  // Looks again afterwards: more events can have come while the mail was on its way.
+  while (told && (await mayTell())) {
+    try {
+      const untold = await withRedis(redis => redis.hGetAll(UNTOLD))
+      const ids = Object.keys(untold)
+      if (ids.length === 0) continue // Someone else was just done with them.
+      told = await tell(Object.values(untold))
+      if (told) await withRedis(redis => redis.hDel(UNTOLD, ids))
+    } finally {
+      await withRedis(redis => redis.del(TELLING)).catch(() => {}) // The mark also ends by itself.
+    }
+  }
 }
 
 /** The events that wait. For a series it is the id of the series: compare with seriesId(). */
@@ -184,7 +209,7 @@ export async function getPendingEventIds(): Promise<Set<string>> {
 export async function decideEvent(id: string): Promise<boolean> {
   return withRedis(async redis => {
     if (!(await redis.hExists(PENDING, seriesId(id)))) return false
-    const [removed] = await redis.multi().hDel(PENDING, seriesId(id)).sAdd(DECIDED, seriesId(id)).del(mailedKey(id)).execTyped()
+    const [removed] = await redis.multi().hDel(PENDING, seriesId(id)).sAdd(DECIDED, seriesId(id)).hDel(UNTOLD, seriesId(id)).del(mailedKey(id)).execTyped()
     return removed > 0
   })
 }
