@@ -399,6 +399,7 @@ a.header-menu { display: none; }
 .form-answer { font-weight: 600; scroll-margin-bottom: 2rem; }
 .form-answer a { text-decoration: underline; text-underline-offset: 0.25em; }
 .form-done:focus { outline: none; }
+.sent-address { overflow-wrap: anywhere; }
 /* What to do is no longer news once it is done. */
 .page-head-text:has(.form-done) > p { display: none; }
 .page-head-text > .form, .page-head-text > .form-done { margin-top: 1.5rem; }
@@ -408,6 +409,7 @@ a.header-menu { display: none; }
 .signup .field { display: contents; }
 .signup > :is(h2, h3, .form-answer), .signup .field > :not(input) { grid-column: 1 / -1; margin: 0; }
 .signup input { margin: 0; border-right: 0; }
+.signup-done { margin-top: 1.5rem; text-wrap: balance; }
 @container page (max-width: 18rem) {
   .signup { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .signup input { border-right: 1px solid var(--grey); }

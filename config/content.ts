@@ -489,6 +489,8 @@ export const signupForm = {
   title: "Få ett mejl när vi har en ny lovaktivitet",
   label: "Din e-post",
   button: "Mejla mig",
+  // Adressen som personen skrev står mellan de två delarna
+  done: ["Tack! Vi mejlar", "när det finns en ny aktivitet."],
 };
 
 // Gäller alla formulär
