@@ -209,6 +209,8 @@
     .stairs { --thick: 0.875rem; --rise: 6rem; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; margin: 0; }
     .stairs li { margin: calc((4 - var(--i)) * var(--rise)) 0 0; padding: calc(var(--thick) + 1.25rem) 0 0 calc(var(--thick) + 0.75rem); }
     .stairs li:first-child { padding-left: 0; }
+    /* The last step is the highest, so it is met first on the way down the page. */
+    .stairs h3::before { content: counter(list-item); display: block; margin-bottom: 0.75rem; font-size: 5.4vw; line-height: 0.9; letter-spacing: -0.045em; }
     .stairs li a::after, .stairs li:last-child a::after { inset: calc(var(--thick) + 0.75rem) 0 -0.75rem calc(var(--thick) + 0.25rem); }
     .stairs li:first-child a::after { left: -0.5rem; }
     .stairs a:focus-visible::after { outline-offset: -3px; }
