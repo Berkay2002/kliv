@@ -1,0 +1,42 @@
+import { createServer, type Socket } from 'node:net'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const subscribe = async (body: string) => {
+  vi.resetModules()
+  const { POST } = await import('@/app/api/subscribers/route')
+  return POST(new Request('https://example.com/api/subscribers', { method: 'POST', body }))
+}
+
+afterEach(() => vi.unstubAllEnvs())
+
+describe('POST /api/subscribers', () => {
+  it.each(['', '{}', '{"email":5}', '{"email":"a@b"}', '{"email":"a b@c.se"}', '{"email":"<a>@c.se"}'])(
+    'refuses %s', async body => expect((await subscribe(body)).status).toBe(400),
+  )
+
+  it('answers at once when Redis is not configured or refuses the connection', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubEnv('REDIS_URL', '')
+    expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
+    vi.stubEnv('REDIS_URL', 'redis://127.0.0.1:1')
+    expect((await subscribe('{"email":"a@example.com"}')).status).toBe(503)
+  })
+
+  it('gives up within a few seconds when Redis accepts the connection but never answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const sockets: Socket[] = []
+    const silent = createServer(socket => { sockets.push(socket) })
+    await new Promise<void>(resolve => silent.listen(0, '127.0.0.1', resolve))
+    const address = silent.address()
+    if (!address || typeof address === 'string') throw new Error('no port')
+    vi.stubEnv('REDIS_URL', `redis://127.0.0.1:${address.port}`)
+
+    const started = Date.now()
+    const response = await subscribe('{"email":"a@example.com"}')
+    expect(response.status).toBe(503)
+    expect(Date.now() - started).toBeLessThan(5000)
+
+    sockets.forEach(socket => socket.destroy())
+    silent.close()
+  }, 10_000)
+})

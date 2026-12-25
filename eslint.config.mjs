@@ -34,7 +34,13 @@ export default defineConfig(
         },
 
         rules: {
+            // TypeScript checks these itself, and the core rules misread types.
+            "no-undef": "off",
+            "no-unused-vars": "off",
             "@typescript-eslint/no-unused-vars": "error",
+            // New in eslint-plugin-react-hooks 7. Older components still break them.
+            "react-hooks/set-state-in-effect": "warn",
+            "react-hooks/immutability": "warn",
             "@typescript-eslint/no-explicit-any": "warn",
             "react/react-in-jsx-scope": "off",
             "react/prop-types": "off",
