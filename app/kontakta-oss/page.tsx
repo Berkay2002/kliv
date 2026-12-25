@@ -7,7 +7,7 @@ import { PageHead } from "@/components/PageHead"
 import { TrainingWeek } from "@/components/TrainingWeek"
 import { board, contactForm, contactPage, footer, organizationInfo, trial } from "@/config/content"
 import { formatDays, getActivities } from "@/lib/activities"
-import { pageMetadata } from "@/lib/metadata"
+import { drawnImage, pageMetadata } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import "./contact.css"
 
@@ -32,8 +32,8 @@ async function activityIn({ searchParams }: Props) {
 
 export async function generateMetadata(props: Props) {
   return (await isTrial(props))
-    ? pageMetadata({ ...contactPage.trial.search, path: trial.href })
-    : pageMetadata({ ...contactPage.search, path: "/kontakta-oss" })
+    ? pageMetadata({ ...contactPage.trial.search, path: trial.href, image: drawnImage("/dela/prova.png", contactPage.trial.title) })
+    : pageMetadata({ ...contactPage.search, path: "/kontakta-oss", image: drawnImage("/dela/kontakt.png", contactPage.title) })
 }
 
 const NameAndEmail = () => (

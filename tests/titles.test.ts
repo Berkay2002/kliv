@@ -7,7 +7,7 @@ type Page = { metadata?: Metadata; generateMetadata?: (props: object) => Promise
 /** Finds the pages by itself. /admin is not public, and an activity gets its title from the calendar. */
 const files = import.meta.glob<Page>(['/app/**/page.tsx', '!/app/admin/**', '!/app/**/[[]*/**'])
 
-it('gives every public page a title and a description of its own, so that pages never compete in search', async () => {
+it('gives every public page a title, a description and a share picture of its own', async () => {
   const pages = (
     await Promise.all(
       Object.entries(files).map(async ([file, load]) => {
@@ -22,8 +22,8 @@ it('gives every public page a title and a description of its own, so that pages 
   ).flat().filter(({ robots }) => !(robots && typeof robots === 'object' && robots.index === false))
 
   expect(pages.length).toBeGreaterThan(6)
-  for (const key of ['title', 'description'] as const) {
-    const texts = pages.map(page => JSON.stringify(page[key]))
+  for (const key of ['title', 'description', 'picture'] as const) {
+    const texts = pages.map(page => JSON.stringify(key === 'picture' ? (page.openGraph?.images as { url: string } | undefined)?.url : page[key]))
     expect(texts.filter((text, i) => !text || texts.indexOf(text) !== i), key).toEqual([])
   }
 })

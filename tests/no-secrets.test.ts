@@ -12,6 +12,7 @@ vi.mock('redis', () => ({
   }),
 }))
 vi.mock('nodemailer', () => ({ default: { createTransport: (options: object) => ({ use() { return this }, sendMail: async (mail: object) => talkative(options, mail), close() {} }) } }))
+vi.mock('@/lib/share-image', () => ({ shareImage: async (words: object) => Response.json(words ?? {}) }))
 vi.mock('next/cache', () => ({ revalidateTag: () => {} }))
 vi.mock('next/server', async original => ({
   ...(await original<typeof import('next/server')>()),
@@ -38,13 +39,17 @@ async function callAll() {
     id: 'x', send: true, token: 'SECRET-token', email: 'visitor@example.com', name: 'A', subject: 'membership', message: 'Hej',
     title: 'x', start: '2099-01-01', allDay: true, location: 'x', text: 'x',
   }
-  for (const [, load] of files) {
+  for (const [file, load] of files) {
     const route = await load()
     for (const method of ['GET', 'POST', 'PUT', 'DELETE'].filter(method => method in route)) {
-      const response = await (route[method] as (request: Request, context: object) => Promise<Response>)(
+      const response = await (async () => (route[method] as (request: Request, context: object) => Promise<Response>)(
         new Request('https://example.com/x?id=x', { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) }),
         { params: Promise.resolve({ id: 'x' }) },
-      )
+      ))().catch(error => {
+        // Only the drawn picture may throw, so that Next.js keeps the last one. It writes the error to the log.
+        if (!file.endsWith('/dela.png/route.ts')) throw error
+        return new Response(inspect(error, { depth: 10 }))
+      })
       written.push(await response.text())
     }
   }

@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/JsonLd"
 import { PageHead } from "@/components/PageHead"
 import { Week } from "@/components/Week"
 import { judoFacts, judoPage, organizationInfo, trial } from "@/config/content"
-import { pageMetadata } from "@/lib/metadata"
+import { pageMetadata, shareImages } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { CopyButton } from "./CopyButton"
 import { HallMap } from "./HallMap"
@@ -15,7 +15,7 @@ const { search, title, where, free, then, photo, training, price, firstTime, pay
 // A pin, not directions: Google doesn't know the lift at the metro and says 10 minutes instead of 3 (tried 2026-12-25).
 const { address, mapLink } = organizationInfo
 
-export const metadata = pageMetadata({ ...search, path: "/judo" })
+export const metadata = pageMetadata({ ...search, path: "/judo", image: shareImages.judo })
 
 const lines = (texts: string[]) => texts.map((text) => <span key={text}>{text} </span>)
 const trialButton = <Link href={trial.href} className="btn btn-red"><span>{trial.label}</span></Link>

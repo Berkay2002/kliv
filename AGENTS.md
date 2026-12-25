@@ -20,7 +20,10 @@ Next.js App Router, React, TypeScript, plain CSS, npm (`package-lock.json`). Vis
 - `app/globals.css`: colours, type, links, buttons, forms, header, footer and the bars. A page that needs more has a small css file of its own, like `home.css`.
 - `components/`: `PageHead` (top of inner pages), `PhotoBars`, `Week`, `TrainingWeek` (the trial that was booked), `TextPage`, `Form` with `Field` (`keep` for what must not be sent twice), `SignupForm`. `StepFallback` moves
   the bars in browsers without scroll timelines. `PageFocus` moves the keyboard focus to the new page. `VisitCounter` counts visits, without the unsubscribe token.
-- `lib/metadata.ts`: page titles, each used once (`tests/titles.test.ts`). `lib/structured-data.ts`: facts for search engines.
+- `lib/metadata.ts`: title, description and share picture of each page, each used once (`tests/titles.test.ts`).
+  The start page, judo and the holidays have a finished picture. `lib/share-image.tsx` draws the others from the page's title: `app/dela/[name]` for four fixed pages,
+  and `app/aktivitet/[id]/dela.png` for an activity without a photo. `lib/familjen-bold.ttf` is the font they need.
+  `lib/structured-data.ts`: facts for search engines.
 - `next.config.js`: security headers, and permanent redirects from old addresses. Add one when an address changes.
 - `app/`: pages (`/`, `/judo`, `/lovaktiviteter`, `/aktivitet/[id]`, `/kontakta-oss`, legal pages, `/admin`) and API routes.
   `/kontakta-oss?amne=prova-judo` is the short form for the free trial, and `?aktivitet=<id>` tells which activity a question is about. `/tack` and `/skickades-inte` answer forms sent without

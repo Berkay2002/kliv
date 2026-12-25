@@ -8,7 +8,7 @@ import { holidayPage } from "@/config/content"
 import { nextHoliday } from "@/config/holidays"
 import { daysAndHours, formatDays, getActivities, groupSeries, holidayNews, type Activity } from "@/lib/activities"
 import { costsMoney, factLine, shortPlace } from "@/lib/activity-facts"
-import { holidayImage, pageMetadata } from "@/lib/metadata"
+import { pageMetadata, shareImages } from "@/lib/metadata"
 import { breadcrumbData } from "@/lib/structured-data"
 import { shortDate, weekOf } from "@/lib/week"
 import "./holiday.css"
@@ -18,7 +18,7 @@ const path = "/lovaktiviteter"
 
 export async function generateMetadata() {
   const isPriced = (await getActivities())?.some(costsMoney)
-  return pageMetadata(isPriced ? { ...searchWhenPriced, path } : { ...search, path, image: holidayImage }) // The picture says "Gratis" too.
+  return pageMetadata(isPriced ? { ...searchWhenPriced, path, image: shareImages.holidays } : { ...search, path, image: shareImages.freeHolidays }) // Its picture says "Gratis".
 }
 // The calendar can change at any time.
 export const revalidate = 300

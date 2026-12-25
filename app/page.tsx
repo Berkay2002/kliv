@@ -7,7 +7,7 @@ import { SignupForm } from "@/components/SignupForm"
 import { Week } from "@/components/Week"
 import { formatDays, formatTime, getActivities, holidayNews, type Activity } from "@/lib/activities"
 import { costsMoney, factLine, shortPlace } from "@/lib/activity-facts"
-import { pageMetadata } from "@/lib/metadata"
+import { pageMetadata, shareImages } from "@/lib/metadata"
 import { clubData } from "@/lib/structured-data"
 import "./home.css"
 
@@ -16,7 +16,7 @@ const { address, mapLink } = organizationInfo
 
 export async function generateMetadata() {
   const isPriced = (await getActivities())?.some(costsMoney)
-  return pageMetadata({ title: search.title, description: isPriced ? search.descriptionWhenPriced : search.description, path: "/" })
+  return pageMetadata({ title: search.title, description: isPriced ? search.descriptionWhenPriced : search.description, path: "/", image: shareImages.home })
 }
 // The calendar can change at any time.
 export const revalidate = 300
