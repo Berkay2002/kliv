@@ -1,6 +1,6 @@
 import Image, { getImageProps } from "next/image"
 import Link from "next/link"
-import { homePage, judoFacts, organizationInfo, trial } from "@/config/content"
+import { homePage, judoFacts, organizationInfo, signupForm, trial } from "@/config/content"
 import { JsonLd } from "@/components/JsonLd"
 import { PhotoBars } from "@/components/PhotoBars"
 import { SignupForm } from "@/components/SignupForm"
@@ -32,11 +32,18 @@ function HeroPhoto() {
 
 const TrialButton = () => <Link href={trial.href} className="btn btn-red"><span>{trial.label}</span></Link>
 const AllActivities = () => <Link href={holiday.all.href} className="link">{holiday.all.label}</Link>
+/** The sign-up, folded until someone asks for it. */
+const MoreNews = () => (
+  <details className="holiday-news">
+    <summary className="link">{signupForm.title}</summary>
+    <SignupForm title="" />
+  </details>
+)
 
 /** The next activity, or the next holiday and a way to hear more. Without an answer from the calendar only the link is shown. */
 async function NextActivity() {
   const activities = await getActivities()
-  if (!activities) return <AllActivities />
+  if (!activities) return <><AllActivities /><MoreNews /></>
 
   const [next] = activities
   if (!next) {
@@ -57,6 +64,7 @@ async function NextActivity() {
       <Link href={`/aktivitet/${encodeURIComponent(next.id)}`} className="link type-medium next-title">{next.title}</Link>
       <p>{[time && `Kl.\u00a0${time}`, next.location].filter(Boolean).join(". ")}</p>
       {activities.length > 1 && <AllActivities />}
+      <MoreNews />
     </>
   )
 }

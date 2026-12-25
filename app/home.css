@@ -184,6 +184,9 @@
 .holiday-text { display: grid; align-content: start; justify-items: start; gap: 0.5rem; }
 .holiday-text h3 { margin-top: 1.5rem; }
 .holiday-text .form { margin-top: 1rem; }
+.holiday-news { width: 100%; }
+.holiday-news summary { cursor: pointer; list-style: none; }
+.holiday-news summary::-webkit-details-marker { display: none; }
 .next-date { display: block; margin-top: 0.25rem; }
 .next-title { max-width: 100%; overflow-wrap: anywhere; }
 
