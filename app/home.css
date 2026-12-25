@@ -14,6 +14,10 @@
   --text-h: calc(var(--line) * 3 + 12.5rem);
   --gap: 0.375rem;
   --phase: contain;
+  /* A bar speeds up and slows down gently: at most 1.33 times its mean speed. */
+  --ease-step: cubic-bezier(0.25, 0, 0.75, 1);
+  /* How far the page scrolls while the bars step. */
+  --pin: 34svh;
   display: grid;
 }
 .hero > * { grid-area: 1 / 1; }
@@ -52,7 +56,7 @@
   flex-direction: column;
   height: var(--text-h);
   margin-top: max(0px, 100svh - var(--head) - var(--text-h));
-  margin-bottom: 34svh;
+  margin-bottom: var(--pin);
   padding-inline: var(--edge);
 }
 .hero h1 { font-size: var(--size); line-height: var(--line); letter-spacing: -0.045em; margin-left: -0.02em; }
@@ -89,6 +93,8 @@
     --gap: 0.5rem;
     --size: min(9.2vw, 16.5svh);
     --text-h: calc(var(--line) * 3 + 17rem);
+    /* Half of the longest way a bar goes, so that none moves more than 4 px for each scrolled px. */
+    --pin: calc((var(--text-h) + 17vw) * 0.52);
   }
   .hero .bar { --l: calc(100cqh + var(--w) * var(--tan)); --photo-w: 102.9cqw; --photo-x: 1.33cqw; }
   .hero .bar:nth-child(n + 5) { display: block; }
@@ -96,7 +102,6 @@
   .hero .bar:nth-child(4) { --ahead: 0; }
   .hero-facts { font-size: 1.1em; line-height: 1.3; margin-top: 1.25rem; }
   .hero-actions { gap: 1.75rem; margin-top: 1.75rem; }
-  .hero-text { margin-bottom: 45svh; }
   /* Here the bars fill the screen, so the text waits on the paper below their feet. */
   .safety { margin-top: 0; padding-block: calc(17vw * var(--tan) + 3rem) 6rem; }
 }
@@ -184,6 +189,7 @@
   /* Arrival: the bars step down into place, one after another. */
   .hero .bar { animation: step-in 850ms var(--ease-out) calc(var(--i) * 75ms) backwards; }
 
-  .hero .bar { --start: calc(var(--i) * 0.09); --end: calc(var(--i) * 0.09 + 0.5); }
+  /* The step goes from right to left: the bars above the text come last, when the visitor has scrolled on. */
+  .hero .bar { --start: calc(0.3 - 0.3 * var(--i) / (var(--bars) - 1)); --end: calc(var(--start) + 0.7); }
   .hero :is(.window, .still, .shadow) { --move: step-to; }
 }
