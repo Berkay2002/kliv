@@ -4,12 +4,15 @@
    * The opening photo always has the shape of its file and only gets larger or smaller. So the gaps and the cuts fall
    * beside every face, on every screen. Never give it a height of its own. A new photo needs a new check of the faces.
    * It leaves room for the text and the button on the first screen, but never gets narrower than 15.25rem.
+   * It either fills the whole width or stops at the margin of the text. Anything in between looks like a mistake.
    */
   --shape: 1464 / 1078;
   --text-h: 20.25rem;
   .page-head-photo {
     justify-self: end;
-    width: clamp(min(15.25rem, 100%), (100svh - var(--head) - var(--text-h)) * var(--shape), 100%);
+    --fit: max(15.25rem, (100svh - var(--head) - var(--text-h)) * var(--shape));
+    /* The second half is 100% when the photo can fill the width, and far below zero when it can't. */
+    width: max(min(var(--fit), 100% - var(--edge)), min(100%, 100% + (var(--fit) - 100%) * 999));
     height: auto;
     aspect-ratio: var(--shape);
   }
