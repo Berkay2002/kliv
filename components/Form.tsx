@@ -106,7 +106,10 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     setSending(true)
     setAnswer(null)
     setSentTo(to)
-    const timer = setTimeout(() => setSlow(true), startedAt + SLOW_MS - Date.now())
+    const timer = setTimeout(() => {
+      flushSync(() => setSlow(true))
+      element.current?.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
+    }, startedAt + SLOW_MS - Date.now())
     const result = await answer
     clearTimeout(timer)
     // The visitor is on another page. This form's next life tells them.
