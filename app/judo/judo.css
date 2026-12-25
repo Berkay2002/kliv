@@ -112,7 +112,7 @@
     --text-h: 0rem;
     .page-head { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
     .page-head-photo { order: 2; width: min(52vw, (100svh - var(--head)) * var(--shape)); }
-    .page-head-text { align-self: center; padding-block: 1rem; }
+    .page-head > .page-head-text { align-self: center; padding-block: 1rem; }
   }
 }
 /* A phone lying down has little height left for the button. */
