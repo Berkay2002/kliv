@@ -51,7 +51,9 @@ describe('POST /api/contact', () => {
   it('asks for the age of the child, not a message, when someone books a trial', async () => {
     const trial = { name: 'Test', email: 'test@example.com', subject: 'prova-judo', age: '8', message: '' }
     expect((await send(trial)).status).toBe(200)
-    expect(sendMail.mock.calls[0][0].text).toContain('Barnets ålder: 8 år')
+    const mail = sendMail.mock.calls[0][0]
+    expect(mail.subject).toBe('Prova judo gratis, 8 år: Test')
+    expect(mail.text).toContain('Barnets ålder: 8 år\n\nSkickat')
     for (const age of ['', '0', 'åtta', '8\nE-post: x']) {
       expect(Object.keys((await (await send({ ...trial, age })).json()).errors), age).toEqual(['age'])
     }

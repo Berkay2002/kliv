@@ -39,16 +39,18 @@ export async function POST(request: Request) {
   const mail = sendEmail({
     to: organizationInfo.contact.email,
     replyTo: input.email,
-    subject: `${subject.label}: ${input.name}`,
+    subject: `${subject.label}${isTrial ? `, ${age} år` : ''}: ${input.name}`,
     text: [
-      `Ämne: ${subject.label}`,
-      `Namn: ${input.name}`,
-      `E-post: ${input.email}`,
-      input.phone && `Telefon: ${input.phone}`,
-      isTrial && `Barnets ålder: ${age} år`,
-      input.message ? `\n${input.message}\n` : '\n',
+      [
+        `Ämne: ${subject.label}`,
+        `Namn: ${input.name}`,
+        `E-post: ${input.email}`,
+        input.phone && `Telefon: ${input.phone}`,
+        isTrial && `Barnets ålder: ${age} år`,
+      ].filter(Boolean).join('\n'),
+      input.message,
       'Skickat från formuläret på webbplatsen. Svara på mejlet för att svara personen.',
-    ].filter(Boolean).join('\n'),
+    ].filter(Boolean).join('\n\n'),
   })
   const sent = await Promise.race([mail, new Promise<'unknown'>(resolve => setTimeout(resolve, MAIL_DEADLINE_MS, 'unknown'))])
   if (sent === 'unknown') return reply(504, formTexts.unknown)
