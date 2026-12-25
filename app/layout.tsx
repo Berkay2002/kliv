@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next"
 import { Familjen_Grotesk } from "next/font/google"
 import type { ReactNode } from "react"
-import { Analytics } from "@vercel/analytics/next"
 import { Footer } from "@/components/Footer"
 import { Header } from "@/components/Header"
 import { StepFallback } from "@/components/StepFallback"
+import { VisitCounter } from "@/components/VisitCounter"
 import { siteUrl } from "@/lib/site"
 import "./globals.css"
 
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <main id="innehall" tabIndex={-1}>{children}</main>
         <Footer />
         <StepFallback />
-        <Analytics />
+        <VisitCounter />
       </body>
     </html>
   )

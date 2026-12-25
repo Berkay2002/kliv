@@ -272,9 +272,11 @@ export const contactPage = {
     when: `${judoFacts.days} ${judoFacts.time}`,
     where: "Kärsbyhallen i Norsborg",
     button: "Boka gratis träning",
+    answer: "Vi svarar inom 2–3 arbetsdagar.",
     thanks: {
       title: "Tack! Vi har fått ditt meddelande.",
-      text: "Vi svarar på din e-post inom 2–3 arbetsdagar. Vänta på vårt svar innan ni kommer.",
+      text: "Vi svarar på din e-post inom 2–3 arbetsdagar.",
+      wait: "Vänta på vårt svar innan ni kommer.",
       training: "Då tränar vi",
     },
   },

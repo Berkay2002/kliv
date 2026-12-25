@@ -54,7 +54,10 @@ export function Form({ action, button, buttonColor = "black", children, classNam
       form.reset()
       onDone?.()
     } else {
-      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+      if (wrong) wrong.focus()
+      // The message stands under the button, which can be the last thing on a small screen.
+      else form.querySelector(".form-answer")?.scrollIntoView({ block: "nearest" })
     }
   }
 

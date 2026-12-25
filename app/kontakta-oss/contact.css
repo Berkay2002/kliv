@@ -3,7 +3,8 @@
 .contact .page-head-text { padding-bottom: 1.75rem; }
 .contact-facts { display: grid; }
 .contact-form { padding-inline: var(--edge); }
-.contact-privacy { margin-top: 0.75rem; font-weight: 400; font-size: 1rem; text-decoration-thickness: 1px; }
+.contact-privacy { margin-top: 1rem; font-size: 1rem; }
+.contact-privacy a { display: inline-block; padding-block: 0.4rem; text-decoration: underline; text-underline-offset: 0.25em; }
 .contact-trial { gap: 1.375rem; }
 .contact-trial input[name="age"] { width: 6rem; }
 /* One line that grows with what is written, because few parents need it. */
@@ -31,13 +32,13 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
   .contact-board a { grid-column: auto; }
   .contact-board ul { gap: 0.5rem; }
 }
-@media (min-width: 768px) {
+@media (min-width: 768px) and (max-width: 1023px), (min-width: 1280px) {
   .contact-ways { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 1024px) {
   .contact {
     display: grid;
-    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 34rem);
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(34rem, 1fr);
     column-gap: 4rem;
     padding: 7.5rem var(--edge) 6rem;
   }
@@ -48,7 +49,8 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
   .contact .type-title { margin-top: -0.1em; }
   .contact-form { grid-area: 1 / 2 / 3; padding: 0; }
   .contact-ways { align-self: end; padding: 4rem 0 0; max-width: 36rem; }
-  .contact-board { grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); column-gap: 4rem; padding-block: 4.5rem; }
+  .contact-board ul { max-width: 34rem; }
+  .contact-board { grid-template-columns: minmax(0, 1fr) minmax(34rem, 1fr); column-gap: 4rem; padding-block: 4.5rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

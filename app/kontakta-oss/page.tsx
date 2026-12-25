@@ -42,7 +42,7 @@ function TrialForm() {
       done={
         <>
           <h2 className="type-large">{thanks.title}</h2>
-          <p>{thanks.text}</p>
+          <p>{thanks.text}<br />{thanks.wait}</p>
           <Week days={["mån", "tis", "ons", "tor", "fre", "lör", "sön"]} active={0} className="contact-week">
             <div className="contact-training">
               <h3>{thanks.training}</h3>
@@ -102,7 +102,10 @@ export default async function ContactPage(props: Props) {
         </PageHead>
         <div className="contact-form">
           {wantsTrial ? <TrialForm /> : <OtherForm />}
-          <Link href={footer.links[0].href} className="link contact-privacy">{footer.links[0].name}</Link>
+          <div className="contact-privacy">
+            {wantsTrial && <p>{trialText.answer}</p>}
+            <Link href={footer.links[0].href}>{footer.links[0].name}</Link>
+          </div>
         </div>
         <div className="contact-ways">
           <section>
