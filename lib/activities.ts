@@ -1,3 +1,4 @@
+import { nextHoliday } from '@/config/holidays'
 import { CalendarError, listPublicEvents, type CalendarEvent } from './google'
 
 /** One holiday activity, as the pages, the mails and the admin form see it. */
@@ -66,7 +67,7 @@ export function formatDescription({ text, image, linkText, link }: Pick<Activity
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-const shiftDay = (date: string, days: number) =>
+export const shiftDay = (date: string, days: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 
 export function toActivity(event: CalendarEvent): Activity {
@@ -123,12 +124,16 @@ export async function getActivities(now = new Date()): Promise<Activity[] | null
 const format = (options: Intl.DateTimeFormatOptions, value: string) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE, ...options }).format(new Date(value.length === 10 ? `${value}T12:00:00Z` : value))
 
-const dayOf = (value: string) => format({ dateStyle: 'short' }, value)
+/** The day in Sweden, as `2027-03-01`. */
+export const dayOf = (value: string) => format({ dateStyle: 'short' }, value)
+
+/** The last moment that counts: something that ends at midnight is over the day before. */
+export const lastMoment = ({ start, end }: Pick<Activity, 'start' | 'end'>) =>
+  end.length > 10 && Date.parse(end) > Date.parse(start) ? new Date(Date.parse(end) - 1).toISOString() : end
 
 /** `måndag 1 mars`, or `1–5 mars` and `30 mars – 2 april` for several days. */
-export function formatDays({ start, end: endsAt }: Pick<Activity, 'start' | 'end'>): string {
-  // Something that ends at midnight is over the day before.
-  const end = endsAt.length > 10 && Date.parse(endsAt) > Date.parse(start) ? new Date(Date.parse(endsAt) - 1).toISOString() : endsAt
+export function formatDays(activity: Pick<Activity, 'start' | 'end'>): string {
+  const [start, end] = [activity.start, lastMoment(activity)]
   if (dayOf(start) === dayOf(end)) return format({ weekday: 'long', day: 'numeric', month: 'long' }, start)
   const [first, last] = [start, end].map(value => format({ day: 'numeric', month: 'long' }, value))
   const sameMonth = dayOf(start).slice(0, 7) === dayOf(end).slice(0, 7)
@@ -140,4 +145,13 @@ export function formatTime({ start, end, allDay }: Pick<Activity, 'start' | 'end
   if (allDay) return ''
   const [from, to] = [start, end].map(value => format({ hour: '2-digit', minute: '2-digit' }, value).replace(':', '.'))
   return from === to ? from : `${from}–${to}`
+}
+
+/** `Nästa lov är sportlovet, 1–5 mars.` or `Jullovet pågår till 7 januari.`, or nothing when the list has run out. */
+export function holidayNews(now = new Date()): string {
+  const holiday = nextHoliday(now)
+  if (!holiday) return ''
+  const { name, start, end } = holiday
+  if (start > now.toLocaleDateString('sv-SE', { timeZone: TIME_ZONE })) return `Nästa lov är ${name}, ${formatDays(holiday)}.`
+  return `${name[0].toUpperCase()}${name.slice(1)} pågår till ${format({ day: 'numeric', month: 'long' }, end)}.`
 }
