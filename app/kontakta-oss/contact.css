@@ -13,7 +13,7 @@
 .contact-trial summary::after { content: ""; width: 0.55rem; height: 0.55rem; margin-top: -0.3rem; border: solid; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .contact-trial [open] > summary::after { margin-top: 0.3rem; transform: rotate(225deg); }
 .contact-trial [open] > .field { margin-top: 0.5rem; }
-@media (max-width: 767px) {
+@container page (min-width: 19.5rem) and (max-width: 47.99rem) {
   /* The button must be on the first screen of a phone: the cut hangs beside the title, and the age stands beside its label. */
   .contact:has(.contact-facts) .page-head-cut { position: absolute; top: 0; right: 0; }
   .contact:has(.contact-facts) .page-head-cut i { --w: 1rem; height: calc(1.5rem + var(--i) * (var(--w) + 0.25rem) * var(--tan)); }
@@ -49,15 +49,22 @@ body:has(.contact-facts) .header-trial { visibility: hidden; }
 .contact-board li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; }
 .contact-board a { grid-column: 1 / -1; justify-self: start; padding-block: 0.25rem; text-decoration: underline; text-underline-offset: 0.25em; }
 
-@media (min-width: 600px) {
+/* Large text on a phone: one thing per line. */
+@container page (max-width: 18rem) {
+  .contact-board li { grid-template-columns: minmax(0, 1fr); }
+}
+@container page (min-width: 37.5rem) {
   .contact-board li { grid-template-columns: 1fr 1fr 1fr; align-items: baseline; }
   .contact-board a { grid-column: auto; }
   .contact-board ul { gap: 0.5rem; }
 }
-@media (min-width: 768px) and (max-width: 1023px), (min-width: 1280px) {
+@container page (min-width: 48rem) and (max-width: 63.99rem) {
   .contact-ways { grid-template-columns: 1fr 1fr; }
 }
-@media (min-width: 1024px) {
+@container page (min-width: 79rem) {
+  .contact-ways { grid-template-columns: 1fr 1fr; }
+}
+@container page (min-width: 64rem) {
   .contact {
     display: grid;
     grid-template: auto 1fr / minmax(0, 1fr) minmax(34rem, 1fr);
