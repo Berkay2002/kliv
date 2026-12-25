@@ -94,17 +94,27 @@ describe('a new event in the calendar', () => {
   it('is not held back by an address that the mail server refuses', async () => {
     await calendarChanged()
     mocks.sendMail.mockReset().mockImplementation(async ({ to }) => {
-      if (to.address.startsWith('b')) throw Object.assign(new Error('no such user'), { command: 'RCPT TO', response: '550 5.1.1 no such user' })
+      if (to.address.startsWith('b')) throw Object.assign(new Error('no such user'), { command: 'RCPT TO', responseCode: 550 })
     })
     expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 1, total: 2 })
   })
 
-  it.each(['554 5.7.1 Relay access denied', '550 5.1.1 no such user'])('keeps waiting when the server says "%s" to everyone', async response => {
+  it('keeps waiting when the mail server refuses everyone', async () => {
     await calendarChanged()
-    mocks.sendMail.mockReset().mockRejectedValue(Object.assign(new Error('refused'), { command: 'RCPT TO', response }))
+    mocks.sendMail.mockReset().mockRejectedValue(Object.assign(new Error('refused'), { command: 'RCPT TO', responseCode: 554 }))
     expect((await notify(post({ id: 'sportlov', send: true }))).status).toBe(502)
     mocks.sendMail.mockReset().mockResolvedValue({})
     expect(await (await notify(post({ id: 'sportlov', send: true }))).json()).toEqual({ sent: 2, total: 2 })
+  })
+
+  it('gets past a whole group of addresses that the server says no to for now', async () => {
+    for (const n of [1, 2, 3, 4, 5, 6]) await addSubscriber(`c${n}@example.com`)
+    await calendarChanged()
+    mocks.sendMail.mockReset().mockImplementation(async ({ to }) => {
+      if (/^[ab]|^c[1-3]/.test(to.address)) throw Object.assign(new Error('domain not found'), { command: 'RCPT TO', responseCode: 450 })
+    })
+    const { error } = await (await notify(post({ id: 'sportlov', send: true }))).json()
+    expect(error).toContain('3 fick mejlet nu. 5 är kvar.')
   })
 
   it('is asked for again when our calendar call fails', async () => {

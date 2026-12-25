@@ -46,7 +46,7 @@ async function parse<T>(response: Response): Promise<T> {
 }
 
 /** Without a last day, a weekly event that never ends would fill the whole list. */
-const yearAhead = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10)
+const twoYearsAhead = () => new Date(Date.now() + 730 * 86_400_000).toISOString().slice(0, 10)
 
 /** Upcoming events with the public API key. Cached for five minutes, or until revalidateTag('activities'). */
 export async function listPublicEvents(): Promise<CalendarEvent[]> {
@@ -54,7 +54,7 @@ export async function listPublicEvents(): Promise<CalendarEvent[]> {
     key: setting('GOOGLE_CALENDAR_API_KEY'),
     // Whole minutes would still defeat the cache, so ask from the start of the day and filter afterwards.
     timeMin: `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
-    timeMax: `${yearAhead()}T00:00:00Z`,
+    timeMax: `${twoYearsAhead()}T00:00:00Z`,
     singleEvents: 'true',
     orderBy: 'startTime',
     maxResults: '250',
@@ -105,7 +105,7 @@ async function asServiceAccount<T>(method: string, url: string, body?: object): 
 /** Upcoming events straight from the calendar, for the administrator. */
 export async function listEvents(filter: { updatedMin?: Date } = {}): Promise<CalendarEvent[]> {
   const query = new URLSearchParams({
-    timeMin: new Date().toISOString(), timeMax: `${yearAhead()}T00:00:00Z`, singleEvents: 'true', maxResults: '250',
+    timeMin: new Date().toISOString(), timeMax: `${twoYearsAhead()}T00:00:00Z`, singleEvents: 'true', maxResults: '250',
   })
   if (filter.updatedMin) query.set('updatedMin', filter.updatedMin.toISOString())
   else query.set('orderBy', 'startTime')
