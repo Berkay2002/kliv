@@ -283,7 +283,7 @@ export const holidayPage = {
       { name: "Gymnastik", image: "/images/sportstruck-06-25-25/Landscape/DSC00523.webp", focus: "50% 45%", alt: "Barn hänger i romerska ringar bredvid en ledare." },
       { name: "Innebandy", image: "/images/sportstruck-06-25-25/Landscape/DSC00706.webp", focus: "50% 80%", alt: "Två barn spelar innebandy." },
       { name: "Schack", image: "/images/sportstruck-06-25-25/Landscape/DSC00658.webp", focus: "50% 60%", alt: "En ledare och en pojke spelar schack på golvet." },
-      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00496.webp", focus: "50% 60%", alt: "En ledare bygger ett högt torn av klossar medan två flickor tittar på." },
+      { name: "Jättejenga", image: "/images/sportstruck-06-25-25/Landscape/DSC00585.webp", focus: "50% 60%", alt: "En ledare rör vid en kloss i ett högt torn. Några barn är med." },
       { name: "Fotboll", image: "/images/sportstruck-06-25-25/Landscape/DSC00601.webp", focus: "50% 60%", alt: "En pojke sparkar en gul fotboll mot en ledare." },
     ],
   },
