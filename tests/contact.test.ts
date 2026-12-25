@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { formTexts } from '@/config/content'
 
 const sendMail = vi.hoisted(() => vi.fn())
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }))
@@ -51,6 +52,16 @@ describe('POST /api/contact', () => {
     }
     expect(Object.keys((await (await send({ ...valid, message: '' })).json()).errors)).toEqual(['message'])
     expect(sendMail).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers before the browser gives up, and says that the outcome is unknown', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    sendMail.mockReturnValue(new Promise(() => {}))
+    const answer = send(valid)
+    await vi.advanceTimersByTimeAsync(20_000)
+    const response = await answer
+    expect([response.status, (await response.json()).message]).toEqual([504, formTexts.unknown])
+    vi.useRealTimers()
   })
 
   it('drops robots without telling them', async () => {

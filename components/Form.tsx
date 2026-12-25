@@ -32,12 +32,16 @@ interface FormProps {
   done?: ReactNode
 }
 
+/** When to say that it still goes on. */
+const SLOW_MS = 4000
+
 const takeFocus = (element: HTMLElement | null) => element?.focus()
 
 /** Sends its fields to our API, shows what the server answers, and keeps what was typed when something is wrong. */
 export function Form({ action, button, buttonColor = "black", children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout, done }: FormProps) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
+  const [slow, setSlow] = useState(false)
   const busy = useRef(false)
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -47,11 +51,14 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     busy.current = true
     setSending(true)
     setAnswer(null)
+    const timer = setTimeout(() => setSlow(true), SLOW_MS)
     const result = await sendForm(action, values(new FormData(form)), method, timeout)
+    clearTimeout(timer)
     busy.current = false
     // At once, so that the field to move to is marked and has its message when focus arrives.
     flushSync(() => {
       setSending(false)
+      setSlow(false)
       setAnswer(result)
     })
     if (result.ok) {
@@ -85,7 +92,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
       <button type="submit" className={`btn btn-${buttonColor}`} aria-disabled={sending}>
         <span>{sending ? formTexts.sending : button}</span>
       </button>
-      <p role="status" className="form-answer">{message}</p>
+      <p role="status" className="form-answer">{slow ? formTexts.stillSending : message}</p>
     </form>
   )
 }

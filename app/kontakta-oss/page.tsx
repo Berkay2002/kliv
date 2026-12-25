@@ -12,6 +12,8 @@ import "./contact.css"
 const { fields, button } = contactForm
 const { address, contact, mapLink } = organizationInfo
 const TRIAL = "prova-judo"
+/** Longer than the 20 seconds that the server gives the mail, so that the visitor hears what the server knows. */
+const TIMEOUT = 25_000
 
 /** Read on the server, so the right form is there from the first byte, also without JavaScript. */
 type Props = { searchParams: Promise<{ amne?: string | string[] }> }
@@ -36,6 +38,7 @@ function TrialForm() {
     <Form
       key={TRIAL}
       action="/api/contact"
+      timeout={TIMEOUT}
       button={button}
       buttonColor="red"
       className="contact-trial"
@@ -65,7 +68,7 @@ function TrialForm() {
 function OtherForm() {
   const { thanks } = contactPage
   return (
-    <Form key="other" action="/api/contact" button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
+    <Form key="other" action="/api/contact" timeout={TIMEOUT} button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
       <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
         <option value="" disabled>Välj</option>
         {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}

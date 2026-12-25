@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formTexts } from '@/config/content'
 import { sendForm } from '@/lib/send-form'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -26,5 +27,12 @@ describe('sendForm', () => {
     answerWith(() => Response.json({ message: 'Tack' }))
     expect((await sendForm('/api/contact', {})).ok).toBe(true)
     expect(timeout).toHaveBeenCalledWith(10_000)
+  })
+
+  it('says that nobody knows if it arrived when the answer takes too long', async () => {
+    answerWith(() => { throw new DOMException('too slow', 'TimeoutError') })
+    expect(await sendForm('/api/contact', {})).toMatchObject({ ok: false, status: 0, message: formTexts.unknown })
+    answerWith(() => { throw new TypeError('offline') })
+    expect((await sendForm('/api/contact', {})).message).toBe(formTexts.noAnswer)
   })
 })

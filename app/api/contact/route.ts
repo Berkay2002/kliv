@@ -1,7 +1,12 @@
-import { contactForm, organizationInfo } from '@/config/content'
+import { contactForm, formTexts, organizationInfo } from '@/config/content'
 import { isEmailAddress, sendEmail } from '@/lib/email'
 import { readForm } from '@/lib/forms'
 import { HONEYPOT } from '@/lib/honeypot'
+
+/** Longer than MAIL_DEADLINE_MS. */
+export const maxDuration = 30
+/** Some mail servers take the mail and confirm it many seconds later. The form in the browser waits 25 seconds. */
+const MAIL_DEADLINE_MS = 20_000
 
 const LIMITS = { name: 100, email: 254, phone: 40, message: 5000 }
 
@@ -30,7 +35,7 @@ export async function POST(request: Request) {
   }
   if (!subject || Object.keys(errors).length > 0) return reply(400, messages.invalid, errors)
 
-  const sent = await sendEmail({
+  const mail = sendEmail({
     to: organizationInfo.contact.email,
     replyTo: input.email,
     subject: `${subject.label}: ${input.name}`,
@@ -44,5 +49,7 @@ export async function POST(request: Request) {
       'Skickat från formuläret på webbplatsen. Svara på mejlet för att svara personen.',
     ].filter(Boolean).join('\n'),
   })
+  const sent = await Promise.race([mail, new Promise<'unknown'>(resolve => setTimeout(resolve, MAIL_DEADLINE_MS, 'unknown'))])
+  if (sent === 'unknown') return reply(504, formTexts.unknown)
   return sent === 'sent' ? reply(200, messages.success) : reply(503, messages.error)
 }

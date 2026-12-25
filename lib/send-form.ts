@@ -24,7 +24,9 @@ export async function sendForm(url: string, values?: object, method = 'POST', ti
     const data = await response.json()
     const { message, error, errors } = data
     return { ok: response.ok, status: response.status, message: message ?? error ?? (response.ok ? '' : formTexts.noAnswer), errors: errors ?? {}, data }
-  } catch {
-    return { ok: false, status: 0, message: formTexts.noAnswer, errors: {}, data: {} }
+  } catch (error) {
+    // The server may have done its work although nobody heard the answer.
+    const message = (error as Error).name === 'TimeoutError' ? formTexts.unknown : formTexts.noAnswer
+    return { ok: false, status: 0, message, errors: {}, data: {} }
   }
 }

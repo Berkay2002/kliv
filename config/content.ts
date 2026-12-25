@@ -467,8 +467,11 @@ export const signupForm = {
 // Gäller alla formulär
 export const formTexts = {
   sending: "Skickar",
+  stillSending: "Vi skickar fortfarande. Stäng inte sidan.",
   optional: "(valfritt)",
   noAnswer: "Vi fick inget svar. Kontrollera ditt internet och försök igen.",
+  // Visas när svaret dröjer så länge att ingen vet om det kom fram
+  unknown: `Det tog för lång tid. Vi vet inte om det kom fram. Skicka inte igen. Mejla oss på ${organizationInfo.contact.email} och fråga.`,
 };
 
 // =============================================================================
