@@ -73,7 +73,11 @@ function TrialForm() {
       <input type="hidden" name="subject" value={TRIAL} />
       <NameAndEmail />
       <Field name="age" label={fields.age.label} hint={fields.age.hint} required inputMode="numeric" pattern="[0-9]*" maxLength={2} />
-      <Field name="message" label={fields.message.label} hint={fields.message.trialHint} as="textarea" />
+      {/* Few parents need it, and closed it lifts the button. The length is the limit of the route: a message about it would be hidden in here. */}
+      <details>
+        <summary>{fields.message.trialOpen}</summary>
+        <Field name="message" label={fields.message.label} hint={fields.message.trialHint} as="textarea" maxLength={5000} />
+      </details>
     </Form>
   )
 }

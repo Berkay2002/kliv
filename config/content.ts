@@ -445,7 +445,7 @@ export const contactForm = {
     // Bara när ett barn ska prova judo
     age: {
       label: "Barnets ålder",
-      hint: "Judon är för barn 7–12 år. Är barnet yngre eller äldre? Skriv ändå, så svarar vi.",
+      hint: "Judon är för barn 7–12 år. Yngre eller äldre? Skriv ändå.",
       required: "Skriv barnets ålder med siffror, till exempel 8.",
     },
     subject: {
@@ -463,7 +463,7 @@ export const contactForm = {
         { value: "other", label: "Något annat" },
       ],
     },
-    message: { label: "Meddelande", required: "Skriv ett meddelande.", trialHint: "Vill fler barn prova? Skriv deras ålder här." },
+    message: { label: "Meddelande", required: "Skriv ett meddelande.", trialOpen: "Fler barn eller en fråga?", trialHint: "Vill fler barn prova? Skriv deras ålder här." },
   },
   button: "Skicka",
   messages: {

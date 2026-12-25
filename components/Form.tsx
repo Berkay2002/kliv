@@ -57,7 +57,11 @@ function setUp(form: HTMLFormElement | null) {
 function setUpAndKeep(form: HTMLFormElement) {
   setUp(form)
   const fields = [...form.elements].filter((field): field is HTMLInputElement => "value" in field && "name" in field && !!field.name && field.name !== HONEYPOT && (field as HTMLInputElement).type !== "hidden")
-  for (const field of fields) if (typed.get(field.name)) field.value = typed.get(field.name)!
+  for (const field of fields) {
+    if (!typed.get(field.name)) continue
+    field.value = typed.get(field.name)!
+    field.closest("details")?.setAttribute("open", "")
+  }
   return () => fields.forEach((field) => typed.set(field.name, field.value))
 }
 
