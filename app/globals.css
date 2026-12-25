@@ -355,6 +355,7 @@ a.header-menu { display: none; }
 .field-hint { color: var(--grey); font-size: 1rem; font-weight: 400; }
 .field-error { display: flex; gap: 0.5rem; margin-top: 0.25rem; font-weight: 700; }
 .field-error svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; }
+.field-error[data-old] svg { opacity: 0.5; }
 .field :is(input, textarea, select) {
   display: block;
   width: 100%;
