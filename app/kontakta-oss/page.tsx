@@ -39,6 +39,7 @@ function TrialForm() {
       key={TRIAL}
       action="/api/contact"
       timeout={TIMEOUT}
+      keep
       button={button}
       buttonColor="red"
       className="contact-trial"
@@ -59,7 +60,7 @@ function TrialForm() {
     >
       <input type="hidden" name="subject" value={TRIAL} />
       <NameAndEmail />
-      <Field name="age" label={fields.age.label} hint={fields.age.hint} required inputMode="numeric" pattern="[0-9]*" maxLength={2} autoComplete="off" />
+      <Field name="age" label={fields.age.label} hint={fields.age.hint} required inputMode="numeric" pattern="[0-9]*" maxLength={2} />
       <Field name="message" label={fields.message.label} hint={fields.message.trialHint} as="textarea" />
     </Form>
   )
@@ -68,7 +69,7 @@ function TrialForm() {
 function OtherForm() {
   const { thanks } = contactPage
   return (
-    <Form key="other" action="/api/contact" timeout={TIMEOUT} button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
+    <Form key="other" action="/api/contact" timeout={TIMEOUT} keep button={button} done={<><h2 className="type-large">{thanks.title}</h2><p>{thanks.text}</p></>}>
       <Field name="subject" label={fields.subject.label} as="select" required defaultValue="">
         <option value="" disabled>Välj</option>
         {fields.subject.options.filter(({ value }) => value !== TRIAL).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}

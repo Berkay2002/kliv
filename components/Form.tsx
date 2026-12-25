@@ -28,6 +28,8 @@ interface FormProps {
   onFail?: (answer: Answer) => void
   /** How long to wait for an answer, in milliseconds. */
   timeout?: number
+  /** Bring back what was typed when the visitor returns from another page. */
+  keep?: boolean
   /** Takes the place of the form after the server has said yes, so it can't be sent twice. The focus moves there. */
   done?: ReactNode
 }
@@ -37,8 +39,23 @@ const SLOW_MS = 4000
 
 const takeFocus = (element: HTMLElement | null) => element?.focus()
 
+/** What was typed in the forms with `keep`, by field name. Only in memory: it is gone when the tab closes or the form is sent. */
+const typed = new Map<string, string>()
+
+/** The server's messages replace the browser's, which can be in another language than the page. */
+function setUp(form: HTMLFormElement | null) {
+  if (form) form.noValidate = true
+}
+
+function setUpAndKeep(form: HTMLFormElement) {
+  setUp(form)
+  const fields = [...form.elements].filter((field): field is HTMLInputElement => "value" in field && "name" in field && !!field.name && field.name !== HONEYPOT && (field as HTMLInputElement).type !== "hidden")
+  for (const field of fields) if (typed.get(field.name)) field.value = typed.get(field.name)!
+  return () => fields.forEach((field) => typed.set(field.name, field.value))
+}
+
 /** Sends its fields to our API, shows what the server answers, and keeps what was typed when something is wrong. */
-export function Form({ action, button, buttonColor = "black", children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout, done }: FormProps) {
+export function Form({ action, button, buttonColor = "black", children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout, keep, done }: FormProps) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
   const [slow, setSlow] = useState(false)
@@ -63,6 +80,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     })
     if (result.ok) {
       form.reset()
+      typed.clear()
       onDone?.()
     } else {
       const wrong = form.querySelector<HTMLElement>('[aria-invalid="true"]')
@@ -79,8 +97,7 @@ export function Form({ action, button, buttonColor = "black", children, classNam
   const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
 
   return (
-    // The server's messages replace the browser's, which can be in another language than the page.
-    <form ref={(form) => { if (form) form.noValidate = true }} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
+    <form ref={keep ? setUpAndKeep : setUp} action={action} method="post" onSubmit={submit} className={`form ${className}`}>
       <FormErrors value={answer?.errors ?? {}}>{children}</FormErrors>
       <div className="visually-hidden" aria-hidden="true">
         <label>
