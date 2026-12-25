@@ -127,6 +127,12 @@ export function Admin() {
     goTo(noticeLine.current)
   }
 
+  function startSave(activity?: Activity) {
+    mark(storageKey(activity), "saving")
+    // What happened before isn't news any more. The line stays, so that the button doesn't move under the finger.
+    setNotice((now) => now && "Sparas nu.")
+  }
+
   function answered(answer: Answer, draft: Draft, activity?: Activity) {
     if (answer.ok) saved({ ...toPreview(draft)!, id: answer.data.id as string }, !activity)
     else if (answer.status === 400) notSaved(undefined, draft, activity, "Något behöver rättas.")
@@ -150,9 +156,10 @@ export function Admin() {
 
   function notSaved(state: SaveState | undefined, { title }: Draft, activity?: Activity, reason = "") {
     mark(storageKey(activity), state)
-    if (shown.current === open) return // The form says it.
     const what = activity ? `Ändringen av ”${activity.title}”` : title ? `”${title}”` : "Aktiviteten"
-    setNotice(state === "unknown" ? `${what} kan vara sparad, men listan går inte att hämta.` : `${what} är inte sparad. ${reason}`)
+    const text = state === "unknown" ? `${what} kan vara sparad, men listan går inte att hämta.` : `${what} är inte sparad. ${reason}`
+    // The form says it too, if it is still open.
+    setNotice((now) => (now || shown.current !== open ? text : now))
   }
 
   function saved(activity: Activity, isNew: boolean, wasLost = false) {
@@ -186,6 +193,7 @@ export function Admin() {
   useEffect(() => { if (isLoaded) lookForUnanswered() }, [isLoaded])
 
   function ask(next: Question) {
+    setNotice("")
     let isOpen = true
     let isWorking = false
     let hasFailed = false
@@ -349,7 +357,7 @@ export function Admin() {
               </div>
               {activity && isOneOfMany(activity) && <p>Aktiviteten finns flera dagar. Du ändrar bara den här dagen.</p>}
               <ActivityForm key={`${activity?.id ?? NEW}-${round}`} activity={activity} save={saves[storageKey(activity)]}
-                onSave={() => mark(storageKey(activity), "saving")} onAnswer={(answer, sent) => answered(answer, sent, activity)} onRestart={() => askToRestart(activity)} />
+                onSave={() => startSave(activity)} onAnswer={(answer, sent) => answered(answer, sent, activity)} onRestart={() => askToRestart(activity)} />
               {activity && <button type="button" className="link" onClick={() => askToRemove(activity)}>Ta bort aktiviteten</button>}
             </section>
           )}
