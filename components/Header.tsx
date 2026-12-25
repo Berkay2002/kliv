@@ -8,6 +8,7 @@ import { Logo } from "./Logo"
 
 export function Header() {
   const pathname = usePathname()
+  const header = useRef<HTMLElement>(null)
   const menu = useRef<HTMLDialogElement>(null)
   // The start page opens with a big trial button, so the small one must not flash first.
   const [otherTrial, setOtherTrial] = useState(pathname === "/")
@@ -18,18 +19,33 @@ export function Header() {
   // One trial button at a time: this one hides while the page shows its own.
   useEffect(() => {
     const visible = new Set<Element>()
+    // On the start page the bars come down over the first button while it is still on the screen.
+    const bars = [...document.querySelectorAll(".hero .window")]
+    const isCovered = (button: Element) => {
+      const { left, width, top } = button.getBoundingClientRect()
+      const middle = left + width / 2
+      // The foot of a bar rises at 30 degrees from its right corner.
+      return bars
+        .map((bar) => bar.getBoundingClientRect())
+        .some((bar) => bar.left < middle && bar.right > middle && bar.bottom - (bar.right - middle) * 0.577 > top)
+    }
+    const update = () => setOtherTrial([...visible].some((button) => !isCovered(button)))
     const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (isIntersecting) visible.add(target)
+      for (const { target, intersectionRatio } of entries) {
+        if (intersectionRatio >= 0.9) visible.add(target)
         else visible.delete(target)
       }
-      setOtherTrial(visible.size > 0)
-    })
+      update()
+    }, { threshold: 0.9, rootMargin: `-${header.current?.clientHeight ?? 0}px 0px 0px` })
     const buttons = document.querySelectorAll("main .btn-red")
     buttons.forEach((button) => observer.observe(button))
+    if (bars.length) addEventListener("scroll", update, { passive: true })
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (buttons.length === 0) setOtherTrial(false)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      removeEventListener("scroll", update)
+    }
   }, [pathname])
 
   const linkProps = (href: string) => ({
@@ -38,7 +54,7 @@ export function Header() {
   })
 
   return (
-    <header className="header">
+    <header ref={header} className="header">
       <Link href="/" className="header-logo" aria-label={`${organizationInfo.shortName}, till startsidan`}>
         <Logo />
         {organizationInfo.shortName}

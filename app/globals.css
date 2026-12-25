@@ -161,6 +161,7 @@ dialog { border: 0; }
 }
 a.header-menu { display: none; }
 @media (scripting: none) {
+  .header-trial[data-hidden] { visibility: visible; opacity: 1; }
   a.header-menu { display: flex; }
   button.header-menu { display: none; }
 }
