@@ -23,6 +23,8 @@ export function openLayer(whenClosed: () => void): () => void {
 
 /** Follows the back button while the page is shown. */
 export function followHistory(): () => void {
+  // Otherwise the browser scrolls to an old place some moments after a step back, away from what the page wants to show.
+  history.scrollRestoration = "manual"
   const settle = () => {
     const depth: number = history.state?.layers ?? 0
     closeDownTo(depth)
@@ -33,6 +35,7 @@ export function followHistory(): () => void {
   addEventListener("popstate", settle)
   return () => {
     removeEventListener("popstate", settle)
+    history.scrollRestoration = "auto"
     layers.length = 0
   }
 }

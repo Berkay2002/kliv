@@ -81,18 +81,21 @@ export function Admin() {
   useEffect(followHistory, [])
 
   function show(next: Activity | typeof NEW) {
+    const listPlace = scrollY
     if (!open) closeForm.current = openLayer(() => {
       const from = shown.current
       shown.current = null
       flushSync(() => setOpen(null))
-      document.getElementById(`rad-${!from || from === NEW ? NEW : from.id}`)?.focus()
+      scrollTo(0, listPlace)
+      document.getElementById(`rad-${!from || from === NEW ? NEW : from.id}`)?.focus({ preventScroll: true })
     })
     shown.current = next
     flushSync(() => {
       setNotice("")
       setOpen(next)
     })
-    document.getElementById("formular")?.focus()
+    if (!isWide) scrollTo(0, 0) // The form takes the place of the list.
+    goTo(document.getElementById("formular"))
   }
 
   function finish(text: string) {
