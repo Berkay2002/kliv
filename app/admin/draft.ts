@@ -42,7 +42,8 @@ export function toDraft({ title, start, end, allDay, location, text, image, link
 }
 
 /** What the API takes. A missing part gives a value that the API refuses with a message, never a guess. */
-export function fromDraft({ allDay, start, startTime, end, endTime, ...rest }: Draft): Omit<Activity, "id"> {
+export function fromDraft({ allDay, start, startTime, end, endTime, location, ...others }: Draft): Omit<Activity, "id"> {
+  const rest = { ...others, location: location.replace(/\s+/g, " ").trim() }
   if (allDay) return { ...rest, allDay: true, start, end: end || start }
   return {
     ...rest, allDay: false, start: `${start}T${startTime}:00`,

@@ -35,6 +35,10 @@ describe('the form of an activity', () => {
     expect(toPreview({ ...day, allDay: 'on' })).toMatchObject({ start: '2027-03-01', end: '2027-03-01' })
   })
 
+  it('makes one line of a place that is written on several', () => {
+    expect(fromDraft({ ...emptyDraft, location: 'Hallen,\nGatan 1\n' }).location).toBe('Hallen, Gatan 1')
+  })
+
   it('takes a date that is typed key by key', () => {
     // What Chromium's date field gives after each key of 05 01 2027.
     const keys = ['', '', '', '', '0002-05-01', '0020-05-01', '0202-05-01', '2027-05-01']

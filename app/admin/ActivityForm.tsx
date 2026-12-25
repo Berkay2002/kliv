@@ -72,7 +72,8 @@ export function ActivityForm({ activity, onSaved, onRestart }: ActivityFormProps
       >
         <Field name="title" label="Namn" required defaultValue={initial.title} autoComplete="off" />
         <When draft={draft} initial={initial} />
-        <Field name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
+        {/* An address is wider than a phone, so the field can grow. A new line in it counts as a space. */}
+        <Field as="textarea" rows={2} name="location" label="Plats" required defaultValue={initial.location} autoComplete="off" />
         <Field as="textarea" name="text" label="Text" hint="Vad får barnen göra? Vad ska de ta med?" required defaultValue={initial.text} />
         <Pictures draft={draft} onChoose={(image) => setDraft((now) => ({ ...now, image }))} uploading={uploading} setUploading={setUploading} />
         <fieldset className="activity-part">
