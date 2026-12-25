@@ -55,7 +55,7 @@ ${button(url, 'Läs mer om aktiviteten')}`,
 
 /** The first mail to a new address. When it can't be sent, the person still gets the news. */
 export async function sendWelcome(email: string, token: string): Promise<void> {
-  if (!(await mayWelcome().catch(() => false))) return console.error('A welcome mail was skipped: too many this hour, or no Redis')
+  if (!(await mayWelcome().catch(() => false))) return console.error('A welcome mail was skipped: too many this hour or today, or no Redis')
   const { page, oneClick } = links(token)
   const url = `${siteUrl}/lovaktiviteter`
   const title = 'Välkommen!'

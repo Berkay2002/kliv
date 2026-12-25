@@ -196,6 +196,20 @@ describe('a robot that signs up many strangers', () => {
     expect(mocks.sendMail).toHaveBeenCalledTimes(30)
     expect(await countSubscribers()).toBe(42)
   })
+
+  it('leaves most of the day\'s mails for the trial form, also when it goes on all day', async () => {
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] })
+    for (let hour = 0; hour < 24; hour++) {
+      for (let n = 0; n < 35; n++) await signUp(post({ email: `victim+${hour}.${n}@example.com` }))
+      await Promise.all(mocks.after.splice(0))
+      vi.advanceTimersByTime(3_600_000)
+    }
+    expect(mocks.sendMail).toHaveBeenCalledTimes(100)
+    await signUp(post({ email: 'next.day@example.com' }))
+    await Promise.all(mocks.after.splice(0))
+    expect(mocks.sendMail).toHaveBeenCalledTimes(101)
+    vi.useRealTimers()
+  })
 })
 
 describe('every mail to a subscriber', () => {

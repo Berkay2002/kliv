@@ -1,14 +1,21 @@
 /** The few Redis commands that lib/subscribers.ts uses, in memory. */
 export function createFakeRedis() {
   const values = new Map<string, string>()
+  /** When a value ends, in milliseconds. */
+  const ends = new Map<string, number>()
   const sets = new Map<string, Set<string>>()
   const hashes = new Map<string, Map<string, string>>()
   const set = (key: string) => sets.get(key) ?? sets.set(key, new Set()).get(key)!
   const hash = (key: string) => hashes.get(key) ?? hashes.set(key, new Map()).get(key)!
 
   const commands = {
-    // Real values have no expiry here: the tests never wait that long.
-    set: async (key: string, value: string) => (values.has(key) ? null : (values.set(key, value), 'OK')),
+    // Always NX, and it always ends: that is how the site uses it.
+    set: async (key: string, value: string, { expiration }: { expiration: { value: number } }) => {
+      if (values.has(key) && Date.now() < ends.get(key)!) return null
+      ends.set(key, Date.now() + expiration.value * 1000)
+      values.set(key, value)
+      return 'OK'
+    },
     incr: async (key: string) => { const next = Number(values.get(key) ?? 0) + 1; values.set(key, String(next)); return next },
     expire: async () => 1,
     del: async (key: string) => Number([values, sets, hashes].filter(map => map.delete(key)).length),
@@ -34,7 +41,7 @@ export function createFakeRedis() {
     const run = async () => { const results = []; for (const step of queue) results.push(await step()); return results }
     const chain: Record<string, unknown> = { exec: run, execTyped: run }
     for (const name of Object.keys(commands) as Name[]) {
-      chain[name] = (...args: string[]) => { queue.push(() => (commands[name] as (...a: string[]) => Promise<unknown>)(...args)); return chain }
+      chain[name] = (...args: unknown[]) => { queue.push(() => (commands[name] as (...a: unknown[]) => Promise<unknown>)(...args)); return chain }
     }
     return chain
   }

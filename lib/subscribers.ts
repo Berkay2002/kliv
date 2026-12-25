@@ -82,13 +82,22 @@ export async function addSubscriber(email: string): Promise<string | null> {
   })
 }
 
+const HOUR = 3600
+
+/** Counts one more, and gives the number since the first one. The count ends by itself `seconds` after that. */
+async function countOne(key: string, seconds: number): Promise<number> {
+  const [, count] = await withRedis(redis =>
+    redis.multi().set(key, '0', { condition: 'NX', expiration: { type: 'EX', value: seconds } }).incr(key).execTyped())
+  return count
+}
+
 const WELCOMES_PER_HOUR = 30
+/** Gmail stops at 500 mails a day. The rest is for the forms to the club and the mails about activities. */
+const WELCOMES_PER_DAY = 100
 
 /** Stops the form from being used to flood strangers with mail, or to use up what the mail server allows in a day. */
 export async function mayWelcome(): Promise<boolean> {
-  const key = `welcomes:${new Date().toISOString().slice(0, 13)}`
-  const [count] = await withRedis(redis => redis.multi().incr(key).expire(key, 3600).execTyped())
-  return count <= WELCOMES_PER_HOUR
+  return (await countOne('welcomes:hour', HOUR)) <= WELCOMES_PER_HOUR && (await countOne('welcomes:day', 24 * HOUR)) <= WELCOMES_PER_DAY
 }
 
 export async function countSubscribers(): Promise<number> {
