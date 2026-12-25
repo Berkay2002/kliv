@@ -32,6 +32,8 @@ interface FormProps {
   keep?: boolean
   /** Takes the place of the form after the server has said yes, so it can't be sent twice. The focus moves there. */
   done?: ReactNode
+  /** Takes the place of the form when the server says 404: there is nothing left to do here. */
+  gone?: ReactNode
 }
 
 /** When to say that it still goes on. */
@@ -55,7 +57,7 @@ function setUpAndKeep(form: HTMLFormElement) {
 }
 
 /** Sends its fields to our API, shows what the server answers, and keeps what was typed when something is wrong. */
-export function Form({ action, button, buttonColor = "black", children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout, keep, done }: FormProps) {
+export function Form({ action, button, buttonColor = "black", children, className = "", method = "POST", values = Object.fromEntries, onDone, onFail, timeout, keep, done, gone }: FormProps) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [sending, setSending] = useState(false)
   const [slow, setSlow] = useState(false)
@@ -91,7 +93,8 @@ export function Form({ action, button, buttonColor = "black", children, classNam
     }
   }
 
-  if (done && answer?.ok) return <div ref={takeFocus} tabIndex={-1} className="form-done">{done}</div>
+  const end = answer?.ok ? done : answer?.status === 404 ? gone : undefined
+  if (end) return <div ref={takeFocus} tabIndex={-1} className="form-done">{end}</div>
 
   // A message that already stands at its field, where the focus is, isn't said twice.
   const message = answer && !Object.values(answer.errors).includes(answer.message) ? answer.message : ""
