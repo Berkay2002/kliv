@@ -39,8 +39,8 @@ function Head({ title, next, later }: { title: string; next?: Activity; later: A
             <p>{hours && <strong>{hours.replace(/^k/, "K")}</strong>}{hours && next.location && ", "}{next.location}</p>
           )}
           {factLine(next) && <p><strong>{factLine(next)}</strong></p>}
-          {later.length > 0 && <LaterDays later={later} />}
           <Link href={pageOf(next)} className="btn btn-black"><span>{upcoming.more}</span></Link>
+          {later.length > 0 && <LaterDays later={later} />}
         </section>
       </PageHead>
     )
